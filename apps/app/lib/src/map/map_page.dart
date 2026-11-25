@@ -6,6 +6,7 @@ import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 
 import '../app_state.dart';
+import '../location/location_tracker.dart';
 import '../places/detail_sheets.dart';
 import '../places/place_editor.dart';
 import '../places/places_list_sheet.dart';
@@ -24,15 +25,23 @@ class _MapPageState extends State<MapPage> {
   static const _placesSource = 'my-places';
   static const _placesLayer = 'my-places-circle';
   static const _resultsSource = 'search-results';
+  static const _positionSource = 'my-position';
 
   MapLibreMapController? _controller;
   bool _styleReady = false;
   List<String> _poiLayers = const [];
 
+  final _tracker = const GeolocatorLocationTracker();
+  StreamSubscription<GeoPoint>? _positionSub;
+  GeoPoint? _position;
+  bool _locationDenied = false;
+
   final _searchField = TextEditingController();
   final _searchFocus = FocusNode();
   Timer? _debounce;
   List<SearchResult> _results = const [];
+  int? _selectedResult;
+  bool _resultsOffscreen = false;
   bool _searching = false;
   String? _searchError;
 
@@ -42,15 +51,38 @@ class _MapPageState extends State<MapPage> {
   void initState() {
     super.initState();
     _state.addListener(_onStateChanged);
+    _startLocation(askPermission: false);
   }
 
   @override
   void dispose() {
     _state.removeListener(_onStateChanged);
+    _positionSub?.cancel();
     _debounce?.cancel();
     _searchField.dispose();
     _searchFocus.dispose();
     super.dispose();
+  }
+
+  Future<void> _startLocation({required bool askPermission}) async {    if (!askPermission) {
+      final granted = await locationAlreadyGranted();
+      if (!granted) return;
+    }
+    try {
+      _positionSub ??= _tracker.watch().listen(
+        (position) {
+          _position = position;
+          _syncPosition();
+        },
+        onError: (Object error) {
+          if (!mounted) return;
+          setState(() => _locationDenied = true);
+          debugPrint('Standort: $error');
+        },
+      );
+    } catch (error) {
+      debugPrint('Standort: $error');
+    }
   }
 
   void _onStateChanged() {
@@ -58,7 +90,15 @@ class _MapPageState extends State<MapPage> {
     _syncPlaces();
   }
 
+  void _onCameraIdle() {
+    _syncPlaces();
+    _updateOffscreenFlag();
+  }
+
   GeoPoint _center() {
+    // Eigener Standort hat Vorrang; sonst die Kartenmitte.
+    final position = _position;
+    if (position != null) return position;
     final camera = _controller?.cameraPosition;
     if (camera != null) {
       return GeoPoint(camera.target.latitude, camera.target.longitude);
@@ -122,8 +162,18 @@ class _MapPageState extends State<MapPage> {
         _resultsSource,
         'search-results-circle',
         CircleLayerProperties(
-          circleRadius: 8,
-          circleColor: '#2563eb',
+          circleRadius: [
+            'case',
+            ['==', ['get', 'selected'], 1],
+            11,
+            8,
+          ],
+          circleColor: [
+            'case',
+            ['==', ['get', 'selected'], 1],
+            '#dc2626',
+            '#2563eb',
+          ],
           circleStrokeColor: '#ffffff',
           circleStrokeWidth: 2,
         ),
@@ -132,15 +182,43 @@ class _MapPageState extends State<MapPage> {
       debugPrint('Such-Layer: $error');
     }
 
+    try {
+      await controller.addGeoJsonSource(_positionSource, _emptyCollection);
+      await controller.addCircleLayer(
+        _positionSource,
+        'my-position-halo',
+        CircleLayerProperties(
+          circleRadius: 18,
+          circleColor: '#2563eb',
+          circleOpacity: 0.15,
+        ),
+      );
+      await controller.addCircleLayer(
+        _positionSource,
+        'my-position-dot',
+        CircleLayerProperties(
+          circleRadius: 7,
+          circleColor: '#2563eb',
+          circleStrokeColor: '#ffffff',
+          circleStrokeWidth: 2.5,
+        ),
+      );
+    } catch (error) {
+      debugPrint('Standort-Layer: $error');
+    }
+
     _styleReady = true;
     if (mounted) setState(() {});
     await _syncPlaces();
     await _syncResults();
+    await _syncPosition();
     // Nach dem ersten Frame noch einmal: der Quell-Upload kann sonst
     // vereinzelt vor der Style-Verarbeitung landen.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _syncPlaces();
       _syncResults();
+      _syncPosition();
+      _maybeRunInitialQuery();
     });
   }
 
@@ -180,16 +258,21 @@ class _MapPageState extends State<MapPage> {
   Future<void> _syncResults() async {
     final controller = _controller;
     if (controller == null || !_styleReady) return;
-    final features = _results
-        .map((result) => <String, dynamic>{
-              'type': 'Feature',
-              'geometry': {
-                'type': 'Point',
-                'coordinates': [result.point.lon, result.point.lat],
-              },
-              'properties': {'name': result.label},
-            })
-        .toList();
+    final features = <Map<String, dynamic>>[];
+    for (var i = 0; i < _results.length; i++) {
+      final result = _results[i];
+      features.add(<String, dynamic>{
+        'type': 'Feature',
+        'geometry': {
+          'type': 'Point',
+          'coordinates': [result.point.lon, result.point.lat],
+        },
+        'properties': {
+          'name': result.label,
+          'selected': i == _selectedResult ? 1 : 0,
+        },
+      });
+    }
     try {
       await controller.setGeoJsonSource(_resultsSource, {
         'type': 'FeatureCollection',
@@ -197,6 +280,34 @@ class _MapPageState extends State<MapPage> {
       });
     } catch (error) {
       debugPrint('Treffer aktualisieren: $error');
+    }
+  }
+
+  Future<void> _syncPosition() async {
+    final controller = _controller;
+    if (controller == null || !_styleReady) return;
+    final position = _position;
+    try {
+      await controller.setGeoJsonSource(
+        _positionSource,
+        position == null
+            ? _emptyCollection
+            : {
+                'type': 'FeatureCollection',
+                'features': [
+                  {
+                    'type': 'Feature',
+                    'geometry': {
+                      'type': 'Point',
+                      'coordinates': [position.lon, position.lat],
+                    },
+                    'properties': {'kind': 'position'},
+                  },
+                ],
+              },
+      );
+    } catch (error) {
+      debugPrint('Standort aktualisieren: $error');
     }
   }
 
@@ -276,17 +387,21 @@ class _MapPageState extends State<MapPage> {
     final controller = _controller;
     if (controller == null) return;
     try {
-      await controller.updateMyLocationTrackingMode(
-        MyLocationTrackingMode.tracking,
-      );
-      final position = await controller.requestMyLocationLatLng();
-      if (position == null) throw StateError('kein Standort');
+      final position = await _tracker.current();
+      _position = position;
+      _locationDenied = false;
+      _syncPosition();
+      await _startLocation(askPermission: true);
       await controller.easeCamera(
-        CameraUpdate.newLatLngZoom(position, 15),
+        CameraUpdate.newLatLngZoom(
+          LatLng(position.lat, position.lon),
+          16,
+        ),
         duration: const Duration(milliseconds: 600),
       );
     } catch (_) {
       if (!mounted) return;
+      setState(() => _locationDenied = true);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Standort nicht verfügbar – im Browser erlauben?'),
@@ -314,6 +429,8 @@ class _MapPageState extends State<MapPage> {
     if (query.length < 2) {
       setState(() {
         _results = const [];
+        _selectedResult = null;
+        _resultsOffscreen = false;
         _searching = false;
         _searchError = null;
       });
@@ -324,6 +441,7 @@ class _MapPageState extends State<MapPage> {
     setState(() {
       _searching = true;
       _searchError = null;
+      _selectedResult = null;
     });
 
     try {
@@ -331,9 +449,11 @@ class _MapPageState extends State<MapPage> {
       if (!mounted || _searchField.text.trim() != query) return;
       setState(() {
         _results = results;
+        _selectedResult = null;
         _searching = false;
       });
       await _syncResults();
+      await _updateOffscreenFlag();
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -344,9 +464,12 @@ class _MapPageState extends State<MapPage> {
     }
   }
 
-  void _useResult(SearchResult result) {
-    _debounce?.cancel();
-    _searchFocus.unfocus();
+  void _selectResult(int index) {
+    final result = _results[index];
+    setState(() => _selectedResult = index);
+    _syncResults();
+    // Karte fliegt hin, die Liste bleibt offen – der Standortpunkt bleibt
+    // als eigene Ebene sichtbar.
     _controller?.easeCamera(
       CameraUpdate.newLatLngZoom(
         LatLng(result.point.lat, result.point.lon),
@@ -354,9 +477,19 @@ class _MapPageState extends State<MapPage> {
       ),
       duration: const Duration(milliseconds: 500),
     );
-    setState(() => _results = const []);
-    _syncResults();
-    showPlaceEditor(
+  }
+
+  Future<void> _saveResult(SearchResult result) async {
+    final duplicate = _state.duplicateOf(result.point, result.label);
+    if (duplicate != null) {
+      await showPlaceDetails(
+        context: context,
+        state: _state,
+        placeId: duplicate.id,
+      );
+      return;
+    }
+    await showPlaceEditor(
       context: context,
       state: _state,
       point: result.point,
@@ -366,6 +499,88 @@ class _MapPageState extends State<MapPage> {
           result.source == 'photon' ? PlaceSource.photon : PlaceSource.self,
       initialSourceRef: result.sourceRef,
     );
+  }
+
+  void _clearResults() {
+    setState(() {
+      _results = const [];
+      _selectedResult = null;
+      _resultsOffscreen = false;
+    });
+    _syncResults();
+  }
+
+  /// Liegen alle Treffer außerhalb des Ausschnitts? Dann bietet die Liste
+  /// „Auf Treffer zoomen" an, statt die Karte ungefragt zu verschieben.
+  Future<void> _updateOffscreenFlag() async {
+    final controller = _controller;
+    if (controller == null || _results.isEmpty) {
+      if (mounted && _resultsOffscreen) {
+        setState(() => _resultsOffscreen = false);
+      }
+      return;
+    }
+    try {
+      final region = await controller.getVisibleRegion();
+      final anyVisible = _results.any(
+        (result) =>
+            result.point.lat >= region.southwest.latitude &&
+            result.point.lat <= region.northeast.latitude &&
+            result.point.lon >= region.southwest.longitude &&
+            result.point.lon <= region.northeast.longitude,
+      );
+      if (mounted) setState(() => _resultsOffscreen = !anyVisible);
+    } catch (_) {
+      // Ausschnitt nicht lesbar: kein Vorschlag, kein Fehler.
+    }
+  }
+
+  void _fitResults() {
+    if (_results.isEmpty) return;
+    final lat = _results.map((r) => r.point.lat);
+    final lon = _results.map((r) => r.point.lon);
+    final south = lat.reduce((a, b) => a < b ? a : b);
+    final north = lat.reduce((a, b) => a > b ? a : b);
+    final west = lon.reduce((a, b) => a < b ? a : b);
+    final east = lon.reduce((a, b) => a > b ? a : b);
+    final controller = _controller;
+    if (controller == null) return;
+
+    if ((north - south).abs() < 1e-5 && (east - west).abs() < 1e-5) {
+      controller.easeCamera(
+        CameraUpdate.newLatLngZoom(LatLng(south, west), 16),
+        duration: const Duration(milliseconds: 600),
+      );
+      return;
+    }
+    controller.easeCamera(
+      CameraUpdate.newLatLngBounds(
+        LatLngBounds(
+          southwest: LatLng(south, west),
+          northeast: LatLng(north, east),
+        ),
+        left: 40,
+        // Die Trefferliste liegt oben; unten bleibt der Standortpunkt frei.
+        top: MediaQuery.sizeOf(context).height * 0.42,
+        right: 40,
+        bottom: 80,
+      ),
+      duration: const Duration(milliseconds: 600),
+    );
+  }
+
+  bool _initialQueryDone = false;
+
+  /// `?q=Apotheke` startet eine Suche direkt beim Laden – praktisch für
+  /// Lesezeichen und zum Prüfen.
+  void _maybeRunInitialQuery() {
+    if (_initialQueryDone) return;
+    _initialQueryDone = true;
+    final query = Uri.base.queryParameters['q'];
+    if (query == null || query.trim().length < 2) return;
+    if (_searchField.text.isNotEmpty) return;
+    _searchField.text = query;
+    _runSearch();
   }
 
   Future<void> _showPlaces() async {
@@ -401,9 +616,9 @@ class _MapPageState extends State<MapPage> {
             onMapCreated: (controller) => _controller = controller,
             onStyleLoadedCallback: _onStyleLoaded,
             onMapClick: _onMapClick,
-            onCameraIdle: _syncPlaces,
+            onCameraIdle: _onCameraIdle,
             trackCameraPosition: true,
-            myLocationEnabled: true,
+            myLocationEnabled: false,
             attributionButtonPosition: AttributionButtonPosition.bottomLeft,
             compassEnabled: false,
             logoEnabled: false,
@@ -435,36 +650,94 @@ class _MapPageState extends State<MapPage> {
                   if (_results.isNotEmpty)
                     _Panel(
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxHeight: 320),
-                        child: ListView.separated(
-                          shrinkWrap: true,
-                          padding: EdgeInsets.zero,
-                          itemCount: _results.length,
-                          separatorBuilder: (_, __) =>
-                              const Divider(height: 1),
-                          itemBuilder: (context, index) {
-                            final result = _results[index];
-                            return ListTile(
-                              dense: true,
-                              leading: const Icon(Icons.place_outlined),
-                              title: Text(
-                                result.label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                        constraints: BoxConstraints(
+                          // Drei Zeilen plus Kopf: der Kartenmittelpunkt mit
+                          // den Pins bleibt darunter sichtbar.
+                          maxHeight: MediaQuery.sizeOf(context).height * 0.34,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 4, 4, 0),
+                              child: Row(
+                                children: [
+                                  Text(
+                                    '${_results.length} Treffer',
+                                    style: theme.textTheme.labelLarge,
+                                  ),
+                                  const Spacer(),
+                                  if (_resultsOffscreen)
+                                    TextButton.icon(
+                                      onPressed: _fitResults,
+                                      icon: const Icon(Icons.zoom_out_map, size: 18),
+                                      label: const Text('Auf Treffer zoomen'),
+                                    ),
+                                  IconButton(
+                                    tooltip: 'Trefferliste ausblenden',
+                                    icon: const Icon(Icons.close, size: 18),
+                                    onPressed: _clearResults,
+                                  ),
+                                ],
                               ),
-                              subtitle: result.subtitle == null
-                                  ? null
-                                  : Text(
-                                      result.subtitle!,
+                            ),
+                            Flexible(
+                              child: ListView.separated(
+                                shrinkWrap: true,
+                                padding: EdgeInsets.zero,
+                                itemCount: _results.length,
+                                separatorBuilder: (_, _) =>
+                                    const Divider(height: 1),
+                                itemBuilder: (context, index) {
+                                  final result = _results[index];
+                                  final selected = index == _selectedResult;
+                                  return ListTile(
+                                    dense: true,
+                                    selected: selected,
+                                    selectedTileColor: theme
+                                        .colorScheme.secondaryContainer
+                                        .withValues(alpha: 0.45),
+                                    leading: Icon(
+                                      selected
+                                          ? Icons.place
+                                          : Icons.place_outlined,
+                                    ),
+                                    title: Text(
+                                      result.label,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                     ),
-                              trailing: result.distanceMeters == null
-                                  ? null
-                                  : Text(formatDistance(result.distanceMeters!)),
-                              onTap: () => _useResult(result),
-                            );
-                          },
+                                    subtitle: result.subtitle == null
+                                        ? null
+                                        : Text(
+                                            result.subtitle!,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                    trailing: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        if (result.distanceMeters != null)
+                                          Text(
+                                            formatDistance(
+                                              result.distanceMeters!,
+                                            ),
+                                          ),
+                                        IconButton(
+                                          tooltip: 'Ort merken',
+                                          icon: const Icon(
+                                            Icons.bookmark_add_outlined,
+                                          ),
+                                          onPressed: () => _saveResult(result),
+                                        ),
+                                      ],
+                                    ),
+                                    onTap: () => _selectResult(index),
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -492,9 +765,15 @@ class _MapPageState extends State<MapPage> {
                 const SizedBox(height: 10),
                 FloatingActionButton.small(
                   heroTag: 'locate',
-                  tooltip: 'Mein Standort',
+                  tooltip: _locationDenied
+                      ? 'Standort nicht erlaubt'
+                      : 'Mein Standort',
                   onPressed: _locate,
-                  child: const Icon(Icons.my_location),
+                  child: Icon(
+                    _locationDenied
+                        ? Icons.location_disabled_outlined
+                        : Icons.my_location,
+                  ),
                 ),
                 const SizedBox(height: 10),
                 FloatingActionButton(
