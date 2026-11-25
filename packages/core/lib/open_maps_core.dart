@@ -1,0 +1,18 @@
+/// Kleine, bewusst abhängigkeitsfreie Basis der Karten-App.
+///
+/// Alles hier ist Flutter-frei und kennt keine HTTP-URL, keinen Widget-Baum
+/// und keine Datenbank. Adapter (Photon, Mangrove, Speicher, Export) liegen
+/// außerhalb dieses Pakets.
+library;
+
+export 'src/geo.dart';
+export 'src/geouri.dart';
+export 'src/ids.dart';
+export 'src/model/category.dart';
+export 'src/model/place.dart';
+export 'src/model/place_list.dart';
+export 'src/model/provider_profile.dart';
+export 'src/model/review.dart';
+export 'src/repo/place_store.dart';
+export 'src/repo/review_source.dart';
+export 'src/repo/search_provider.dart';

@@ -1,0 +1,40 @@
+import 'package:flutter/material.dart';
+import 'package:open_maps_core/open_maps_core.dart';
+
+import 'src/app.dart';
+import 'src/app_state.dart';
+import 'src/reviews/mangrove_reviews.dart';
+import 'src/search/photon_search.dart';
+import 'src/storage/profile_loader.dart';
+import 'src/storage/sembast_store.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  final store = await SembastPlaceStore.open();
+  final profile = await loadProviderProfile('assets/providers/openfreemap.json');
+
+  final state = AppState(
+    store: store,
+    profile: profile,
+    search: PhotonSearch(),
+    reviews: MangroveReviewSource(),
+  );
+  await state.init();
+
+  // Vorübergehender Prüfpunkt: ?demo=1 legt einen Ort an, damit sich die
+  // eigene Ebene ohne Klick prüfen lässt.
+  if (Uri.base.queryParameters['demo'] == '1' &&
+      (await store.all()).isEmpty) {
+    await store.save(
+      Place.create(
+        lat: 52.3759,
+        lon: 9.732,
+        name: 'Testort',
+        categoryId: 'cafe',
+      ).copyWith(myRating: 4),
+    );
+  }
+
+  runApp(OpenMapsApp(state: state));
+}

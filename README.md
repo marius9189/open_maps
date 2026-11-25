@@ -1,0 +1,81 @@
+# Karte – private Karten-App
+
+Vorstufe zur großen Karten-App (`docs/plan-full.md`): Orte antippen, merken,
+Notizen und eigene Sterne vergeben, Bewertungen aus Mangrove lesen.
+Kein Server, kein Konto, keine Veröffentlichung.
+
+## Starten
+
+```bash
+flutter pub get
+flutter run -d chrome          # Entwicklung
+flutter build web --release    # Auslieferung nach build/web
+node ../../tools/serve.js build/web 8099
+```
+
+Flutter SDK ≥ 3.44 (getestet mit 3.50.1) und Chrome oder Edge.
+
+## Aufbau
+
+```
+apps/app                     Flutter-Client (Web)
+  lib/src/map                Karte, Ebenen, POI-Tap
+  lib/src/places             Editor und Detail-Sheets
+  lib/src/search             Photon-Adapter (SearchProvider)
+  lib/src/reviews            Mangrove-Adapter (ReviewSource)
+  lib/src/storage            lokale Ablage (PlaceStore), Profil-Laden
+packages/core                Modelle und Schnittstellen, Flutter-frei
+  lib/src/model              Place, PlaceList, Review, ProviderProfile, Kategorien
+  lib/src/repo               PlaceStore, ReviewSource, ReviewPublisher, SearchProvider
+tools/serve.js               statischer Testserver
+docs                         Pläne
+```
+
+Regel: `packages/core` kennt keine URL, keinen Widget-Baum, keine Datenbank.
+Jede Außenwelt steckt hinter einer Schnittstelle und wird in `apps/app`
+implementiert.
+
+## Stand
+
+| Stufe | Inhalt | Stand |
+|---|---|---|
+| P0 | Karte, Profil, POIs aus dem Basemap-Style, Standort, Kartenmitte | fertig |
+| P1 | Orte anlegen/bearbeiten/löschen, Kategorien, Notizen, eigene Sterne, lokale Suche, Liste | fertig |
+| P2 | POI-Tap mit Detail, Photon-Suche mit Treffer-Overlay, Mangrove lesen | fertig |
+| P3 | Export/Import, PWA-Offline-Shell | offen |
+| P4 | Android-Target, signierte Entwürfe | offen |
+
+## Entscheidungen und Abweichungen vom Plan
+
+- **Speicher: sembast (Dokumente) statt drift/SQLite-WASM.** Ein API auf Web
+  und nativ, kein WASM-Setup; gefiltert wird ohnehin im Speicher. Die
+  Schnittstelle `PlaceStore` bleibt, ein SQL-Adapter ist später möglich.
+- **POIs kommen aus dem Kartenstyle**, nicht aus einer eigenen Datenbank.
+  `PoiSource`-Naht existiert als Konzept; eingebaut ist der Weg über
+  `queryRenderedFeatures` der Basemap. In Plan 1 ersetzt der kanonische Index
+  nur den Adapter.
+- **Eigene Bewertungen sind `myRating` + `note` am Ort**, kein signierter
+  Entwurf. `ReviewDraft` und `ReviewPublisher` liegen bereit; Signatur ist ein
+  späterer Adapter.
+- **Quellen-Identität:** ULID pro Ort, `sourceRef` nur als Herkunft
+  (`osm:node/123`). Duplikatprüfung: 25 m + gleicher Name.
+
+## Datenquellen und Lizenzen
+
+| Quelle | Verwendung | Lizenz |
+|---|---|---|
+| OpenFreeMap / OpenMapTiles / OpenStreetMap | Karte und POIs | ODbL |
+| Photon | Adress- und POI-Suche | OSM-Daten, ODbL |
+| Mangrove Reviews | Bewertungen lesen | CC BY 4.0, je Eintrag auch CC BY-SA |
+
+Attribution wird aus dem Provider-Profil bzw. je Bewertung angezeigt.
+
+## Prüfen
+
+```bash
+cd packages/core && dart test
+cd apps/app && dart analyze && flutter test
+```
+
+`?demo=1` legt beim Start einen Beispielort an, damit sich die eigene Ebene
+ohne Klick prüfen lässt. `?demo=1` bei leerer Datenbank, sonst passiert nichts.
