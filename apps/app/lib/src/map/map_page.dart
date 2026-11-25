@@ -136,6 +136,12 @@ class _MapPageState extends State<MapPage> {
     if (mounted) setState(() {});
     await _syncPlaces();
     await _syncResults();
+    // Nach dem ersten Frame noch einmal: der Quell-Upload kann sonst
+    // vereinzelt vor der Style-Verarbeitung landen.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncPlaces();
+      _syncResults();
+    });
   }
 
   static const _emptyCollection = <String, dynamic>{
@@ -390,11 +396,12 @@ class _MapPageState extends State<MapPage> {
             styleString: _state.profile.style,
             initialCameraPosition: const CameraPosition(
               target: LatLng(52.3759, 9.7320),
-              zoom: 14,
+              zoom: 15,
             ),
             onMapCreated: (controller) => _controller = controller,
             onStyleLoadedCallback: _onStyleLoaded,
             onMapClick: _onMapClick,
+            onCameraIdle: _syncPlaces,
             trackCameraPosition: true,
             myLocationEnabled: true,
             attributionButtonPosition: AttributionButtonPosition.bottomLeft,
