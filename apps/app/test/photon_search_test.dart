@@ -1,0 +1,121 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:open_maps_core/open_maps_core.dart';
+import 'package:open_maps/src/search/photon_search.dart';
+
+/// Prüft, dass ein Ortsname im Suchtext zuerst aufgelöst und der Rest in
+/// seinem Umkreis gesucht wird – ohne Netz, mit festen Antworten.
+void main() {
+  Map<String, dynamic> feature({
+    required String name,
+    required String type,
+    required double lat,
+    required double lon,
+    String? city,
+    String? street,
+  }) {
+    return {
+      'type': 'Feature',
+      'geometry': {
+        'type': 'Point',
+        'coordinates': [lon, lat],
+      },
+      'properties': {
+        'name': name,
+        'type': type,
+        'osm_type': 'N',
+        'osm_id': 1,
+        'osm_key': type == 'district' ? 'place' : 'amenity',
+        'osm_value': type == 'district' ? 'suburb' : 'pharmacy',
+        if (city != null) 'city': city,
+        if (street != null) 'street': street,
+      },
+    };
+  }
+
+  test('Apotheke Linden sucht im Umkreis von Linden', () async {
+    final requests = <Uri>[];
+    final client = MockClient((request) async {
+      requests.add(request.url);
+      final params = request.url.queryParameters;
+      final q = params['q'] ?? '';
+      final scoped = params.containsKey('bbox');
+      final placeOnly = request.url.query.contains('layer=');
+
+      if (placeOnly && q == 'Linden') {
+        return http.Response(
+          jsonEncode({
+            'features': [
+              feature(
+                name: 'Linden-Limmer',
+                type: 'district',
+                lat: 52.371,
+                lon: 9.699,
+                city: 'Hannover',
+              ),
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      if (scoped && q == 'Apotheke') {
+        return http.Response(
+          jsonEncode({
+            'features': [
+              feature(
+                name: 'Humboldt-Apotheke',
+                type: 'house',
+                lat: 52.372,
+                lon: 9.7,
+                street: 'Limmarstraße',
+              ),
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      return http.Response('{"features":[]}', 200);
+    });
+
+    final provider = PhotonSearch(client: client);
+    final outcome = await provider.search(
+      'Apotheke Linden',
+      near: const GeoPoint(52.3759, 9.7320),
+    );
+
+    expect(outcome.scopeLabel, 'Linden-Limmer');
+    expect(outcome.results.single.label, 'Humboldt-Apotheke');
+    expect(outcome.results.single.distanceMeters, lessThan(4000));
+
+    // Erste Abfrage löst den Ort auf, zweite sucht darin.
+    expect(requests.first.queryParameters['q'], 'Linden');
+    expect(requests.last.queryParameters['q'], 'Apotheke');
+    expect(requests.last.queryParameters.containsKey('bbox'), isTrue);
+  });
+
+  test('ohne Ortsnamen bleibt die Suche unverändert', () async {
+    final client = MockClient((request) async {
+      if (request.url.query.contains('layer=')) {
+        return http.Response('{"features":[]}', 200);
+      }
+      return http.Response(
+        jsonEncode({
+          'features': [
+            feature(name: 'Café Meier', type: 'house', lat: 52.37, lon: 9.73),
+          ],
+        }),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+
+    final outcome = await PhotonSearch(client: client).search('Café');
+    expect(outcome.scopeLabel, isNull);
+    expect(outcome.results.single.label, 'Café Meier');
+  });
+}

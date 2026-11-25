@@ -63,7 +63,15 @@ implementiert.
   Karten-Plugins. Er bleibt sichtbar, wenn die Karte zu einem Suchtreffer
   fliegt oder das Tracking endet. Berechtigung wird erst beim Tippen auf den
   Standort-Knopf abgefragt, danach läuft der Positionsstrom weiter.
-- **Suche:** Treffer bleiben als Liste stehen, bis man sie schließt; Tippen
+- **Orte anlegen geht auch ohne POI:** Rechtsklick (Desktop) oder langes
+  Drücken (Touch) auf der Karte öffnet den Editor genau an dieser Stelle;
+  der Plus-Knopf nimmt die Kartenmitte. Die Ereignisse hängen am Dokument,
+  weil das Karten-Canvas Flutter-Gesten schluckt (`context_gestures_web.dart`).
+- **Suche:** Enthält der Text einen Ortsnamen („Apotheke Linden"), löst der
+  Adapter ihn zuerst auf (Stadt, Stadtteil, Quartier, Platz) und sucht den
+  Rest in dessen Umkreis – Stadt 10 km, Stadtteil 3 km, Quartier 1,5 km.
+  Die Karte fliegt dorthin, der Kopf zeigt den Bezug. Treffer bleiben als
+  Liste stehen, bis man sie schließt; Tippen
   auf eine Zeile zentriert die Karte und markiert den Pin (rot). Das Merken
   ist der Lesezeichen-Knopf in der Zeile. Liegen alle Treffer außerhalb des
   Ausschnitts, bietet die Liste „Auf Treffer zoomen" an, statt die Karte

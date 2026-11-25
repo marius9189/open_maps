@@ -11,6 +11,8 @@ import '../places/detail_sheets.dart';
 import '../places/place_editor.dart';
 import '../places/places_list_sheet.dart';
 import '../widgets/stars.dart';
+import 'context_gestures_stub.dart'
+    if (dart.library.js_interop) 'context_gestures_web.dart';
 
 class MapPage extends StatefulWidget {
   const MapPage({super.key, required this.state});
@@ -36,11 +38,15 @@ class _MapPageState extends State<MapPage> {
   GeoPoint? _position;
   bool _locationDenied = false;
 
+  final _mapKey = GlobalKey();
+  bool _modalOpen = false;
+
   final _searchField = TextEditingController();
   final _searchFocus = FocusNode();
   Timer? _debounce;
   List<SearchResult> _results = const [];
   int? _selectedResult;
+  String? _scopeLabel;
   bool _resultsOffscreen = false;
   bool _searching = false;
   String? _searchError;
@@ -52,6 +58,42 @@ class _MapPageState extends State<MapPage> {
     super.initState();
     _state.addListener(_onStateChanged);
     _startLocation(askPermission: false);
+    installContextGestures(
+      isActive: () => _styleReady && !_modalOpen,
+      onPoint: _onContextPoint,
+    );
+  }
+
+  /// Rechtsklick (Desktop) oder langes Drücken (Touch) auf der Karte:
+  /// an dieser Stelle einen Ort anlegen, auch ohne vorhandenen POI.
+  Future<void> _onContextPoint(double screenX, double screenY) async {
+    final controller = _controller;
+    if (controller == null) return;
+    final box = _mapKey.currentContext?.findRenderObject() as RenderBox?;
+    final origin = box?.localToGlobal(Offset.zero) ?? Offset.zero;
+    try {
+      final point = await controller.toLatLng(
+        Point(screenX - origin.dx, screenY - origin.dy),
+      );
+      if (!mounted) return;
+      await _openEditorAt(GeoPoint(point.latitude, point.longitude));
+    } catch (error) {
+      debugPrint('Kontextpunkt: $error');
+    }
+  }
+
+  Future<void> _openEditorAt(GeoPoint point) => _modal(
+        showPlaceEditor(context: context, state: _state, point: point),
+      );
+
+  /// Solange ein Blatt offen ist, gehören Rechtsklick und Langdruck dem Blatt.
+  Future<T?> _modal<T>(Future<T?> future) async {
+    _modalOpen = true;
+    try {
+      return await future;
+    } finally {
+      _modalOpen = false;
+    }
   }
 
   @override
@@ -324,7 +366,9 @@ class _MapPageState extends State<MapPage> {
       if (own.isNotEmpty) {
         final id = _propertiesOf(own.first)['id'];
         if (id is String) {
-          await showPlaceDetails(context: context, state: _state, placeId: id);
+          await _modal(
+            showPlaceDetails(context: context, state: _state, placeId: id),
+          );
           return;
         }
       }
@@ -346,16 +390,18 @@ class _MapPageState extends State<MapPage> {
         final tapPoint = _pointOf(hit) ??
             GeoPoint(coordinates.latitude, coordinates.longitude);
         final osmId = props['osm_id'];
-        await showPoiDetails(
-          context: context,
-          state: _state,
-          point: tapPoint,
-          name: name,
-          categoryId: categoryFromOsm(
-            props['class'] as String?,
-            props['subclass'] as String?,
+        await _modal(
+          showPoiDetails(
+            context: context,
+            state: _state,
+            point: tapPoint,
+            name: name,
+            categoryId: categoryFromOsm(
+              props['class'] as String?,
+              props['subclass'] as String?,
+            ),
+            sourceRef: osmId == null ? null : 'osm:$osmId',
           ),
-          sourceRef: osmId == null ? null : 'osm:$osmId',
         );
         return;
       }
@@ -411,11 +457,7 @@ class _MapPageState extends State<MapPage> {
   }
 
   Future<void> _addAtCenter() async {
-    await showPlaceEditor(
-      context: context,
-      state: _state,
-      point: _center(),
-    );
+    await _openEditorAt(_center());
   }
 
   void _onSearchChanged(String value) {
@@ -430,6 +472,7 @@ class _MapPageState extends State<MapPage> {
       setState(() {
         _results = const [];
         _selectedResult = null;
+        _scopeLabel = null;
         _resultsOffscreen = false;
         _searching = false;
         _searchError = null;
@@ -445,15 +488,22 @@ class _MapPageState extends State<MapPage> {
     });
 
     try {
-      final results = await _state.search.search(query, near: _center());
+      final previousScope = _scopeLabel;
+      final outcome = await _state.search.search(query, near: _center());
       if (!mounted || _searchField.text.trim() != query) return;
       setState(() {
-        _results = results;
+        _results = outcome.results;
+        _scopeLabel = outcome.scopeLabel;
         _selectedResult = null;
         _searching = false;
       });
       await _syncResults();
       await _updateOffscreenFlag();
+      // Ein neu aufgelöster Ortsname holt die Karte dorthin – der Ort wurde
+      // ausdrücklich genannt, also ist die Fahrt erwartet.
+      if (outcome.scopeLabel != null && outcome.scopeLabel != previousScope) {
+        _fitResults();
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -482,22 +532,26 @@ class _MapPageState extends State<MapPage> {
   Future<void> _saveResult(SearchResult result) async {
     final duplicate = _state.duplicateOf(result.point, result.label);
     if (duplicate != null) {
-      await showPlaceDetails(
-        context: context,
-        state: _state,
-        placeId: duplicate.id,
+      await _modal(
+        showPlaceDetails(
+          context: context,
+          state: _state,
+          placeId: duplicate.id,
+        ),
       );
       return;
     }
-    await showPlaceEditor(
-      context: context,
-      state: _state,
-      point: result.point,
-      initialName: result.label,
-      initialCategory: result.categoryId,
-      initialSource:
-          result.source == 'photon' ? PlaceSource.photon : PlaceSource.self,
-      initialSourceRef: result.sourceRef,
+    await _modal(
+      showPlaceEditor(
+        context: context,
+        state: _state,
+        point: result.point,
+        initialName: result.label,
+        initialCategory: result.categoryId,
+        initialSource:
+            result.source == 'photon' ? PlaceSource.photon : PlaceSource.self,
+        initialSourceRef: result.sourceRef,
+      ),
     );
   }
 
@@ -505,6 +559,7 @@ class _MapPageState extends State<MapPage> {
     setState(() {
       _results = const [];
       _selectedResult = null;
+      _scopeLabel = null;
       _resultsOffscreen = false;
     });
     _syncResults();
@@ -584,19 +639,21 @@ class _MapPageState extends State<MapPage> {
   }
 
   Future<void> _showPlaces() async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (_) => PlacesListSheet(
-        state: _state,
-        onSelected: (place) {
-          _controller?.easeCamera(
-            CameraUpdate.newLatLngZoom(LatLng(place.lat, place.lon), 16),
-            duration: const Duration(milliseconds: 500),
-          );
-        },
+    await _modal(
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        showDragHandle: true,
+        builder: (_) => PlacesListSheet(
+          state: _state,
+          onSelected: (place) {
+            _controller?.easeCamera(
+              CameraUpdate.newLatLngZoom(LatLng(place.lat, place.lon), 16),
+              duration: const Duration(milliseconds: 500),
+            );
+          },
+        ),
       ),
     );
   }
@@ -607,21 +664,24 @@ class _MapPageState extends State<MapPage> {
     return Scaffold(
       body: Stack(
         children: [
-          MapLibreMap(
-            styleString: _state.profile.style,
-            initialCameraPosition: const CameraPosition(
-              target: LatLng(52.3759, 9.7320),
-              zoom: 15,
+          SizedBox.expand(
+            key: _mapKey,
+            child: MapLibreMap(
+              styleString: _state.profile.style,
+              initialCameraPosition: const CameraPosition(
+                target: LatLng(52.3759, 9.7320),
+                zoom: 15,
+              ),
+              onMapCreated: (controller) => _controller = controller,
+              onStyleLoadedCallback: _onStyleLoaded,
+              onMapClick: _onMapClick,
+              onCameraIdle: _onCameraIdle,
+              trackCameraPosition: true,
+              myLocationEnabled: false,
+              attributionButtonPosition: AttributionButtonPosition.bottomLeft,
+              compassEnabled: false,
+              logoEnabled: false,
             ),
-            onMapCreated: (controller) => _controller = controller,
-            onStyleLoadedCallback: _onStyleLoaded,
-            onMapClick: _onMapClick,
-            onCameraIdle: _onCameraIdle,
-            trackCameraPosition: true,
-            myLocationEnabled: false,
-            attributionButtonPosition: AttributionButtonPosition.bottomLeft,
-            compassEnabled: false,
-            logoEnabled: false,
           ),
           SafeArea(
             child: Padding(
@@ -663,7 +723,8 @@ class _MapPageState extends State<MapPage> {
                               child: Row(
                                 children: [
                                   Text(
-                                    '${_results.length} Treffer',
+                                    '${_results.length} Treffer'
+                                    '${_scopeLabel == null ? '' : ' · $_scopeLabel'}',
                                     style: theme.textTheme.labelLarge,
                                   ),
                                   const Spacer(),
@@ -778,7 +839,7 @@ class _MapPageState extends State<MapPage> {
                 const SizedBox(height: 10),
                 FloatingActionButton(
                   heroTag: 'add',
-                  tooltip: 'Ort an der Kartenmitte merken',
+                  tooltip: 'Ort merken (oder Rechtsklick/Langdruck auf der Karte)',
                   onPressed: _addAtCenter,
                   child: const Icon(Icons.add_location_alt_outlined),
                 ),
