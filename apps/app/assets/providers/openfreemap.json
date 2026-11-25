@@ -1,0 +1,10 @@
+{
+  "id": "openfreemap-liberty",
+  "label": "OpenFreeMap Liberty",
+  "style": "https://tiles.openfreemap.org/styles/liberty",
+  "schema": "openmaptiles",
+  "attribution": "OpenFreeMap · OpenMapTiles · Daten von OpenStreetMap-Mitwirkenden (ODbL)",
+  "minZoom": 0,
+  "maxZoom": 20,
+  "capabilities": ["vector", "poi"]
+}

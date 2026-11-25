@@ -1,0 +1,174 @@
+import '../geouri.dart';
+import '../ids.dart';
+import 'category.dart';
+
+/// Woher ein gemerkter Ort stammt. Nur Herkunft, nie Identität.
+enum PlaceSource { self, osm, photon, import }
+
+PlaceSource placeSourceFromName(String? name) => PlaceSource.values.firstWhere(
+      (s) => s.name == name,
+      orElse: () => PlaceSource.self,
+    );
+
+/// Ein gemerkter Ort. Es gibt keinen Unterschied zwischen „eigener Ort" und
+/// „gemerkter POI" – nur `source` und `sourceRef` unterscheiden die Herkunft.
+class Place {
+  const Place({
+    required this.id,
+    required this.lat,
+    required this.lon,
+    required this.name,
+    this.categoryId = 'other',
+    this.note,
+    this.myRating,
+    this.tags = const [],
+    this.listId,
+    this.visited = false,
+    this.source = PlaceSource.self,
+    this.sourceRef,
+    this.visibility = 'private',
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+  });
+
+  final String id;
+  final double lat;
+  final double lon;
+  final String name;
+  final String categoryId;
+  final String? note;
+
+  /// Eigener Stern, 1–5. Privat, nie Teil eines öffentlichen Aggregats.
+  final int? myRating;
+  final List<String> tags;
+  final String? listId;
+  final bool visited;
+  final PlaceSource source;
+
+  /// z. B. `osm:node/123` oder `photon:...`. Nur Provenienz.
+  final String? sourceRef;
+
+  /// In der Vorstufe immer `private`; die Spalte existiert für Plan 1.
+  final String visibility;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+
+  double get latOrZero => lat;
+  double get lonOrZero => lon;
+
+  bool get isDeleted => deletedAt != null;
+
+  /// Subjekt für Mangrove: Punkt, Radius, Name.
+  GeoUri get geo => GeoUri(lat: lat, lon: lon, radius: 25, query: name);
+
+  PlaceCategory? get category => categoryById(categoryId);
+
+  Place copyWith({
+    String? name,
+    String? categoryId,
+    Object? note = _unset,
+    Object? myRating = _unset,
+    List<String>? tags,
+    Object? listId = _unset,
+    bool? visited,
+    String? sourceRef,
+    DateTime? updatedAt,
+    DateTime? deletedAt,
+  }) {
+    return Place(
+      id: id,
+      lat: lat,
+      lon: lon,
+      name: name ?? this.name,
+      categoryId: categoryId ?? this.categoryId,
+      note: note == _unset ? this.note : note as String?,
+      myRating: myRating == _unset ? this.myRating : myRating as int?,
+      tags: tags ?? this.tags,
+      listId: listId == _unset ? this.listId : listId as String?,
+      visited: visited ?? this.visited,
+      source: source,
+      sourceRef: sourceRef ?? this.sourceRef,
+      visibility: visibility,
+      createdAt: createdAt,
+      updatedAt: updatedAt ?? DateTime.now().toUtc(),
+      deletedAt: deletedAt ?? this.deletedAt,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'lat': lat,
+        'lon': lon,
+        'name': name,
+        'category': categoryId,
+        if (note != null) 'note': note,
+        if (myRating != null) 'myRating': myRating,
+        'tags': tags,
+        if (listId != null) 'listId': listId,
+        'visited': visited,
+        'source': source.name,
+        if (sourceRef != null) 'sourceRef': sourceRef,
+        'visibility': visibility,
+        'createdAt': createdAt.toIso8601String(),
+        'updatedAt': updatedAt.toIso8601String(),
+        if (deletedAt != null) 'deletedAt': deletedAt!.toIso8601String(),
+      };
+
+  static Place? tryFromJson(Object? json) {
+    if (json is! Map) return null;
+    final id = json['id'];
+    final name = json['name'];
+    final lat = json['lat'];
+    final lon = json['lon'];
+    if (id is! String || name is! String || lat is! num || lon is! num) {
+      return null;
+    }
+    return Place(
+      id: id,
+      lat: lat.toDouble(),
+      lon: lon.toDouble(),
+      name: name,
+      categoryId: json['category'] as String? ?? 'other',
+      note: json['note'] as String?,
+      myRating: (json['myRating'] as num?)?.toInt(),
+      tags: (json['tags'] as List?)?.whereType<String>().toList() ?? const [],
+      listId: json['listId'] as String?,
+      visited: json['visited'] as bool? ?? false,
+      source: placeSourceFromName(json['source'] as String?),
+      sourceRef: json['sourceRef'] as String?,
+      visibility: json['visibility'] as String? ?? 'private',
+      createdAt: _date(json['createdAt']) ?? DateTime.now().toUtc(),
+      updatedAt: _date(json['updatedAt']) ?? DateTime.now().toUtc(),
+      deletedAt: _date(json['deletedAt']),
+    );
+  }
+
+  /// Neuer Ort aus einer Suche oder einem POI-Tap.
+  factory Place.create({
+    required double lat,
+    required double lon,
+    required String name,
+    String categoryId = 'other',
+    PlaceSource source = PlaceSource.self,
+    String? sourceRef,
+  }) {
+    final now = DateTime.now().toUtc();
+    return Place(
+      id: newId(now: now),
+      lat: lat,
+      lon: lon,
+      name: name,
+      categoryId: categoryId,
+      source: source,
+      sourceRef: sourceRef,
+      createdAt: now,
+      updatedAt: now,
+    );
+  }
+}
+
+const _unset = Object();
+
+DateTime? _date(Object? v) => v is String ? DateTime.tryParse(v) : null;

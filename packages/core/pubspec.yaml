@@ -1,0 +1,11 @@
+name: open_maps_core
+description: Modelle und Schnittstellen der privaten Karten-App; Grundlage für das große Projekt.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+
+dev_dependencies:
+  test: ^1.25.0
+  lints: ^5.0.0
