@@ -41,7 +41,7 @@ implementiert.
 |---|---|---|
 | P0 | Karte, Profil, POIs aus dem Basemap-Style, Standort, Kartenmitte | fertig |
 | P1 | Orte anlegen/bearbeiten/löschen, Kategorien, Notizen, eigene Sterne, lokale Suche, Liste | fertig |
-| P2 | POI-Tap mit Detail, Photon-Suche mit Treffer-Overlay, Mangrove lesen | fertig |
+| P2 | POI-Tap mit Detail, Photon-Suche mit Pins und bleibender Trefferliste, Mangrove lesen | fertig |
 | P3 | Export/Import, PWA-Offline-Shell | offen |
 | P4 | Android-Target, signierte Entwürfe | offen |
 
@@ -59,6 +59,15 @@ implementiert.
   späterer Adapter.
 - **Quellen-Identität:** ULID pro Ort, `sourceRef` nur als Herkunft
   (`osm:node/123`). Duplikatprüfung: 25 m + gleicher Name.
+- **Standort ist eine eigene Ebene** (`my-position`), nicht der Puck des
+  Karten-Plugins. Er bleibt sichtbar, wenn die Karte zu einem Suchtreffer
+  fliegt oder das Tracking endet. Berechtigung wird erst beim Tippen auf den
+  Standort-Knopf abgefragt, danach läuft der Positionsstrom weiter.
+- **Suche:** Treffer bleiben als Liste stehen, bis man sie schließt; Tippen
+  auf eine Zeile zentriert die Karte und markiert den Pin (rot). Das Merken
+  ist der Lesezeichen-Knopf in der Zeile. Liegen alle Treffer außerhalb des
+  Ausschnitts, bietet die Liste „Auf Treffer zoomen" an, statt die Karte
+  ungefragt zu verschieben.
 
 ## Datenquellen und Lizenzen
 
