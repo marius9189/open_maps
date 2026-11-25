@@ -55,19 +55,21 @@ class PhotonSearch implements SearchProvider {
       );
       if (hits.isEmpty) continue;
 
-      final hit = hits.first;
-      final distance = hit.distanceMeters;
       // Ein einzelnes Wort ist schnell falsch geraten („Steintor" gibt es
-      // mehrfach); mehrwortige Namen dürfen weiter weg liegen.
+      // mehrfach); mehrwortige Namen dürfen weiter weg liegen. Die Treffer
+      // sind nach Namensgüte sortiert, hier zählt aber die Nähe: den ersten
+      // nehmen, der im erlaubten Umkreis liegt.
       final limit = candidate.words > 1 ? 50000.0 : 25000.0;
-      if (near != null && distance != null && distance > limit) continue;
-
-      return _Scope(
-        rest: candidate.rest,
-        point: hit.point,
-        label: hit.label,
-        radiusMeters: _radiusFor(hit.kind),
-      );
+      for (final hit in hits) {
+        final distance = hit.distanceMeters;
+        if (near != null && distance != null && distance > limit) continue;
+        return _Scope(
+          rest: candidate.rest,
+          point: hit.point,
+          label: hit.label,
+          radiusMeters: _radiusFor(hit.kind),
+        );
+      }
     }
     return null;
   }
@@ -167,22 +169,11 @@ class PhotonSearch implements SearchProvider {
     return results;
   }
 
-  /// 0 = exakt derselbe Name, 1 = Name beginnt mit dem Suchwort an einer
-  /// Wortgrenze („Burgdorf (Han)", „Burgdorf Bf"), 2 = alles andere
-  /// („Burgdorfer Damm", „Humboldt-Apotheke").
+  /// 0 = exakt derselbe Name („Burgdorf"), 1 = alles andere. Innerhalb
+  /// einer Stufe entscheidet die Nähe; Namensähnlichkeit wie „Burgdorfer
+  /// Damm" soll eine eingegrenzte Suche nicht umsortieren.
   int _nameRank(String label, String needle) {
-    final name = _normalize(label);
-    if (name == needle) return 0;
-    if (name.startsWith(needle) &&
-        (name.length == needle.length ||
-            !_isWordChar(name.codeUnitAt(needle.length)))) {
-      return 1;
-    }
-    return 2;
-  }
-
-  static bool _isWordChar(int code) {
-    return (code >= 97 && code <= 122) || (code >= 48 && code <= 57);
+    return _normalize(label) == needle ? 0 : 1;
   }
 
   /// Kleinschreibung und Umlaute vereinheitlichen, damit „Bäckerei" und

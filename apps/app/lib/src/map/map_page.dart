@@ -47,7 +47,6 @@ class _MapPageState extends State<MapPage> {
   List<SearchResult> _results = const [];
   int? _selectedResult;
   String? _scopeLabel;
-  bool _resultsOffscreen = false;
   bool _searching = false;
   String? _searchError;
 
@@ -134,7 +133,6 @@ class _MapPageState extends State<MapPage> {
 
   void _onCameraIdle() {
     _syncPlaces();
-    _updateOffscreenFlag();
   }
 
   GeoPoint _center() {
@@ -210,11 +208,13 @@ class _MapPageState extends State<MapPage> {
             11,
             8,
           ],
+          // Violett, damit die Treffer nicht mit dem blauen Standortpunkt
+          // verwechselt werden; die Auswahl ist dunkel.
           circleColor: [
             'case',
             ['==', ['get', 'selected'], 1],
-            '#dc2626',
-            '#2563eb',
+            '#111827',
+            '#7c3aed',
           ],
           circleStrokeColor: '#ffffff',
           circleStrokeWidth: 2,
@@ -311,6 +311,7 @@ class _MapPageState extends State<MapPage> {
         },
         'properties': {
           'name': result.label,
+          'index': i,
           'selected': i == _selectedResult ? 1 : 0,
         },
       });
@@ -356,6 +357,23 @@ class _MapPageState extends State<MapPage> {
   Future<void> _onMapClick(Point<double> point, LatLng coordinates) async {
     final controller = _controller;
     if (controller == null || !_styleReady) return;
+
+    try {
+      final found = await controller.queryRenderedFeatures(
+        point,
+        const ['search-results-circle'],
+        null,
+      );
+      if (found.isNotEmpty) {
+        final index = _intOf(_propertiesOf(found.first)['index']);
+        if (index != null && index >= 0 && index < _results.length) {
+          await _openResultAt(index);
+          return;
+        }
+      }
+    } catch (error) {
+      debugPrint('Treffer treffen: $error');
+    }
 
     try {
       final own = await controller.queryRenderedFeatures(
@@ -417,6 +435,13 @@ class _MapPageState extends State<MapPage> {
     return props.map((key, value) => MapEntry('$key', value));
   }
 
+  int? _intOf(Object? value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value);
+    return null;
+  }
+
   GeoPoint? _pointOf(dynamic feature) {
     if (feature is! Map) return null;
     final geometry = feature['geometry'];
@@ -473,7 +498,6 @@ class _MapPageState extends State<MapPage> {
         _results = const [];
         _selectedResult = null;
         _scopeLabel = null;
-        _resultsOffscreen = false;
         _searching = false;
         _searchError = null;
       });
@@ -488,7 +512,6 @@ class _MapPageState extends State<MapPage> {
     });
 
     try {
-      final previousScope = _scopeLabel;
       final outcome = await _state.search.search(query, near: _center());
       if (!mounted || _searchField.text.trim() != query) return;
       setState(() {
@@ -498,12 +521,8 @@ class _MapPageState extends State<MapPage> {
         _searching = false;
       });
       await _syncResults();
-      await _updateOffscreenFlag();
-      // Ein neu aufgelöster Ortsname holt die Karte dorthin – der Ort wurde
-      // ausdrücklich genannt, also ist die Fahrt erwartet.
-      if (outcome.scopeLabel != null && outcome.scopeLabel != previousScope) {
-        _fitResults();
-      }
+      // Die Treffer sollen sichtbar sein, ohne dass man nachhilft.
+      if (outcome.results.isNotEmpty) _fitResults();
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -526,6 +545,24 @@ class _MapPageState extends State<MapPage> {
         16,
       ),
       duration: const Duration(milliseconds: 500),
+    );
+  }
+
+  /// Klick auf den Pin: Eintrag in der Liste markieren und – wie beim
+  /// POI-Tap – Details samt Bewertungen zeigen.
+  Future<void> _openResultAt(int index) async {
+    final result = _results[index];
+    setState(() => _selectedResult = index);
+    _syncResults();
+    await _modal(
+      showPoiDetails(
+        context: context,
+        state: _state,
+        point: result.point,
+        name: result.label,
+        categoryId: result.categoryId,
+        sourceRef: result.sourceRef,
+      ),
     );
   }
 
@@ -560,34 +597,8 @@ class _MapPageState extends State<MapPage> {
       _results = const [];
       _selectedResult = null;
       _scopeLabel = null;
-      _resultsOffscreen = false;
     });
     _syncResults();
-  }
-
-  /// Liegen alle Treffer außerhalb des Ausschnitts? Dann bietet die Liste
-  /// „Auf Treffer zoomen" an, statt die Karte ungefragt zu verschieben.
-  Future<void> _updateOffscreenFlag() async {
-    final controller = _controller;
-    if (controller == null || _results.isEmpty) {
-      if (mounted && _resultsOffscreen) {
-        setState(() => _resultsOffscreen = false);
-      }
-      return;
-    }
-    try {
-      final region = await controller.getVisibleRegion();
-      final anyVisible = _results.any(
-        (result) =>
-            result.point.lat >= region.southwest.latitude &&
-            result.point.lat <= region.northeast.latitude &&
-            result.point.lon >= region.southwest.longitude &&
-            result.point.lon <= region.northeast.longitude,
-      );
-      if (mounted) setState(() => _resultsOffscreen = !anyVisible);
-    } catch (_) {
-      // Ausschnitt nicht lesbar: kein Vorschlag, kein Fehler.
-    }
   }
 
   void _fitResults() {
@@ -728,12 +739,6 @@ class _MapPageState extends State<MapPage> {
                                     style: theme.textTheme.labelLarge,
                                   ),
                                   const Spacer(),
-                                  if (_resultsOffscreen)
-                                    TextButton.icon(
-                                      onPressed: _fitResults,
-                                      icon: const Icon(Icons.zoom_out_map, size: 18),
-                                      label: const Text('Auf Treffer zoomen'),
-                                    ),
                                   IconButton(
                                     tooltip: 'Trefferliste ausblenden',
                                     icon: const Icon(Icons.close, size: 18),
