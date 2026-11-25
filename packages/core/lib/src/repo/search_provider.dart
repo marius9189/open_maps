@@ -11,6 +11,7 @@ class SearchResult {
     this.source = 'photon',
     this.sourceRef,
     this.distanceMeters,
+    this.kind,
   });
 
   final String label;
@@ -20,11 +21,26 @@ class SearchResult {
   final String source;
   final String? sourceRef;
   final double? distanceMeters;
+
+  /// Grobe Art des Treffers, z. B. `city`, `district`, `locality`, `house`.
+  /// Bestimmt, wie weit ein aufgelöster Ortsname greift.
+  final String? kind;
+}
+
+/// Ergebnis einer Suche. [scopeLabel] sagt, worauf die Suche eingegrenzt
+/// wurde („Linden"), damit die Oberfläche das anzeigen kann.
+class SearchOutcome {
+  const SearchOutcome(this.results, {this.scopeLabel});
+
+  final List<SearchResult> results;
+  final String? scopeLabel;
+
+  bool get isScoped => scopeLabel != null;
 }
 
 /// Suche. Jetzt Photon, später Meilisearch über dem kanonischen Bestand.
 abstract interface class SearchProvider {
-  Future<List<SearchResult>> search(
+  Future<SearchOutcome> search(
     String query, {
     GeoPoint? near,
     int limit = 10,

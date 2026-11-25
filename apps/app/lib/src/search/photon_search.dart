@@ -4,23 +4,120 @@ import 'package:http/http.dart' as http;
 import 'package:open_maps_core/open_maps_core.dart';
 
 /// Photon: öffentliche Adress- und POI-Suche, kein Key.
+///
+/// Enthält der Suchtext einen Ortsnamen („Apotheke Linden"), wird der Ort
+/// zuerst aufgelöst und der Rest in seinem Umkreis gesucht. Das ist der
+/// Unterschied zwischen „finde irgendwo" und „finde hier".
 /// Später ersetzt ein Meilisearch-Adapter dieselbe Schnittstelle.
 class PhotonSearch implements SearchProvider {
   PhotonSearch({http.Client? client}) : _client = client ?? http.Client();
 
   final http.Client _client;
 
+  /// Ebenen, die als Ortsname zählen.
+  static const _placeLayers = ['city', 'district', 'locality', 'county'];
+
   @override
-  Future<List<SearchResult>> search(
+  Future<SearchOutcome> search(
     String query, {
     GeoPoint? near,
     int limit = 10,
   }) async {
-    final q = query.trim();
-    if (q.length < 2) return const [];
+    final text = query.trim();
+    if (text.length < 2) return const SearchOutcome([]);
 
+    final scope = await _resolveScope(text, near);
+    if (scope != null) {
+      final scoped = await _request(
+        query: scope.rest,
+        near: scope.point,
+        limit: limit,
+        bbox: boundsAround(scope.point, scope.radiusMeters),
+      );
+      if (scoped.isNotEmpty) {
+        return SearchOutcome(scoped, scopeLabel: scope.label);
+      }
+      // Im Umkreis nichts gefunden: lieber weitersuchen als leer bleiben.
+    }
+
+    return SearchOutcome(await _request(query: text, near: near, limit: limit));
+  }
+
+  /// Sucht im Text nach einem Ortsnamen – erst mehrwortig, dann einwortig,
+  /// jeweils am Ende („Apotheke Linden") und am Anfang („Linden Apotheke").
+  Future<_Scope?> _resolveScope(String text, GeoPoint? near) async {
+    for (final candidate in _candidates(text)) {
+      final hits = await _request(
+        query: candidate.text,
+        near: near,
+        limit: 5,
+        placeOnly: true,
+      );
+      if (hits.isEmpty) continue;
+
+      final hit = hits.first;
+      final distance = hit.distanceMeters;
+      // Ein einzelnes Wort ist schnell falsch geraten („Steintor" gibt es
+      // mehrfach); mehrwortige Namen dürfen weiter weg liegen.
+      final limit = candidate.words > 1 ? 50000.0 : 25000.0;
+      if (near != null && distance != null && distance > limit) continue;
+
+      return _Scope(
+        rest: candidate.rest,
+        point: hit.point,
+        label: hit.label,
+        radiusMeters: _radiusFor(hit.kind),
+      );
+    }
+    return null;
+  }
+
+  List<_Candidate> _candidates(String text) {
+    final words = text.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    if (words.length < 2) return const [];
+    final out = <_Candidate>[];
+
+    // Suffixe, längste zuerst: „Bäckerei am Steintor" → „am Steintor".
+    for (var n = 3; n >= 1; n--) {
+      if (words.length <= n) continue;
+      out.add(_Candidate(
+        words.sublist(words.length - n).join(' '),
+        words.sublist(0, words.length - n).join(' '),
+        n,
+      ));
+    }
+    // Präfixe: „Linden Apotheke" → „Linden".
+    for (var n = 3; n >= 1; n--) {
+      if (words.length <= n) continue;
+      out.add(_Candidate(
+        words.sublist(0, n).join(' '),
+        words.sublist(n).join(' '),
+        n,
+      ));
+    }
+    return out;
+  }
+
+  /// Wie weit ein aufgelöster Ortsname greift.
+  double _radiusFor(String? kind) {
+    return switch (kind) {
+      'city' => 10000,
+      'county' || 'state' || 'country' => 30000,
+      'district' => 3000,
+      'locality' => 1500,
+      _ => 2000,
+    };
+  }
+
+  Future<List<SearchResult>> _request({
+    required String query,
+    GeoPoint? near,
+    required int limit,
+    GeoBounds? bbox,
+    bool placeOnly = false,
+  }) async {
     final params = <String, String>{
-      'q': q,
+      'q': query,
       'limit': '$limit',
       'lang': 'de',
     };
@@ -28,7 +125,19 @@ class PhotonSearch implements SearchProvider {
       params['lat'] = near.lat.toStringAsFixed(5);
       params['lon'] = near.lon.toStringAsFixed(5);
     }
-    final uri = Uri.https('photon.komoot.io', '/api/', params);
+    if (bbox != null) {
+      params['bbox'] =
+          '${bbox.west},${bbox.south},${bbox.east},${bbox.north}';
+    }
+
+    final parts = [
+      for (final entry in params.entries)
+        '${Uri.encodeQueryComponent(entry.key)}='
+            '${Uri.encodeQueryComponent(entry.value)}',
+      if (placeOnly) ..._placeLayers.map((layer) => 'layer=$layer'),
+    ];
+    final uri = Uri.https('photon.komoot.io', '/api/', null)
+        .replace(query: parts.join('&'));
 
     final response = await _client
         .get(uri, headers: {'Accept': 'application/json'})
@@ -45,8 +154,8 @@ class PhotonSearch implements SearchProvider {
         .map((f) => _toResult(f, near))
         .whereType<SearchResult>()
         .toList()
-      // Photon gewichtet Nähe nur weich; die Liste soll trotzdem nach Distanz
-      // sortiert sein.
+      // Photon gewichtet Nähe nur weich; die Liste soll trotzdem nach
+      // Distanz sortiert sein.
       ..sort((a, b) => (a.distanceMeters ?? double.infinity)
           .compareTo(b.distanceMeters ?? double.infinity));
   }
@@ -89,6 +198,7 @@ class PhotonSearch implements SearchProvider {
       source: 'photon',
       sourceRef: osmType != null && osmId != null ? 'osm:$osmType/$osmId' : null,
       distanceMeters: near == null ? null : distanceMeters(near, point),
+      kind: props['type'] as String?,
     );
   }
 
@@ -108,6 +218,28 @@ class PhotonSearch implements SearchProvider {
       _ => null,
     };
   }
+}
+
+class _Candidate {
+  const _Candidate(this.text, this.rest, this.words);
+
+  final String text;
+  final String rest;
+  final int words;
+}
+
+class _Scope {
+  const _Scope({
+    required this.rest,
+    required this.point,
+    required this.label,
+    required this.radiusMeters,
+  });
+
+  final String rest;
+  final GeoPoint point;
+  final String label;
+  final double radiusMeters;
 }
 
 class SearchException implements Exception {
