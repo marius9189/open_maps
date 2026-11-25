@@ -70,12 +70,13 @@ implementiert.
 - **Suche:** Enthält der Text einen Ortsnamen („Apotheke Linden"), löst der
   Adapter ihn zuerst auf (Stadt, Stadtteil, Quartier, Platz) und sucht den
   Rest in dessen Umkreis – Stadt 10 km, Stadtteil 3 km, Quartier 1,5 km.
-  Die Karte fliegt dorthin, der Kopf zeigt den Bezug. Treffer bleiben als
-  Liste stehen, bis man sie schließt; Tippen
-  auf eine Zeile zentriert die Karte und markiert den Pin (rot). Das Merken
-  ist der Lesezeichen-Knopf in der Zeile. Liegen alle Treffer außerhalb des
-  Ausschnitts, bietet die Liste „Auf Treffer zoomen" an, statt die Karte
-  ungefragt zu verschieben.
+  Die Karte fährt automatisch auf die Treffer, der Kopf zeigt den Bezug.
+  Sortiert wird nach Namensgleichheit (exakt zuerst), dann nach Distanz.
+- **Treffer-Pins sind violett**, damit sie nicht mit dem blauen Standortpunkt
+  verwechselt werden; der ausgewählte ist dunkel. Ein Klick auf einen Pin
+  markiert den Listeneintrag und öffnet Details samt Mangrove-Bewertungen.
+  Die Liste bleibt stehen; Tippen auf eine Zeile zentriert die Karte, das
+  Merken ist der Lesezeichen-Knopf.
 
 ## Datenquellen und Lizenzen
 

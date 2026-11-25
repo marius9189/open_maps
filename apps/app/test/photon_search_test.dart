@@ -122,10 +122,51 @@ void main() {
 
     expect(outcome.results.map((r) => r.label).toList(), [
       'Burgdorf',
-      'Burgdorf (Han)',
       'Burgdorfer Damm',
       'Burgdorfer Straße',
+      'Burgdorf (Han)',
     ]);
+  });
+
+  test('Ortsauflösung nimmt den nahen Treffer, nicht den exakten fernen', () async {
+    final client = MockClient((request) async {
+      if (request.url.query.contains('layer=')) {
+        return http.Response(
+          jsonEncode({
+            'features': [
+              // Gleichnamige Stadt 200 km entfernt – exakter Name, weit weg.
+              feature(name: 'Linden', type: 'city', lat: 54.25, lon: 9.18),
+              // Der gesuchte Stadtteil.
+              feature(
+                name: 'Linden-Limmer',
+                type: 'district',
+                lat: 52.371,
+                lon: 9.699,
+                city: 'Hannover',
+              ),
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      return http.Response(
+        jsonEncode({
+          'features': [
+            feature(name: 'Markt-Apotheke', type: 'house', lat: 52.372, lon: 9.7),
+          ],
+        }),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+
+    final outcome = await PhotonSearch(client: client).search(
+      'Apotheke Linden',
+      near: const GeoPoint(52.3759, 9.7320),
+    );
+
+    expect(outcome.scopeLabel, 'Linden-Limmer');
   });
 
   test('ohne Ortsnamen bleibt die Suche unverändert', () async {
