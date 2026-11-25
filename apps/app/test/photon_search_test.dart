@@ -98,6 +98,36 @@ void main() {
     expect(requests.last.queryParameters.containsKey('bbox'), isTrue);
   });
 
+  test('exakt passender Name steht oben, auch wenn weiter weg', () async {
+    final client = MockClient((request) async {
+      if (request.url.query.contains('layer=')) {
+        return http.Response('{"features":[]}', 200);
+      }
+      return http.Response(
+        jsonEncode({
+          'features': [
+            feature(name: 'Burgdorfer Damm', type: 'house', lat: 52.36, lon: 9.78),
+            feature(name: 'Burgdorfer Straße', type: 'house', lat: 52.37, lon: 9.79),
+            feature(name: 'Burgdorf (Han)', type: 'house', lat: 52.44, lon: 9.95),
+            feature(name: 'Burgdorf', type: 'city', lat: 52.445, lon: 9.95),
+          ],
+        }),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+
+    final outcome = await PhotonSearch(client: client)
+        .search('burgdorf', near: const GeoPoint(52.3759, 9.7320));
+
+    expect(outcome.results.map((r) => r.label).toList(), [
+      'Burgdorf',
+      'Burgdorf (Han)',
+      'Burgdorfer Damm',
+      'Burgdorfer Straße',
+    ]);
+  });
+
   test('ohne Ortsnamen bleibt die Suche unverändert', () async {
     final client = MockClient((request) async {
       if (request.url.query.contains('layer=')) {

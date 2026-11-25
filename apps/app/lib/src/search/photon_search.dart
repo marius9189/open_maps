@@ -150,14 +150,66 @@ class PhotonSearch implements SearchProvider {
     final features = data['features'];
     if (features is! List) return const [];
 
-    return features
+    final results = features
         .map((f) => _toResult(f, near))
         .whereType<SearchResult>()
-        .toList()
-      // Photon gewichtet Nähe nur weich; die Liste soll trotzdem nach
-      // Distanz sortiert sein.
-      ..sort((a, b) => (a.distanceMeters ?? double.infinity)
-          .compareTo(b.distanceMeters ?? double.infinity));
+        .toList();
+
+    final needle = _normalize(query);
+    results.sort((a, b) {
+      final rankA = _nameRank(a.label, needle);
+      final rankB = _nameRank(b.label, needle);
+      if (rankA != rankB) return rankA.compareTo(rankB);
+      // Innerhalb gleicher Namensgüte entscheidet die Nähe.
+      return (a.distanceMeters ?? double.infinity)
+          .compareTo(b.distanceMeters ?? double.infinity);
+    });
+    return results;
+  }
+
+  /// 0 = exakt derselbe Name, 1 = Name beginnt mit dem Suchwort an einer
+  /// Wortgrenze („Burgdorf (Han)", „Burgdorf Bf"), 2 = alles andere
+  /// („Burgdorfer Damm", „Humboldt-Apotheke").
+  int _nameRank(String label, String needle) {
+    final name = _normalize(label);
+    if (name == needle) return 0;
+    if (name.startsWith(needle) &&
+        (name.length == needle.length ||
+            !_isWordChar(name.codeUnitAt(needle.length)))) {
+      return 1;
+    }
+    return 2;
+  }
+
+  static bool _isWordChar(int code) {
+    return (code >= 97 && code <= 122) || (code >= 48 && code <= 57);
+  }
+
+  /// Kleinschreibung und Umlaute vereinheitlichen, damit „Bäckerei" und
+  /// „Baeckerei" gleich behandelt werden.
+  static String _normalize(String input) {
+    final buffer = StringBuffer();
+    for (final rune in input.toLowerCase().runes) {
+      switch (String.fromCharCode(rune)) {
+        case 'ä':
+          buffer.write('a');
+        case 'ö':
+          buffer.write('o');
+        case 'ü':
+          buffer.write('u');
+        case 'ß':
+          buffer.write('ss');
+        case 'é' || 'è' || 'ê':
+          buffer.write('e');
+        case 'á' || 'à' || 'â':
+          buffer.write('a');
+        case 'ó' || 'ò' || 'ô':
+          buffer.write('o');
+        default:
+          buffer.writeCharCode(rune);
+      }
+    }
+    return buffer.toString().trim();
   }
 
   SearchResult? _toResult(dynamic feature, GeoPoint? near) {
