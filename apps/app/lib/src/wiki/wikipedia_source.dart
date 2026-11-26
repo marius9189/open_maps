@@ -60,9 +60,15 @@ class WikipediaSource implements WikiSource {
           .whereType<WikiArticle>()
           .toList();
 
-      // Erst was den Namen im Titel trägt, dann die Nähe.
+      // Reine Geosuche liefert auch das Nachbargebäude. Nur behalten, was
+      // im Namen etwas mit dem Ort zu tun hat.
+      final relevant = name == null
+          ? articles
+          : articles.where((a) => _relevant(name, a.title)).toList();
+
+      // Erst was exakt heißt, dann Wortanfang, dann der Rest nach Nähe.
       final needle = _normalize(name ?? '');
-      articles.sort((a, b) {
+      relevant.sort((a, b) {
         final rankA = _titleRank(a.title, needle);
         final rankB = _titleRank(b.title, needle);
         if (rankA != rankB) return rankA.compareTo(rankB);
@@ -70,7 +76,7 @@ class WikipediaSource implements WikiSource {
             .compareTo(b.distanceMeters ?? double.infinity);
       });
 
-      final result = articles.take(limit).toList(growable: false);
+      final result = relevant.take(limit).toList(growable: false);
       _cache[key] = result;
       return result;
     } catch (_) {
@@ -117,6 +123,32 @@ class WikipediaSource implements WikiSource {
     if (normalized.contains(needle)) return 1;
     return 2;
   }
+
+  /// Gehört der Artikel zum Ort? Entweder steht der Ortsname im Titel (oder
+  /// umgekehrt), oder beide teilen ein aussagekräftiges Wort. „Bull's
+  /// Kitchen" und „Altenburgisches Palais" teilen nichts – der Palais-Artikel
+  /// ist nur der Nachbar.
+  bool _relevant(String placeName, String title) {
+    final place = _normalize(placeName);
+    final article = _normalize(title);
+    if (place.isEmpty) return false;
+    if (article.contains(place) || place.contains(article)) return true;
+
+    final placeWords = _words(place);
+    final titleWords = _words(article);
+    return placeWords.intersection(titleWords).isNotEmpty;
+  }
+
+  static const _stopWords = {
+    'der', 'die', 'das', 'den', 'dem', 'des', 'am', 'an', 'im', 'in', 'auf',
+    'bei', 'zum', 'zur', 'und', 'von', 'vor', 'mit', 'stadt', 'haus',
+    'gasse', 'straße', 'strasse', 'platz', 'weg', 'ecke',
+  };
+
+  Set<String> _words(String normalized) => normalized
+      .split(RegExp(r'[^a-z0-9]+'))
+      .where((word) => word.length >= 4 && !_stopWords.contains(word))
+      .toSet();
 
   String _normalize(String input) => input
       .toLowerCase()
