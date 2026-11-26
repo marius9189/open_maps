@@ -78,8 +78,10 @@ implementiert.
   zehn mehr (Photon bis 50); die Kamera bleibt dabei stehen.
 - **Wikipedia je Ort:** Geosuche im Umkreis (600 m), eine Vorschau mit
   Einleitung als reinem Text und Vorschaubild, „mehr" klappt den ganzen
-  Abschnitt auf, „Artikel" öffnet die Seite. Treffer mit dem Ortsnamen im
-  Titel zuerst, sonst die Nähe. Inhalte CC BY-SA 4.0, Quelle wird angezeigt.
+  Abschnitt auf, „Artikel" öffnet die Seite. Angezeigt wird nur, was zum
+  Ortsnamen passt (Titel enthält den Namen oder beide teilen ein
+  aussagekräftiges Wort) – sonst gewinnt das Nachbargebäude. Inhalte
+  CC BY-SA 4.0, Quelle wird angezeigt.
 - **POI-Details aus OSM:** Adresse, Öffnungszeiten, Website, Telefon,
   Barrierefreiheit und Betreiber kommen über Nominatim (`lookup` bei bekannter
   OSM-ID, sonst `reverse`, sonst Namenssuche im Umkreis). Jede Zeile hat einen
