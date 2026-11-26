@@ -276,6 +276,7 @@
   },
   "pasteFromClipboard": "Paste",
   "pasteUnavailable": "Clipboard is empty or unreadable.",
+  "pasteBlocked": "The browser will not hand over the clipboard. Paste the passphrase straight into the field (Ctrl+V, on iPhone press and hold in the field). To make the button work again, allow access in the site settings.",
   "unlock": "Unlock",
   "publishLock": "Lock key",
   "backupSaved": "Backup saved as a file.",
