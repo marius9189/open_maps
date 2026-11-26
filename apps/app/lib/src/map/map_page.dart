@@ -28,6 +28,7 @@ class _MapPageState extends State<MapPage> {
   static const _placesLayer = 'my-places-circle';
   static const _resultsSource = 'search-results';
   static const _positionSource = 'my-position';
+  static const _detailSource = 'detail-point';
 
   MapLibreMapController? _controller;
   bool _styleReady = false;
@@ -41,6 +42,10 @@ class _MapPageState extends State<MapPage> {
   final _mapKey = GlobalKey();
   bool _modalOpen = false;
 
+  /// Die Karte wird gerade bewegt. Detail-Blätter klappen dann auf ihre
+  /// Kopfzeile zusammen, damit Karte und Details parallel bedienbar bleiben.
+  final _cameraMoving = ValueNotifier<bool>(false);
+
   /// Zeiger liegt über einem Bedienfeld (Suche, Trefferliste). Dort gehört
   /// das Mausrad dem Scrollen, nicht dem Kartenzoom.
   bool _overPanel = false;
@@ -48,6 +53,16 @@ class _MapPageState extends State<MapPage> {
   void _setOverPanel(bool value) {
     if (_overPanel == value) return;
     setState(() => _overPanel = value);
+  }
+
+  /// Zeiger liegt über einem Detail-Blatt: dort scrollt das Mausrad das
+  /// Blatt, statt die Karte zu zoomen.
+  bool _overDetailPanel = false;
+
+  void _onDetailPanelHovered() {
+    final over = detailPanelHovered.value;
+    if (over == _overDetailPanel || !mounted) return;
+    setState(() => _overDetailPanel = over);
   }
 
   final _searchField = TextEditingController();
@@ -87,6 +102,8 @@ class _MapPageState extends State<MapPage> {
   void initState() {
     super.initState();
     _state.addListener(_onStateChanged);
+    openDetailPoint.addListener(_syncDetailPoint);
+    detailPanelHovered.addListener(_onDetailPanelHovered);
     _startLocation(askPermission: false);
     installContextGestures(
       isActive: () => _styleReady && !_modalOpen,
@@ -131,10 +148,13 @@ class _MapPageState extends State<MapPage> {
   @override
   void dispose() {
     _state.removeListener(_onStateChanged);
+    openDetailPoint.removeListener(_syncDetailPoint);
+    detailPanelHovered.removeListener(_onDetailPanelHovered);
     _positionSub?.cancel();
     _debounce?.cancel();
     _searchField.dispose();
     _searchFocus.dispose();
+    _cameraMoving.dispose();
     super.dispose();
   }
 
@@ -165,6 +185,7 @@ class _MapPageState extends State<MapPage> {
   }
 
   void _onCameraIdle() {
+    _cameraMoving.value = false;
     _syncPlaces();
   }
 
@@ -291,17 +312,38 @@ class _MapPageState extends State<MapPage> {
       debugPrint('Standort-Layer: $error');
     }
 
+    try {
+      await controller.addGeoJsonSource(_detailSource, _emptyCollection);
+      await controller.addCircleLayer(
+        _detailSource,
+        'detail-point-circle',
+        CircleLayerProperties(
+          // Rot mit weißem Ring: gehört zum offenen Blatt, nicht zu den
+          // amberfarbenen eigenen Orten oder den violetten Treffern.
+          circleRadius: 11,
+          circleColor: '#ef4444',
+          circleStrokeColor: '#ffffff',
+          circleStrokeWidth: 2.5,
+        ),
+        enableInteraction: false,
+      );
+    } catch (error) {
+      debugPrint('Detail-Punkt-Layer: $error');
+    }
+
     _styleReady = true;
     if (mounted) setState(() {});
     await _syncPlaces();
     await _syncResults();
     await _syncPosition();
+    await _syncDetailPoint();
     // Nach dem ersten Frame noch einmal: der Quell-Upload kann sonst
     // vereinzelt vor der Style-Verarbeitung landen.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _syncPlaces();
       _syncResults();
       _syncPosition();
+      _syncDetailPoint();
       _maybeRunInitialQuery();
     });
   }
@@ -369,6 +411,35 @@ class _MapPageState extends State<MapPage> {
     }
   }
 
+  /// Roter Punkt am gerade geöffneten Ort/POI; verschwindet mit dem Blatt.
+  Future<void> _syncDetailPoint() async {
+    final controller = _controller;
+    if (controller == null || !_styleReady) return;
+    final point = openDetailPoint.value;
+    try {
+      await controller.setGeoJsonSource(
+        _detailSource,
+        point == null
+            ? _emptyCollection
+            : {
+                'type': 'FeatureCollection',
+                'features': [
+                  {
+                    'type': 'Feature',
+                    'geometry': {
+                      'type': 'Point',
+                      'coordinates': [point.lon, point.lat],
+                    },
+                    'properties': {'kind': 'open-detail'},
+                  },
+                ],
+              },
+      );
+    } catch (error) {
+      debugPrint('Detail-Punkt aktualisieren: $error');
+    }
+  }
+
   Future<void> _syncPosition() async {
     final controller = _controller;
     if (controller == null || !_styleReady) return;
@@ -427,8 +498,11 @@ class _MapPageState extends State<MapPage> {
       if (own.isNotEmpty) {
         final id = _propertiesOf(own.first)['id'];
         if (id is String) {
-          await _modal(
-            showPlaceDetails(context: context, state: _state, placeId: id),
+          await showPlaceDetails(
+            context: context,
+            state: _state,
+            placeId: id,
+            cameraMoving: _cameraMoving,
           );
           return;
         }
@@ -451,18 +525,17 @@ class _MapPageState extends State<MapPage> {
         final tapPoint = _pointOf(hit) ??
             GeoPoint(coordinates.latitude, coordinates.longitude);
         final osmId = props['osm_id'];
-        await _modal(
-          showPoiDetails(
-            context: context,
-            state: _state,
-            point: tapPoint,
-            name: name,
-            categoryId: categoryFromOsm(
-              props['class'] as String?,
-              props['subclass'] as String?,
-            ),
-            sourceRef: osmId == null ? null : 'osm:$osmId',
+        await showPoiDetails(
+          context: context,
+          state: _state,
+          point: tapPoint,
+          name: name,
+          categoryId: categoryFromOsm(
+            props['class'] as String?,
+            props['subclass'] as String?,
           ),
+          sourceRef: osmId == null ? null : 'osm:$osmId',
+          cameraMoving: _cameraMoving,
         );
         return;
       }
@@ -747,47 +820,43 @@ class _MapPageState extends State<MapPage> {
     setState(() => _selectedResult = index);
     _syncResults();
     if (result.placeId != null) {
-      await _modal(
-        showPlaceDetails(
-          context: context,
-          state: _state,
-          placeId: result.placeId!,
-        ),
+      await showPlaceDetails(
+        context: context,
+        state: _state,
+        placeId: result.placeId!,
+        cameraMoving: _cameraMoving,
       );
       return;
     }
-    await _modal(
-      showPoiDetails(
-        context: context,
-        state: _state,
-        point: result.point,
-        name: result.label,
-        categoryId: result.categoryId,
-        sourceRef: result.sourceRef,
-      ),
+    await showPoiDetails(
+      context: context,
+      state: _state,
+      point: result.point,
+      name: result.label,
+      categoryId: result.categoryId,
+      sourceRef: result.sourceRef,
+      cameraMoving: _cameraMoving,
     );
   }
 
   Future<void> _saveResult(SearchResult result) async {
     final existingId = result.placeId;
     if (existingId != null) {
-      await _modal(
-        showPlaceDetails(
-          context: context,
-          state: _state,
-          placeId: existingId,
-        ),
+      await showPlaceDetails(
+        context: context,
+        state: _state,
+        placeId: existingId,
+        cameraMoving: _cameraMoving,
       );
       return;
     }
     final duplicate = _state.duplicateOf(result.point, result.label);
     if (duplicate != null) {
-      await _modal(
-        showPlaceDetails(
-          context: context,
-          state: _state,
-          placeId: duplicate.id,
-        ),
+      await showPlaceDetails(
+        context: context,
+        state: _state,
+        placeId: duplicate.id,
+        cameraMoving: _cameraMoving,
       );
       return;
     }
@@ -938,6 +1007,7 @@ class _MapPageState extends State<MapPage> {
         showDragHandle: true,
         builder: (_) => PlacesListSheet(
           state: _state,
+          cameraMoving: _cameraMoving,
           onSelected: (place) {
             _controller?.easeCamera(
               CameraUpdate.newLatLngZoom(LatLng(place.lat, place.lon), 16),
@@ -966,12 +1036,19 @@ class _MapPageState extends State<MapPage> {
               onMapCreated: (controller) => _controller = controller,
               onStyleLoadedCallback: _onStyleLoaded,
               onMapClick: _onMapClick,
+              // Nur eine Geste des Nutzers klappt das Detail-Blatt zu;
+              // programmatische Fahrten (Suchtreffer, Standort) nicht.
+              onCameraMoveStarted: (reason) {
+                if (reason == CameraMoveReason.gesture) {
+                  _cameraMoving.value = true;
+                }
+              },
               onCameraIdle: _onCameraIdle,
               trackCameraPosition: true,
               myLocationEnabled: false,
               // Liegt der Zeiger über einem Bedienfeld, gehört das Mausrad
               // dem Scrollen der Liste; daneben zoomt die Karte normal.
-              zoomGesturesEnabled: !_overPanel && !_modalOpen,
+              zoomGesturesEnabled: !_overPanel && !_modalOpen && !_overDetailPanel,
               attributionButtonPosition: AttributionButtonPosition.bottomLeft,
               compassEnabled: false,
               logoEnabled: false,

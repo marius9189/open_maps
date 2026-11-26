@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 
@@ -8,10 +9,16 @@ import 'detail_sheets.dart';
 /// Durchsuchbare Liste der eigenen Orte. Tap zentriert die Karte und öffnet
 /// das Detail.
 class PlacesListSheet extends StatefulWidget {
-  const PlacesListSheet({super.key, required this.state, this.onSelected});
+  const PlacesListSheet({
+    super.key,
+    required this.state,
+    this.onSelected,
+    this.cameraMoving,
+  });
 
   final AppState state;
   final ValueChanged<Place>? onSelected;
+  final ValueListenable<bool>? cameraMoving;
 
   @override
   State<PlacesListSheet> createState() => _PlacesListSheetState();
@@ -105,10 +112,17 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
                             : Stars(value: place.myRating!.toDouble(), size: 12),
                         onTap: () {
                           widget.onSelected?.call(place);
+                          // Liste schließen, damit Karte und Detail-Blatt
+                          // parallel bedienbar bleiben.
+                          final overlay =
+                              Overlay.of(context, rootOverlay: true);
+                          Navigator.of(context).pop();
                           showPlaceDetails(
                             context: context,
                             state: widget.state,
                             placeId: place.id,
+                            cameraMoving: widget.cameraMoving,
+                            overlay: overlay,
                           );
                         },
                       );
