@@ -40,7 +40,7 @@ implementiert.
 | Stufe | Inhalt | Stand |
 |---|---|---|
 | P0 | Karte, Profil, POIs aus dem Basemap-Style, Standort, Kartenmitte | fertig |
-| P1 | Orte anlegen/bearbeiten/löschen, Kategorien, Notizen, eigene Sterne, lokale Suche, Liste | fertig |
+| P1 | Orte anlegen/bearbeiten/löschen, Kategorien, Notizen, eigene Sterne, lokale Suche, Ordner | fertig |
 | P2 | POI-Tap mit Detail, Photon-Suche mit Pins und bleibender Trefferliste, Mangrove lesen | fertig |
 | P3 | Export/Import, PWA-Offline-Shell | offen |
 | P4 | Android-Target, signierte Entwürfe | offen |
@@ -58,6 +58,11 @@ implementiert.
   Detail-Sheet über den Mangrove-Bewertungen erfasst (Sterne, Notizfeld,
   „Bewertung speichern"), kein signierter Entwurf. `ReviewDraft` und
   `ReviewPublisher` liegen bereit; Signatur ist ein späterer Adapter.
+- **Ordner unter „Meine Orte":** neue Orte landen in „Gespeichert"
+  (`listId == null`) und lassen sich in eigene Ordner verschieben. „Besucht"
+  und „Meine Bewertungen" sind automatische, unabhängige Ansichten über
+  `visited` bzw. `myRating` – ohne eigene Zuordnung und ohne manuelles
+  Verschieben. Ordner sind `PlaceList`-Dokumente im lokalen Speicher.
 - **Quellen-Identität:** ULID pro Ort, `sourceRef` nur als Herkunft
   (`osm:node/123`). Duplikatprüfung: 25 m + gleicher Name.
 - **Standort ist eine eigene Ebene** (`my-position`), nicht der Puck des
@@ -131,4 +136,5 @@ cd apps/app && dart analyze && flutter test
 `?demo=1` legt beim Start einen Beispielort an, damit sich die eigene Ebene
 ohne Klick prüfen lässt. `?demo=1` bei leerer Datenbank, sonst passiert nichts.
 `?at=52.37,9.73` setzt den Kartenausschnitt, `?q=Apotheke%20Linden` startet
-eine Suche.
+eine Suche. `?places=1` öffnet „Meine Orte" direkt – praktisch zum Prüfen der
+Ordner.
