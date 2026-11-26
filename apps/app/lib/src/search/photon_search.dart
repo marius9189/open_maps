@@ -161,8 +161,11 @@ class PhotonSearch implements SearchProvider {
   double _radiusFor(String? kind) {
     return switch (kind) {
       'city' => 10000,
+      'town' => 8000,
+      'village' => 4000,
+      'hamlet' => 1500,
       'county' || 'state' || 'country' => 30000,
-      'district' => 3000,
+      'district' || 'suburb' || 'borough' => 3000,
       'locality' => 1500,
       _ => 2000,
     };
@@ -224,6 +227,12 @@ class PhotonSearch implements SearchProvider {
         final rankA = _nameRank(a, needle);
         final rankB = _nameRank(b, needle);
         if (rankA != rankB) return rankA.compareTo(rankB);
+        // Gleicher Name: die Stadt steht vor dem Dorf.
+        if (rankA == 0) {
+          final placeA = _placeRank(a.kind);
+          final placeB = _placeRank(b.kind);
+          if (placeA != placeB) return placeA.compareTo(placeB);
+        }
       }
       // Innerhalb gleicher Namensgüte entscheidet die Nähe.
       return (a.distanceMeters ?? double.infinity)
@@ -249,19 +258,55 @@ class PhotonSearch implements SearchProvider {
     return kept;
   }
 
-  /// 0 = exakt (solange es in der Region liegt), 1 = beginnt mit dem
-  /// Suchwort, 2 = enthält es, 3 = Rest. Ein exakter Name 30 km weit weg
+  /// 0 = exakt (Orte auch weit weg), 1 = beginnt mit dem Suchwort,
+  /// 2 = enthält es, 3 = Rest. Ein exakter Name eines Ladens 30 km weit weg
   /// soll die nächste Fundstelle nicht verdrängen.
   int _nameRank(SearchResult result, String needle) {
     if (needle.isEmpty) return 3;
     final name = _normalize(result.label);
     final distance = result.distanceMeters;
-    if (name == needle && (distance == null || distance <= 25000)) return 0;
+    if (name == needle &&
+        (_isPlace(result.kind) || distance == null || distance <= 25000)) {
+      return 0;
+    }
+    if (_isPlace(result.kind) && name.startsWith('$needle ')) return 0;
     if (name.startsWith(needle)) return 1;
     if (name.contains(needle)) return 2;
     return 3;
   }
 
+  /// Rang innerhalb der Orte: Stadt vor Dorf, Siedlung vor Verwaltung.
+  static int _placeRank(String? kind) {
+    return switch (kind) {
+      'city' => 0,
+      'town' => 1,
+      'village' || 'hamlet' => 2,
+      'district' || 'borough' || 'suburb' => 3,
+      'locality' => 4,
+      'county' => 5,
+      'state' => 6,
+      'country' => 7,
+      _ => 8,
+    };
+  }
+
+  /// Ebenen, die einen ganzen Ort bezeichnen statt einen einzelnen Punkt.
+  static bool _isPlace(String? kind) {
+    return switch (kind) {
+      'country' ||
+      'state' ||
+      'county' ||
+      'city' ||
+      'town' ||
+      'village' ||
+      'hamlet' ||
+      'district' ||
+      'locality' ||
+      'borough' ||
+      'suburb' => true,
+      _ => false,
+    };
+  }
   /// Kleinschreibung und Umlaute vereinheitlichen, damit „Bäckerei" und
   /// „Baeckerei" gleich behandelt werden.
   static String _normalize(String input) => _fold(input).trim();
@@ -347,18 +392,23 @@ class PhotonSearch implements SearchProvider {
 
     final osmType = _osmType(props['osm_type']);
     final osmId = props['osm_id'];
+    final osmKey = props['osm_key'] as String?;
+    final osmValue = props['osm_value'] as String?;
     final point = GeoPoint(lat, lon);
 
     return SearchResult(
       label: label,
       subtitle: subtitleParts.isEmpty ? null : subtitleParts.join(' · '),
       point: point,
-      categoryId:
-          categoryFromOsm(props['osm_key'] as String?, props['osm_value'] as String?),
+      categoryId: categoryFromOsm(osmKey, osmValue),
       source: 'photon',
       sourceRef: osmType != null && osmId != null ? 'osm:$osmType/$osmId' : null,
       distanceMeters: near == null ? null : distanceMeters(near, point),
-      kind: props['type'] as String?,
+      // Photon nennt Stadt und Dorf beide `city`; erst `osm_value`
+      // unterscheidet sie.
+      kind: osmKey == 'place' && osmValue != null
+          ? osmValue
+          : props['type'] as String?,
     );
   }
 

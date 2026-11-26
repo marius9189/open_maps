@@ -16,6 +16,8 @@ void main() {
     required double lon,
     String? city,
     String? street,
+    String? osmKey,
+    String? osmValue,
   }) {
     return {
       'type': 'Feature',
@@ -28,8 +30,8 @@ void main() {
         'type': type,
         'osm_type': 'N',
         'osm_id': 1,
-        'osm_key': type == 'district' ? 'place' : 'amenity',
-        'osm_value': type == 'district' ? 'suburb' : 'pharmacy',
+        'osm_key': osmKey ?? (type == 'district' ? 'place' : 'amenity'),
+        'osm_value': osmValue ?? (type == 'district' ? 'suburb' : 'pharmacy'),
         if (city != null) 'city': city,
         if (street != null) 'street': street,
       },
@@ -167,6 +169,138 @@ void main() {
     );
 
     expect(outcome.scopeLabel, 'Linden-Limmer');
+  });
+
+  test('Ortsname steht vor gleichnamigen Straßen', () async {
+    final client = MockClient((request) async {
+      return http.Response(
+        jsonEncode({
+          'features': [
+            // Nah, aber nur eine Straße.
+            feature(
+              name: 'Frankfurter Allee',
+              type: 'street',
+              lat: 52.345,
+              lon: 9.719,
+            ),
+            feature(
+              name: 'Frankfurter Straße',
+              type: 'street',
+              lat: 52.438,
+              lon: 9.759,
+            ),
+            // Weit weg, aber die gesuchte Stadt.
+            feature(
+              name: 'Frankfurt am Main',
+              type: 'city',
+              lat: 50.110,
+              lon: 8.682,
+            ),
+          ],
+        }),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+
+    final outcome = await PhotonSearch(client: client)
+        .search('frankfurt', near: const GeoPoint(52.3759, 9.7320));
+
+    expect(outcome.results.first.label, 'Frankfurt am Main');
+    expect(outcome.results.first.kind, 'city');
+  });
+
+  test('Stadt gewinnt auch weit weg gegen lokale Läden', () async {
+    final client = MockClient((request) async {
+      return http.Response(
+        jsonEncode({
+          'features': [
+            feature(
+              name: 'Bremer Straße',
+              type: 'street',
+              lat: 52.376,
+              lon: 9.733,
+            ),
+            feature(name: 'Bremen', type: 'city', lat: 53.0758, lon: 8.8072),
+          ],
+        }),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+
+    final outcome = await PhotonSearch(client: client)
+        .search('bremen', near: const GeoPoint(52.3759, 9.7320));
+
+    expect(outcome.results.first.label, 'Bremen');
+    expect(outcome.results.first.kind, 'city');
+  });
+
+  test('Stadt schlägt gleichnamigen Bahnhof am selben Ort', () async {
+    final client = MockClient((request) async {
+      return http.Response(
+        jsonEncode({
+          'features': [
+            // Der Bahnhof liegt minimal näher am Kartenmittelpunkt.
+            feature(
+              name: 'Göttingen',
+              type: 'house',
+              lat: 51.5368,
+              lon: 9.9259,
+            ),
+            feature(
+              name: 'Göttingen',
+              type: 'city',
+              lat: 51.5328,
+              lon: 9.9352,
+            ),
+          ],
+        }),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+
+    final outcome = await PhotonSearch(client: client)
+        .search('göttingen', near: const GeoPoint(52.3759, 9.7320));
+
+    expect(outcome.results.first.kind, 'city');
+  });
+
+  test('Stadt steht bei gleichem Namen vor dem Dorf', () async {
+    final client = MockClient((request) async {
+      return http.Response(
+        jsonEncode({
+          'features': [
+            // Dorf direkt vor der Haustür …
+            feature(
+              name: 'Burgdorf',
+              type: 'city',
+              lat: 52.376,
+              lon: 9.733,
+              osmKey: 'place',
+              osmValue: 'village',
+            ),
+            // … die Stadt weiter weg.
+            feature(
+              name: 'Burgdorf',
+              type: 'city',
+              lat: 52.445,
+              lon: 9.95,
+              osmKey: 'place',
+              osmValue: 'city',
+            ),
+          ],
+        }),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+
+    final outcome = await PhotonSearch(client: client)
+        .search('burgdorf', near: const GeoPoint(52.3759, 9.7320));
+
+    expect(outcome.results.first.kind, 'city');
   });
 
   test('im Kartenbereich wird die Box als harte Grenze gesetzt', () async {
