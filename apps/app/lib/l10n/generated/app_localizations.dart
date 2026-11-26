@@ -104,11 +104,17 @@ abstract class AppLocalizations {
   /// **'Karte'**
   String get appTitle;
 
-  /// No description provided for @languageToggle.
+  /// No description provided for @languageSection.
   ///
   /// In de, this message translates to:
-  /// **'Sprache wechseln'**
-  String get languageToggle;
+  /// **'Sprache'**
+  String get languageSection;
+
+  /// No description provided for @languageSystem.
+  ///
+  /// In de, this message translates to:
+  /// **'Systemsprache'**
+  String get languageSystem;
 
   /// No description provided for @cancel.
   ///
@@ -241,12 +247,6 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Mein Standort'**
   String get myLocation;
-
-  /// No description provided for @addPlaceTooltip.
-  ///
-  /// In de, this message translates to:
-  /// **'Ort merken (oder Rechtsklick/Langdruck auf der Karte)'**
-  String get addPlaceTooltip;
 
   /// No description provided for @loadMore.
   ///
@@ -398,6 +398,12 @@ abstract class AppLocalizations {
   /// **'Gespeichert.'**
   String get savedToast;
 
+  /// No description provided for @removePlace.
+  ///
+  /// In de, this message translates to:
+  /// **'Ort entfernen'**
+  String get removePlace;
+
   /// No description provided for @deletePlaceTitle.
   ///
   /// In de, this message translates to:
@@ -416,11 +422,23 @@ abstract class AppLocalizations {
   /// **'Gespeichert'**
   String get savedFolder;
 
-  /// No description provided for @ratedFolder.
+  /// No description provided for @privateFolder.
   ///
   /// In de, this message translates to:
-  /// **'Meine Bewertungen'**
-  String get ratedFolder;
+  /// **'Private Bewertungen'**
+  String get privateFolder;
+
+  /// No description provided for @publishedFolder.
+  ///
+  /// In de, this message translates to:
+  /// **'Veröffentlichte Bewertungen'**
+  String get publishedFolder;
+
+  /// No description provided for @emptyPublished.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Bewertung bei Mangrove veröffentlicht.'**
+  String get emptyPublished;
 
   /// No description provided for @folderFallback.
   ///
@@ -527,7 +545,7 @@ abstract class AppLocalizations {
   /// No description provided for @saveReview.
   ///
   /// In de, this message translates to:
-  /// **'Bewertung speichern'**
+  /// **'Privat speichern'**
   String get saveReview;
 
   /// No description provided for @notSavedYet.
@@ -1255,6 +1273,486 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Kategoriensuche nicht erreichbar - nach Namen gesucht.'**
   String get categorySearchFallback;
+
+  /// No description provided for @publishReview.
+  ///
+  /// In de, this message translates to:
+  /// **'Bei Mangrove veröffentlichen'**
+  String get publishReview;
+
+  /// No description provided for @publishReviewHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Sterne und Notiz gehen öffentlich an Mangrove. Dein Schlüssel bleibt auf diesem Gerät.'**
+  String get publishReviewHint;
+
+  /// No description provided for @publishSeparate.
+  ///
+  /// In de, this message translates to:
+  /// **'Deine öffentliche Bewertung. Sie steht getrennt neben der privaten oben und lässt sich hier ändern oder löschen.'**
+  String get publishSeparate;
+
+  /// No description provided for @publishOpinionHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Was sollen andere lesen?'**
+  String get publishOpinionHint;
+
+  /// No description provided for @publishPreview.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorschau'**
+  String get publishPreview;
+
+  /// No description provided for @publishNoText.
+  ///
+  /// In de, this message translates to:
+  /// **'Kein Text'**
+  String get publishNoText;
+
+  /// No description provided for @publishChanges.
+  ///
+  /// In de, this message translates to:
+  /// **'Änderungen veröffentlichen'**
+  String get publishChanges;
+
+  /// No description provided for @publishEdited.
+  ///
+  /// In de, this message translates to:
+  /// **'Änderung veröffentlicht.'**
+  String get publishEdited;
+
+  /// No description provided for @publishDelete.
+  ///
+  /// In de, this message translates to:
+  /// **'Löschen'**
+  String get publishDelete;
+
+  /// No description provided for @publishDeleteTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Bewertung bei Mangrove löschen?'**
+  String get publishDeleteTitle;
+
+  /// No description provided for @publishDeleteBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Sie verschwindet aus dem offenen Datensatz. Mangrove behält den Vermerk, dass sie gelöscht wurde; rückgängig machen lässt sich das nicht. Eine neue Bewertung ist später möglich.'**
+  String get publishDeleteBody;
+
+  /// No description provided for @publishDeleteConfirm.
+  ///
+  /// In de, this message translates to:
+  /// **'Löschen'**
+  String get publishDeleteConfirm;
+
+  /// No description provided for @publishDeleteDone.
+  ///
+  /// In de, this message translates to:
+  /// **'Bei Mangrove gelöscht.'**
+  String get publishDeleteDone;
+
+  /// No description provided for @publishPublishedAt.
+  ///
+  /// In de, this message translates to:
+  /// **'Veröffentlicht am {date}'**
+  String publishPublishedAt(String date);
+
+  /// No description provided for @publishEditedAt.
+  ///
+  /// In de, this message translates to:
+  /// **'Zuletzt geändert am {date}'**
+  String publishEditedAt(String date);
+
+  /// No description provided for @publishDeletedAt.
+  ///
+  /// In de, this message translates to:
+  /// **'Bei Mangrove gelöscht am {date}'**
+  String publishDeletedAt(String date);
+
+  /// No description provided for @publishChanged.
+  ///
+  /// In de, this message translates to:
+  /// **'Veröffentlicht am {date} – hier stehen noch nicht veröffentlichte Änderungen.'**
+  String publishChanged(String date);
+
+  /// No description provided for @publishNeedStars.
+  ///
+  /// In de, this message translates to:
+  /// **'Erst Sterne vergeben.'**
+  String get publishNeedStars;
+
+  /// No description provided for @publishWorking.
+  ///
+  /// In de, this message translates to:
+  /// **'Wird veröffentlicht …'**
+  String get publishWorking;
+
+  /// No description provided for @publishDone.
+  ///
+  /// In de, this message translates to:
+  /// **'Bei Mangrove veröffentlicht.'**
+  String get publishDone;
+
+  /// No description provided for @publishFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht veröffentlicht: {reason}'**
+  String publishFailed(String reason);
+
+  /// No description provided for @publishKeyTitleUnlock.
+  ///
+  /// In de, this message translates to:
+  /// **'Schlüssel entsperren'**
+  String get publishKeyTitleUnlock;
+
+  /// No description provided for @keyBodyCreate.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Passphrase schützt deinen Schlüssel und muss mindestens {count} Zeichen haben. Ohne sie ist er nicht mehr zu benutzen – es gibt keine Wiederherstellung, also sichere ihn gleich.'**
+  String keyBodyCreate(int count);
+
+  /// No description provided for @keyBodyUnlock.
+  ///
+  /// In de, this message translates to:
+  /// **'Passphrase eingeben, um die Bewertung zu signieren.'**
+  String get keyBodyUnlock;
+
+  /// No description provided for @passphrase.
+  ///
+  /// In de, this message translates to:
+  /// **'Passphrase'**
+  String get passphrase;
+
+  /// No description provided for @passphraseRepeat.
+  ///
+  /// In de, this message translates to:
+  /// **'Passphrase wiederholen'**
+  String get passphraseRepeat;
+
+  /// No description provided for @passphraseMismatch.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Passphrasen stimmen nicht überein.'**
+  String get passphraseMismatch;
+
+  /// No description provided for @passphraseEmpty.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte eine Passphrase eingeben.'**
+  String get passphraseEmpty;
+
+  /// No description provided for @passphraseTooShort.
+  ///
+  /// In de, this message translates to:
+  /// **'Mindestens {count} Zeichen.'**
+  String passphraseTooShort(int count);
+
+  /// No description provided for @pasteFromClipboard.
+  ///
+  /// In de, this message translates to:
+  /// **'Einfügen'**
+  String get pasteFromClipboard;
+
+  /// No description provided for @pasteUnavailable.
+  ///
+  /// In de, this message translates to:
+  /// **'Zwischenablage leer oder nicht lesbar.'**
+  String get pasteUnavailable;
+
+  /// No description provided for @unlock.
+  ///
+  /// In de, this message translates to:
+  /// **'Entsperren'**
+  String get unlock;
+
+  /// No description provided for @publishLock.
+  ///
+  /// In de, this message translates to:
+  /// **'Schlüssel sperren'**
+  String get publishLock;
+
+  /// No description provided for @backupSaved.
+  ///
+  /// In de, this message translates to:
+  /// **'Sicherung als Datei gespeichert.'**
+  String get backupSaved;
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Einstellungen'**
+  String get settingsTitle;
+
+  /// No description provided for @keySection.
+  ///
+  /// In de, this message translates to:
+  /// **'Signaturschlüssel'**
+  String get keySection;
+
+  /// No description provided for @keyExplain.
+  ///
+  /// In de, this message translates to:
+  /// **'Mit dem Schlüssel werden deine Bewertungen signiert, wenn du sie bei Mangrove veröffentlichst. Er bleibt auf diesem Gerät; Mangrove bekommt nur den öffentlichen Teil.'**
+  String get keyExplain;
+
+  /// No description provided for @keyNone.
+  ///
+  /// In de, this message translates to:
+  /// **'Kein Signaturschlüssel hinterlegt.'**
+  String get keyNone;
+
+  /// No description provided for @keyNeedsBackup.
+  ///
+  /// In de, this message translates to:
+  /// **'Kennung {fingerprint} – noch nicht gesichert. Die Sicherung wird vor dem ersten Veröffentlichen verlangt.'**
+  String keyNeedsBackup(String fingerprint);
+
+  /// No description provided for @keyStored.
+  ///
+  /// In de, this message translates to:
+  /// **'Kennung {fingerprint} – gesichert.'**
+  String keyStored(String fingerprint);
+
+  /// No description provided for @keyCreate.
+  ///
+  /// In de, this message translates to:
+  /// **'Schlüssel anlegen'**
+  String get keyCreate;
+
+  /// No description provided for @keyCreated.
+  ///
+  /// In de, this message translates to:
+  /// **'Schlüssel angelegt.'**
+  String get keyCreated;
+
+  /// No description provided for @keyRestore.
+  ///
+  /// In de, this message translates to:
+  /// **'Aus Sicherung wiederherstellen'**
+  String get keyRestore;
+
+  /// No description provided for @keyRestored.
+  ///
+  /// In de, this message translates to:
+  /// **'Schlüssel wiederhergestellt.'**
+  String get keyRestored;
+
+  /// No description provided for @keyBackupNow.
+  ///
+  /// In de, this message translates to:
+  /// **'Jetzt sichern'**
+  String get keyBackupNow;
+
+  /// No description provided for @keyLocked.
+  ///
+  /// In de, this message translates to:
+  /// **'Schlüssel gesperrt.'**
+  String get keyLocked;
+
+  /// No description provided for @keyReplaceTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorhandenen Schlüssel ersetzen?'**
+  String get keyReplaceTitle;
+
+  /// No description provided for @keyReplaceBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Es liegt schon ein Schlüssel da (Kennung {fingerprint}). Eine Sicherung ersetzt ihn. Bewertungen, die mit dem alten Schlüssel signiert wurden, lassen sich danach nicht mehr ändern oder löschen – auch nicht mit der neuen Sicherung. Wenn du den vorhandenen behalten willst, sichere ihn zuerst.'**
+  String keyReplaceBody(String fingerprint);
+
+  /// No description provided for @keyReplaceBackupFirst.
+  ///
+  /// In de, this message translates to:
+  /// **'Erst sichern'**
+  String get keyReplaceBackupFirst;
+
+  /// No description provided for @keyReplaceConfirm.
+  ///
+  /// In de, this message translates to:
+  /// **'Ersetzen und fortfahren'**
+  String get keyReplaceConfirm;
+
+  /// No description provided for @backupPicking.
+  ///
+  /// In de, this message translates to:
+  /// **'Datei auswählen …'**
+  String get backupPicking;
+
+  /// No description provided for @syncReviews.
+  ///
+  /// In de, this message translates to:
+  /// **'Eigene Bewertungen abrufen'**
+  String get syncReviews;
+
+  /// No description provided for @syncReviewsEmpty.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine eigenen Bewertungen bei Mangrove gefunden.'**
+  String get syncReviewsEmpty;
+
+  /// No description provided for @syncReviewsDone.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{1 Bewertung abgerufen.} other{{count} Bewertungen abgerufen.}}'**
+  String syncReviewsDone(int count);
+
+  /// No description provided for @syncReviewsFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Abruf fehlgeschlagen: {reason}'**
+  String syncReviewsFailed(String reason);
+
+  /// No description provided for @backupImpossibleTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Sicherung hier nicht möglich'**
+  String get backupImpossibleTitle;
+
+  /// No description provided for @backupImpossibleBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese Plattform hat keinen Dateidialog, deshalb lässt sich der Schlüssel hier nicht sichern. Dringend empfohlen: sichere ihn in der Browser-Fassung der App. Ohne Sicherungsdatei ist die Identität weg, sobald die Browserdaten geräumt werden – und deine Bewertungen lassen sich dann nicht mehr ändern oder löschen.'**
+  String get backupImpossibleBody;
+
+  /// No description provided for @licensesTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Lizenzen der verwendeten Pakete'**
+  String get licensesTitle;
+
+  /// No description provided for @publishNoKeyTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch kein Signaturschlüssel'**
+  String get publishNoKeyTitle;
+
+  /// No description provided for @publishNoKeyBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Ohne Schlüssel kann keine Bewertung veröffentlicht werden – er unterschreibt sie. Du kannst ihn in den Einstellungen anlegen und dort gleich sichern. Wenn du das nicht möchtest, speichere die Bewertung oben privat.'**
+  String get publishNoKeyBody;
+
+  /// No description provided for @publishNoKeySettings.
+  ///
+  /// In de, this message translates to:
+  /// **'Zum Einstellungsmenü'**
+  String get publishNoKeySettings;
+
+  /// No description provided for @publishNoKeyShort.
+  ///
+  /// In de, this message translates to:
+  /// **'Kein Signaturschlüssel hinterlegt – die Bewertung lässt sich privat speichern.'**
+  String get publishNoKeyShort;
+
+  /// No description provided for @nicknameSection.
+  ///
+  /// In de, this message translates to:
+  /// **'Nickname'**
+  String get nicknameSection;
+
+  /// No description provided for @nicknameExplain.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Nickname wird beim Veröffentlichen als Name an die Bewertungen auf Mangrove mitgeschickt und steht dort öffentlich neben deinen Sternen. Er gilt für alle Bewertungen dieser App. Ohne Nickname erscheint stattdessen die Herkunft der App.'**
+  String get nicknameExplain;
+
+  /// No description provided for @nicknameLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Nickname'**
+  String get nicknameLabel;
+
+  /// No description provided for @nicknameHint.
+  ///
+  /// In de, this message translates to:
+  /// **'leer lassen für keinen Namen'**
+  String get nicknameHint;
+
+  /// No description provided for @nicknameSaved.
+  ///
+  /// In de, this message translates to:
+  /// **'Nickname gespeichert.'**
+  String get nicknameSaved;
+
+  /// No description provided for @publishConsentNamed.
+  ///
+  /// In de, this message translates to:
+  /// **'Als Name erscheint: {nickname}'**
+  String publishConsentNamed(String nickname);
+
+  /// No description provided for @publishConsentUnnamed.
+  ///
+  /// In de, this message translates to:
+  /// **'Ohne Nickname erscheint als Name die Herkunft dieser App.'**
+  String get publishConsentUnnamed;
+
+  /// No description provided for @backupFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Sicherung fehlgeschlagen: {reason}'**
+  String backupFailed(String reason);
+
+  /// No description provided for @publishOpinionTooLong.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Notiz ist länger als 1000 Zeichen – Mangrove nimmt höchstens 1000.'**
+  String get publishOpinionTooLong;
+
+  /// No description provided for @publishConsentTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Bei Mangrove veröffentlichen?'**
+  String get publishConsentTitle;
+
+  /// No description provided for @publishConsentBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Was in dieser Karte steht, wird mit deinem Schlüssel signiert und öffentlich eingereicht. Deine private Bewertung oben bleibt unberührt.\n\nLizenz: CC BY 4.0. Andere dürfen die Bewertung weiterverwenden, auch kommerziell, wenn sie die Quelle nennen. Mangrove lässt nur CC BY 4.0, CC BY-SA 4.0 und CC BY-SA 3.0 zu.\n\nUnter demselben Schlüssel erscheinen deine weiteren Bewertungen als eine Person. Löschen entfernt sie später bei Mangrove, nicht aber aus Kopien, die andere schon geladen haben.'**
+  String get publishConsentBody;
+
+  /// No description provided for @publishConsentAccept.
+  ///
+  /// In de, this message translates to:
+  /// **'Einverstanden, veröffentlichen'**
+  String get publishConsentAccept;
+
+  /// No description provided for @publishLicense.
+  ///
+  /// In de, this message translates to:
+  /// **'Lizenz ansehen'**
+  String get publishLicense;
+
+  /// No description provided for @backupRequiredTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Signaturschlüssel sichern'**
+  String get backupRequiredTitle;
+
+  /// No description provided for @backupRequiredBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Schlüssel liegt nur in diesem Browserprofil. Ist er weg, kannst du deine Bewertungen später nicht mehr ändern oder löschen – Mangrove verlangt dafür denselben Schlüssel.\n\nLade die Datei jetzt herunter und bewahre sie auf.'**
+  String get backupRequiredBody;
+
+  /// No description provided for @backupRequiredDownload.
+  ///
+  /// In de, this message translates to:
+  /// **'Sicherung herunterladen'**
+  String get backupRequiredDownload;
+
+  /// No description provided for @backupRequiredDone.
+  ///
+  /// In de, this message translates to:
+  /// **'Sicherung heruntergeladen.'**
+  String get backupRequiredDone;
+
+  /// No description provided for @continueLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Weiter'**
+  String get continueLabel;
 }
 
 class _AppLocalizationsDelegate

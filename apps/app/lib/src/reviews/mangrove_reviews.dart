@@ -3,9 +3,27 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:open_maps_core/open_maps_core.dart';
 
+import 'review_events.dart';
+
+/// Die eigenen Bewertungen bei Mangrove abrufen: alles, was mit dem eigenen
+/// öffentlichen Schlüssel unterschrieben wurde – auch von einem anderen Gerät
+/// oder aus einer anderen App. Nur zum Lesen; die Kennung genügt, der private
+/// Teil wird dafür nicht gebraucht.
+abstract interface class OwnReviewSource {
+  Future<List<Review>> byKey(String kid);
+
+  /// Löschvermerke: Kennung der ursprünglichen Bewertung → Zeitpunkt.
+  /// Mangrove behält sie, wenn die Bewertung längst weg ist.
+  Future<Map<String, DateTime>> deletionsByKey(String kid);
+}
+
+/// Eine Quelle, die auch die eigenen Bewertungen liefern kann.
+OwnReviewSource? ownReviewSourceOf(Object? source) =>
+    source is OwnReviewSource ? source : null;
+
 /// Mangrove Reviews lesen. Schreiben kommt später als zweiter Adapter
 /// (`ReviewPublisher`), die Inhalte bleiben dieselben.
-class MangroveReviewSource implements ReviewSource {
+class MangroveReviewSource implements ReviewSource, ReviewCacheInvalidator, OwnReviewSource {
   MangroveReviewSource({http.Client? client, this.timeout = const Duration(seconds: 10)})
       : _client = client ?? http.Client();
 
@@ -16,6 +34,61 @@ class MangroveReviewSource implements ReviewSource {
 
   @override
   DateTime? lastFetchedAt;
+
+  /// Nach einem eigenen Schreiben: der zwischengespeicherte Stand dieses
+  /// Subjekts ist überholt.
+  @override
+  void invalidate(String geoUri) => _cache.remove(geoUri);
+
+  @override
+  Future<List<Review>> byKey(String kid) async {
+    // `limit` hoch: die eigenen Bewertungen sollen vollständig ankommen.
+    final data = await _get({
+      'kid': kid,
+      'limit': '1000',
+      'examples': 'true',
+    });
+    return _parseReviews(data);
+  }
+
+  @override
+  Future<Map<String, DateTime>> deletionsByKey(String kid) async {
+    final data = await _get({
+      'kid': kid,
+      'action': 'delete',
+      'limit': '1000',
+      'examples': 'true',
+    });
+    final items = data['reviews'];
+    if (items is! List) return const {};
+
+    final deleted = <String, DateTime>{};
+    for (final item in items) {
+      if (item is! Map) continue;
+      final payload = item['payload'];
+      if (payload is! Map) continue;
+      final subject = payload['sub'];
+      if (subject is! String || !subject.startsWith('urn:maresi:')) continue;
+      final iat = (payload['iat'] as num?)?.toInt();
+      deleted[subject.substring('urn:maresi:'.length)] = iat == null
+          ? DateTime.now().toUtc()
+          : DateTime.fromMillisecondsSinceEpoch(iat * 1000, isUtc: true);
+    }
+    return deleted;
+  }
+
+  /// Eine Abfrage an `/reviews`, die einen Fehler meldet statt leer zu bleiben.
+  Future<Map<String, dynamic>> _get(Map<String, String> query) async {
+    final uri = Uri.parse('$base/reviews').replace(queryParameters: query);
+    final response = await _client
+        .get(uri, headers: {'Accept': 'application/json'})
+        .timeout(timeout);
+    if (response.statusCode != 200) {
+      throw MangroveException('Mangrove antwortet mit ${response.statusCode}');
+    }
+    final data = jsonDecode(utf8.decode(response.bodyBytes));
+    return data is Map ? data.cast<String, dynamic>() : const {};
+  }
 
   @override
   Future<List<Review>> forSubject(String geoUri) async {
@@ -57,6 +130,10 @@ class MangroveReviewSource implements ReviewSource {
   List<Review> _parse(List<int> bytes) {
     final data = jsonDecode(utf8.decode(bytes));
     if (data is! Map) return const [];
+    return _parseReviews(data);
+  }
+
+  List<Review> _parseReviews(Map<dynamic, dynamic> data) {
     final items = data['reviews'];
     if (items is! List) return const [];
     return items.map(_toReview).whereType<Review>().toList();
@@ -76,7 +153,7 @@ class MangroveReviewSource implements ReviewSource {
     return Review(
       id: item['signature'] as String? ?? '$subject-$iat',
       subject: subject,
-      rating: (rating / 20).round().clamp(0, 5),
+      rating: ratingToStars(rating),
       opinion: (payload['opinion'] as String?)?.trim(),
       createdAt: iat == null
           ? DateTime.now()

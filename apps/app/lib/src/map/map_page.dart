@@ -11,9 +11,12 @@ import '../../l10n/generated/app_localizations.dart';
 import '../app_state.dart';
 import '../categories.dart';
 import '../location/location_tracker.dart';
+import 'map_pointer.dart';
 import '../places/detail_sheets.dart';
 import '../places/place_editor.dart';
 import '../places/places_list_sheet.dart';
+import '../reviews/mangrove_reviews.dart';
+import '../settings/settings_sheet.dart';
 import '../widgets/stars.dart';
 import 'context_gestures_stub.dart'
     if (dart.library.js_interop) 'context_gestures_web.dart';
@@ -45,6 +48,22 @@ class _MapPageState extends State<MapPage> {
 
   final _mapKey = GlobalKey();
   bool _modalOpen = false;
+
+  /// Das Overlay, in dem das Detail-Blatt liegt (siehe `build`).
+  final GlobalKey<OverlayState> _detailOverlayKey = GlobalKey<OverlayState>();
+
+  /// Einmal gebaut und behalten. Wird das Widget bei jedem Neubau der Seite neu
+  /// erzeugt, hängt sich das ganze Blatt daran und seine Abschnitte bauen
+  /// sichtbar neu – ein einmaliges Widget lässt Flutter den Teilbaum
+  /// unangetastet.
+  late final Widget _detailLayer = Overlay(
+    key: _detailOverlayKey,
+    initialEntries: [
+      OverlayEntry(builder: (_) => const SizedBox.expand()),
+    ],
+  );
+
+  OverlayState? get _detailOverlayState => _detailOverlayKey.currentState;
 
   /// Die Karte wird gerade bewegt. Detail-Blätter klappen dann auf ihre
   /// Kopfzeile zusammen, damit Karte und Details parallel bedienbar bleiben.
@@ -113,7 +132,9 @@ class _MapPageState extends State<MapPage> {
     detailPanelHovered.addListener(_onDetailPanelHovered);
     _startLocation(askPermission: false);
     installContextGestures(
-      isActive: () => _styleReady && !_modalOpen,
+      // Auch ohne Blatt: solange eine Route über der Karte liegt, gehören
+      // Rechtsklick und Langdruck der Oberfläche darüber.
+      isActive: () => _styleReady && !_modalOpen && !routesAboveMap.value,
       onPoint: _onContextPoint,
       isOverPanel: isPointOverDetailPanel,
     );
@@ -518,6 +539,7 @@ class _MapPageState extends State<MapPage> {
             state: _state,
             placeId: id,
             cameraMoving: _cameraMoving,
+            overlay: _detailOverlayState,
           );
           return;
         }
@@ -551,6 +573,7 @@ class _MapPageState extends State<MapPage> {
           ),
           sourceRef: osmId == null ? null : 'osm:$osmId',
           cameraMoving: _cameraMoving,
+          overlay: _detailOverlayState,
         );
         return;
       }
@@ -610,10 +633,6 @@ class _MapPageState extends State<MapPage> {
         ),
       );
     }
-  }
-
-  Future<void> _addAtCenter() async {
-    await _openEditorAt(_center());
   }
 
   void _onSearchChanged(String value) {
@@ -906,6 +925,7 @@ class _MapPageState extends State<MapPage> {
         state: _state,
         placeId: result.placeId!,
         cameraMoving: _cameraMoving,
+        overlay: _detailOverlayState,
       );
       return;
     }
@@ -917,6 +937,7 @@ class _MapPageState extends State<MapPage> {
       categoryId: result.categoryId,
       sourceRef: result.sourceRef,
       cameraMoving: _cameraMoving,
+      overlay: _detailOverlayState,
     );
   }
 
@@ -928,6 +949,7 @@ class _MapPageState extends State<MapPage> {
         state: _state,
         placeId: existingId,
         cameraMoving: _cameraMoving,
+        overlay: _detailOverlayState,
       );
       return;
     }
@@ -938,6 +960,7 @@ class _MapPageState extends State<MapPage> {
         state: _state,
         placeId: duplicate.id,
         cameraMoving: _cameraMoving,
+        overlay: _detailOverlayState,
       );
       return;
     }
@@ -1079,6 +1102,22 @@ class _MapPageState extends State<MapPage> {
     _runSearch();
   }
 
+  Future<void> _showSettings() async {
+    final identity = _state.identity;
+    if (identity == null) return;
+    // Wie jedes andere Blatt: solange es offen ist, gehören Rechtsklick und
+    // Langdruck dem Blatt und nicht der Karte.
+    await _modal(showSettings(
+      context: context,
+      identity: identity,
+      published: _state.published,
+      source: ownReviewSourceOf(_state.reviews),
+      locale: _state.locale,
+      onLocaleChanged: _state.setLocale,
+    ));
+    if (mounted) setState(() {});
+  }
+
   Future<void> _showPlaces() async {
     await _modal(
       showModalBottomSheet<void>(
@@ -1089,6 +1128,7 @@ class _MapPageState extends State<MapPage> {
         builder: (_) => PlacesListSheet(
           state: _state,
           cameraMoving: _cameraMoving,
+          detailOverlay: _detailOverlayState,
           onSelected: (place) {
             _controller?.easeCamera(
               CameraUpdate.newLatLngZoom(LatLng(place.lat, place.lon), 16),
@@ -1098,11 +1138,6 @@ class _MapPageState extends State<MapPage> {
         ),
       ),
     );
-  }
-
-  void _toggleLanguage() {
-    final current = Localizations.localeOf(context).languageCode;
-    _state.setLocale(Locale(current == 'en' ? 'de' : 'en'));
   }
 
   @override
@@ -1440,15 +1475,10 @@ class _MapPageState extends State<MapPage> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 FloatingActionButton.small(
-                  heroTag: 'language',
-                  tooltip: l10n.languageToggle,
-                  onPressed: _toggleLanguage,
-                  child: Text(
-                    Localizations.localeOf(context).languageCode == 'en'
-                        ? 'DE'
-                        : 'EN',
-                    style: theme.textTheme.labelMedium,
-                  ),
+                  heroTag: 'settings',
+                  tooltip: l10n.settingsTitle,
+                  onPressed: _showSettings,
+                  child: const Icon(Icons.settings_outlined),
                 ),
                 const SizedBox(height: 10),
                 FloatingActionButton.small(
@@ -1470,16 +1500,15 @@ class _MapPageState extends State<MapPage> {
                         : Icons.my_location,
                   ),
                 ),
-                const SizedBox(height: 10),
-                FloatingActionButton(
-                  heroTag: 'add',
-                  tooltip: l10n.addPlaceTooltip,
-                  onPressed: _addAtCenter,
-                  child: const Icon(Icons.add_location_alt_outlined),
-                ),
               ],
             ),
           ),
+          // Eigenes Overlay für das Detail-Blatt: es schwebt über der Karte,
+          // aber **unter** allem, was danach als Route kommt (Einstellungen,
+          // Dialoge, Editor). Ein Eintrag im Wurzel-Overlay läge über jeder
+          // später geschobenen Route, weil der Navigator seine Routen als
+          // Block verwaltet.
+          Positioned.fill(child: _detailLayer),
         ],
       ),
     );

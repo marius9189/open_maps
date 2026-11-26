@@ -241,6 +241,7 @@ class _PlaceEditorState extends State<_PlaceEditor> {
               controller: _note,
               minLines: 2,
               maxLines: 5,
+              maxLength: maxReviewTextLength,
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
                 labelText: l10n.noteLabel,

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 
 import '../app_state.dart';
@@ -16,17 +17,23 @@ class PlacesListSheet extends StatefulWidget {
     required this.state,
     this.onSelected,
     this.cameraMoving,
+    this.detailOverlay,
   });
 
   final AppState state;
   final ValueChanged<Place>? onSelected;
   final ValueListenable<bool>? cameraMoving;
 
+  /// Das Overlay der Karte, in dem das Detail-Blatt liegen soll. Ohne Angabe
+  /// das Wurzel-Overlay, in dem es über allem läge – auch über später
+  /// geöffneten Blättern und Dialogen.
+  final OverlayState? detailOverlay;
+
   @override
   State<PlacesListSheet> createState() => _PlacesListSheetState();
 }
 
-enum _FolderView { root, saved, visited, rated, list }
+enum _FolderView { root, saved, visited, publishedReviews, privateRatings, list }
 
 class _PlacesListSheetState extends State<PlacesListSheet> {
   final _filter = TextEditingController();
@@ -62,8 +69,10 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
         return l10n.savedFolder;
       case _FolderView.visited:
         return l10n.visited;
-      case _FolderView.rated:
-        return l10n.ratedFolder;
+      case _FolderView.publishedReviews:
+        return l10n.publishedFolder;
+      case _FolderView.privateRatings:
+        return l10n.privateFolder;
       case _FolderView.list:
         for (final list in widget.state.lists) {
           if (list.id == _listId) return list.name;
@@ -77,7 +86,10 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
       _FolderView.root => state.active,
       _FolderView.saved => state.saved,
       _FolderView.visited => state.visited,
-      _FolderView.rated => state.rated,
+      // Private Bewertungen: eigener Stern, aber nichts bei Mangrove. Was
+      // veröffentlicht ist, steht im anderen Ordner.
+      _FolderView.privateRatings => state.privateRatingPlaces,
+      _FolderView.publishedReviews => const <Place>[],
       _FolderView.list =>
         _listId == null ? const <Place>[] : state.inList(_listId!),
     };
@@ -249,10 +261,17 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
           ),
           _folderTile(
             context,
+            icon: Icons.cloud_upload_outlined,
+            title: l10n.publishedFolder,
+            count: state.publishedReviews.length,
+            onTap: () => _open(_FolderView.publishedReviews),
+          ),
+          _folderTile(
+            context,
             icon: Icons.star_outline,
-            title: l10n.ratedFolder,
-            count: state.rated.length,
-            onTap: () => _open(_FolderView.rated),
+            title: l10n.privateFolder,
+            count: state.privateRatingPlaces.length,
+            onTap: () => _open(_FolderView.privateRatings),
           ),
           if (state.lists.isNotEmpty) const Divider(height: 16),
           for (final list in state.lists)
@@ -294,7 +313,14 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
   Widget _buildPlaces(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
-    final places = _placesOf(widget.state, l10n);
+    final state = widget.state;
+    // Veröffentlichte Bewertungen liegen als eigene Einträge vor, nicht als
+    // Orte: sie können zu einem POI gehören, den niemand gespeichert hat.
+    final published = _view == _FolderView.publishedReviews;
+    final places = published ? const <Place>[] : _placesOf(state, l10n);
+    final records = published ? _matchingRecords(state, l10n) : const <PublishedReview>[];
+    final count = published ? records.length : places.length;
+
     return Flexible(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -317,7 +343,7 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  '${places.length}',
+                  '$count',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -339,7 +365,7 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
             ),
           ),
           const SizedBox(height: 8),
-          if (places.isEmpty)
+          if (count == 0)
             Padding(
               padding: const EdgeInsets.all(24),
               child: Text(
@@ -353,60 +379,136 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
             Flexible(
               child: ListView.builder(
                 shrinkWrap: true,
-                itemCount: places.length,
-                itemBuilder: (context, index) {
-                  final place = places[index];
-                  return ListTile(
-                    leading: Icon(
-                      place.myRating != null ? Icons.star : Icons.place_outlined,
-                      color: place.myRating != null
-                          ? const Color(0xFFF59E0B)
-                          : null,
-                    ),
-                    title: Text(place.name),
-                    subtitle: Text(
-                      [
-                        categoryName(l10n, place.categoryId),
-                        if ((place.note ?? '').isNotEmpty) place.note!,
-                      ].join(' · '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (place.myRating != null)
-                          Stars(value: place.myRating!.toDouble(), size: 12),
-                        if (_canMove)
-                          IconButton(
-                            tooltip: l10n.move,
-                            onPressed: () => _move(place),
-                            icon: const Icon(Icons.drive_file_move_outline),
-                          ),
-                      ],
-                    ),
-                    onTap: () {
-                      widget.onSelected?.call(place);
-                      // Liste schließen, damit Karte und Detail-Blatt
-                      // parallel bedienbar bleiben.
-                      final overlay =
-                          Overlay.of(context, rootOverlay: true);
-                      Navigator.of(context).pop();
-                      showPlaceDetails(
-                        context: context,
-                        state: widget.state,
-                        placeId: place.id,
-                        cameraMoving: widget.cameraMoving,
-                        overlay: overlay,
-                      );
-                    },
-                  );
-                },
+                itemCount: count,
+                itemBuilder: (context, index) => published
+                    ? _publishedTile(context, records[index])
+                    : _placeTile(context, places[index], l10n),
               ),
             ),
           const SizedBox(height: 8),
         ],
       ),
+    );
+  }
+
+  /// Die veröffentlichten Bewertungen, auf die der Filter passt.
+  List<PublishedReview> _matchingRecords(AppState state, AppLocalizations l10n) {
+    final all = state.publishedReviews;
+    if (_query.isEmpty) return all;
+    final needle = normalizeSearchText(_query);
+    return all.where((review) {
+      final name = GeoUri.tryParse(review.subject)?.query ?? '';
+      return normalizeSearchText(name).contains(needle) ||
+          normalizeSearchText(review.opinion ?? '').contains(needle);
+    }).toList();
+  }
+
+  /// „Veröffentlicht am …“ mit Datum in der Sprache der Oberfläche.
+  String _publishedLabel(AppLocalizations l10n, PublishedReview review) {
+    final date = DateFormat.yMd(
+      Localizations.localeOf(context).toString(),
+    ).format(review.publishedAt.toLocal());
+    return l10n.publishPublishedAt(date);
+  }
+
+  Widget _publishedTile(BuildContext context, PublishedReview review) {
+    final l10n = AppLocalizations.of(context);
+    final name = GeoUri.tryParse(review.subject)?.query;
+    return ListTile(
+      leading: const Icon(Icons.cloud_done_outlined),
+      title: Text(
+        name == null || name.isEmpty ? l10n.placeFallback : name,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      subtitle: Text(
+        _publishedLabel(l10n, review),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      trailing: Stars(value: review.rating.toDouble(), size: 12),
+      onTap: () => _openPublished(review),
+    );
+  }
+
+  Widget _placeTile(BuildContext context, Place place, AppLocalizations l10n) {
+    return ListTile(
+      leading: Icon(
+        place.myRating != null ? Icons.star : Icons.place_outlined,
+        color: place.myRating != null ? const Color(0xFFF59E0B) : null,
+      ),
+      title: Text(place.name),
+      subtitle: Text(
+        [
+          categoryName(l10n, place.categoryId),
+          if ((place.note ?? '').isNotEmpty) place.note!,
+        ].join(' · '),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (place.myRating != null)
+            Stars(value: place.myRating!.toDouble(), size: 12),
+          if (_canMove)
+            IconButton(
+              tooltip: l10n.move,
+              onPressed: () => _move(place),
+              icon: const Icon(Icons.drive_file_move_outline),
+            ),
+        ],
+      ),
+      onTap: () {
+        widget.onSelected?.call(place);
+        // Liste schließen, damit Karte und Detail-Blatt
+        // parallel bedienbar bleiben.
+        final overlay = widget.detailOverlay ??
+            Overlay.of(context, rootOverlay: true);
+        Navigator.of(context).pop();
+        showPlaceDetails(
+          context: context,
+          state: widget.state,
+          placeId: place.id,
+          cameraMoving: widget.cameraMoving,
+          overlay: overlay,
+        );
+      },
+    );
+  }
+
+  /// Ein Eintrag aus der Liste öffnen: das Ortsblatt, wenn der Ort hier
+  /// gespeichert ist, sonst das POI-Blatt an denselben Koordinaten.
+  void _openPublished(PublishedReview review) {
+    final state = widget.state;
+    final parsed = GeoUri.tryParse(review.subject);
+    final overlay =
+        widget.detailOverlay ?? Overlay.of(context, rootOverlay: true);
+
+    for (final place in state.active) {
+      if (place.geo.build() != review.subject) continue;
+      widget.onSelected?.call(place);
+      Navigator.of(context).pop();
+      showPlaceDetails(
+        context: context,
+        state: state,
+        placeId: place.id,
+        cameraMoving: widget.cameraMoving,
+        overlay: overlay,
+      );
+      return;
+    }
+
+    if (parsed == null) return;
+    Navigator.of(context).pop();
+    showPoiDetails(
+      context: context,
+      state: state,
+      point: GeoPoint(parsed.lat, parsed.lon),
+      name: parsed.query ?? '',
+      categoryId: 'other',
+      cameraMoving: widget.cameraMoving,
+      overlay: overlay,
     );
   }
 
@@ -416,8 +518,10 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
         return l10n.emptySaved;
       case _FolderView.visited:
         return l10n.emptyVisited;
-      case _FolderView.rated:
+      case _FolderView.privateRatings:
         return l10n.emptyRated;
+      case _FolderView.publishedReviews:
+        return l10n.emptyPublished;
       case _FolderView.list:
         return l10n.emptyList;
       case _FolderView.root:

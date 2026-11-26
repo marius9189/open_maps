@@ -1,3 +1,9 @@
+/// Längste Notiz, die diese App schreibt. Es ist zugleich Mangroves Grenze
+/// für `opinion`: die Notiz ist derselbe Text, der beim Veröffentlichen dort
+/// landet. Deshalb gilt die Grenze überall – im Editor, im Bewertungsfeld und
+/// noch einmal als Netz vor dem Signieren – und nicht erst beim Einreichen.
+const int maxReviewTextLength = 1000;
+
 /// Eine Bewertung, wie sie angezeigt wird. Neutrales Modell – der Mangrove-
 /// Adapter füllt es, das große Projekt kann weitere Quellen anschließen.
 class Review {
@@ -18,7 +24,10 @@ class Review {
 
   /// Geo-URI des bewerteten Subjekts.
   final String subject;
-  final int rating;
+
+  /// Sterne von 1 bis 5, Zwischenwerte erlaubt: Mangrove rechnet in 101
+  /// Stufen von 0 bis 100, das sind 25 Stufen je Stern (`ratingToStars`).
+  final double rating;
   final String? opinion;
   final DateTime createdAt;
   final String? author;
@@ -47,6 +56,9 @@ class Review {
 /// Eigene Bewertung als Entwurf: gleiche Felder wie [Review], aber ohne
 /// Signatur und ohne Veröffentlichung. Später signiert der Mangrove-Adapter
 /// genau dieses Objekt – Inhalte bleiben unverändert.
+///
+/// [rating] zählt Sterne (1–5), wie in [Review]; die Umrechnung in Mangroves
+/// Skala von 0 bis 100 macht `starsToRating` beim Signieren.
 class ReviewDraft {
   const ReviewDraft({
     required this.subject,

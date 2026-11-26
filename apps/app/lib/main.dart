@@ -7,6 +7,8 @@ import 'src/app_state.dart';
 import 'src/poi/nominatim_poi_details.dart';
 import 'src/reviews/mangrove_reviews.dart';
 import 'src/reviews/mangrove_summaries.dart';
+import 'src/reviews/published_review_store.dart';
+import 'src/reviews/review_identity_store.dart';
 import 'src/wiki/wikipedia_source.dart';
 import 'src/search/photon_search.dart';
 import 'src/search/overpass_category_search.dart';
@@ -31,6 +33,8 @@ Future<void> main() async {
     summaries: MangroveReviewSummarySource(),
     wiki: WikipediaSource(),
     settings: store,
+    identity: ReviewIdentityStore(store),
+    published: PublishedReviewStore(store),
   );
   await state.init();
 

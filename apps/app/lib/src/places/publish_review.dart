@@ -1,0 +1,780 @@
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:intl/intl.dart';
+import 'package:open_maps_core/open_maps_core.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../l10n/generated/app_localizations.dart';
+import '../reviews/mangrove_publisher.dart';
+import '../reviews/mangrove_reviews.dart';
+import '../reviews/passphrase_dialog.dart';
+import '../reviews/published_review_store.dart';
+import '../reviews/review_identity_store.dart';
+import '../settings/settings_sheet.dart';
+import '../storage/backup_files.dart';
+import '../widgets/stars.dart';
+
+/// Die eigene Bewertung bei Mangrove: veröffentlichen, ändern, löschen.
+///
+/// Eigene Sterne und eigener Text, getrennt von der privaten Bewertung am Ort.
+/// Beim ersten Veröffentlichen sind sie mit der privaten Bewertung vorbelegt;
+/// danach gehen beide Wege auseinander, ohne dass einer den anderen
+/// überschreibt.
+class PublishReviewSection extends StatefulWidget {
+  const PublishReviewSection({
+    super.key,
+    required this.place,
+    required this.identity,
+    required this.published,
+    this.syncSource,
+    this.locale,
+    this.onLocaleChanged,
+    this.onWritten,
+    this.client,
+    this.files = const BrowserBackupFiles(),
+  });
+
+  final Place place;
+  final ReviewIdentityStore identity;
+  final PublishedReviewStore published;
+
+  /// Für den Abgleich in den Einstellungen; fehlt sie, gibt es den Knopf dort
+  /// nicht.
+  final OwnReviewSource? syncSource;
+
+  /// Sprache der Oberfläche, damit die Einstellungen sie anbieten können.
+  final Locale? locale;
+  final ValueChanged<Locale?>? onLocaleChanged;
+
+  /// Wird nach jedem Schreiben mit dem Subjekt gerufen, damit die Umgebung
+  /// Zwischenspeicher verwerfen und Listen neu holen kann.
+  final ValueChanged<String>? onWritten;
+
+  /// Nur für Tests: der HTTP-Client für das Einreichen.
+  final http.Client? client;
+
+  /// Nur für Tests: der Dateidialog für die Sicherung.
+  final BackupFiles files;
+
+  @override
+  State<PublishReviewSection> createState() => _PublishReviewSectionState();
+}
+
+class _PublishReviewSectionState extends State<PublishReviewSection> {
+  late final TextEditingController _opinion;
+  int? _stars;
+  String? _subject;
+  PublishedReview? _record;
+  bool _busy = false;
+  String? _message;
+  String? _error;
+
+  /// Ob die eigene veröffentlichte Bewertung gerade bearbeitet wird. Ohne das
+  /// sind Sterne und Text nur zu lesen: ändern heißt erst „Bearbeiten", dann
+  /// veröffentlichen oder abbrechen.
+  bool _editing = false;
+
+  static final _licenseUrl =
+      Uri.parse('https://creativecommons.org/licenses/by/4.0/');
+
+  ReviewIdentityStore get _identity => widget.identity;
+
+  @override
+  void initState() {
+    super.initState();
+    _opinion = TextEditingController();
+    _seed(widget.place);
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant PublishReviewSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Anderer Ort im selben Blatt: Stände neu vorbelegen. Änderungen an der
+    // privaten Bewertung überschreiben hier nichts mehr.
+    if (widget.place.geo.build() != _subject) {
+      _seed(widget.place);
+      _load();
+    }
+  }
+
+  @override
+  void dispose() {
+    _opinion.dispose();
+    super.dispose();
+  }
+
+  String get _placeSubject => widget.place.geo.build();
+
+  void _seed(Place place) {
+    _subject = place.geo.build();
+    final record = widget.published.forSubject(_subject!);
+    _record = record;
+    _applyRecord(record, place);
+  }
+
+  /// Aus der Ablage holen; sie kann seit dem Bau des Blattes geschrieben worden
+  /// sein.
+  void _load() {
+    final record = widget.published.forSubject(_subject!);
+    if (record == _record) return;
+    setState(() {
+      _record = record;
+      _applyRecord(record, widget.place);
+    });
+  }
+
+  /// Die Felder aus dem Bestand füllen. Eine **gelöschte** Bewertung füllt
+  /// nichts: sie ist weg, und eine neue beginnt leer.
+  void _applyRecord(PublishedReview? record, Place place) {
+    final active = (record == null || record.isDeleted) ? null : record;
+    _stars = active?.rating ?? (record == null ? place.myRating : null);
+    final text = active?.opinion ?? (record == null ? place.note : null);
+    _opinion.text = text ?? '';
+  }
+
+  /// Ob die Felder von dem abweichen, was bei Mangrove steht.
+  bool get _changed {
+    final active = _active;
+    return active == null
+        ? false
+        : active.differsFrom(
+            rating: _stars ?? 0,
+            opinion: _opinion.text.trim(),
+          );
+  }
+
+  /// Was bei Mangrove steht und noch lebt. Eine gelöschte Bewertung zählt
+  /// nicht: sie lässt sich nicht mehr ändern, und eine neue ist ein neuer
+  /// Eintrag mit eigener Kennung.
+  PublishedReview? get _active {
+    final record = _record;
+    return (record == null || record.isDeleted) ? null : record;
+  }
+
+  /// Ob Sterne und Text gerade zu ändern sind: ohne veröffentlichte Bewertung
+  /// (dann entsteht eine neue) oder im Bearbeiten-Modus.
+  bool get _editable => _active == null || _editing;
+
+  /// „Bearbeiten": die Felder werden änderbar, sie tragen schon den
+  /// veröffentlichten Stand.
+  void _startEdit() => setState(() {
+        _editing = true;
+        _error = null;
+        _message = null;
+      });
+
+  /// „Abbrechen": zurück auf den veröffentlichten Stand, Felder wieder zu.
+  void _cancelEdit() => setState(() {
+        _editing = false;
+        _error = null;
+        _message = null;
+        _applyRecord(_record, widget.place);
+      });
+
+  Future<void> _run(Future<void> Function() action, String success) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+      _message = null;
+    });
+    try {
+      await action();
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _editing = false;
+        _message = success;
+      });
+      // Die Umgebung räumt auf: Zwischenspeicher verwerfen, Listen neu holen.
+      widget.onWritten?.call(_placeSubject);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = AppLocalizations.of(context).publishFailed('$error');
+      });
+    }
+  }
+
+  /// Entsperren, wenn nötig. Gibt `false` zurück, wenn der Nutzer abbricht.
+  ///
+  /// **Ein Ort für beide Wege** (veröffentlichen und löschen): vorher fehlte
+  /// das Entsperren beim Löschen ganz, und der Zugriff auf den gesperrten
+  /// Schlüssel flog außerhalb des `try` – das Blatt tat dann stumm gar nichts.
+  Future<bool> _ensureUnlocked() async {
+    if (_identity.isUnlocked) return true;
+    final l10n = AppLocalizations.of(context);
+    final passphrase = await askPassphrase(
+      context,
+      title: l10n.publishKeyTitleUnlock,
+      body: l10n.keyBodyUnlock,
+      create: false,
+    );
+    if (passphrase == null) return false;
+    try {
+      await _identity.unlock(passphrase);
+      return true;
+    } on VaultException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+      return false;
+    }
+  }
+
+  /// Veröffentlichen (erster Eintrag) oder ändern (bestehender).
+  Future<void> _submit() async {
+    final l10n = AppLocalizations.of(context);
+    final stars = _stars;
+    if (stars == null) {
+      setState(() => _error = l10n.publishNeedStars);
+      return;
+    }
+    final text = _opinion.text.trim();
+    if (text.length > maxReviewTextLength) {
+      setState(() => _error = l10n.publishOpinionTooLong);
+      return;
+    }
+
+    if (!_identity.hasIdentity) {
+      await _noKeyNotice();
+      return;
+    }
+
+    // Der Inhalt geht öffentlich: erst zustimmen, dann signieren.
+    if (!await _consent()) return;
+    if (!mounted) return;
+
+    if (!await _ensureUnlocked()) return;
+    if (!mounted) return;
+
+    if (_identity.needsBackup) {
+      final weiter = widget.files.supported
+          ? await _requireBackup()
+          : await _warnNoBackup();
+      if (!weiter || !mounted) return;
+    }
+
+    final draft = ReviewDraft(
+      subject: _placeSubject,
+      rating: stars,
+      opinion: text.isEmpty ? null : text,
+      createdAt: DateTime.now().toUtc(),
+    );
+    final record = _active;
+
+    await _run(
+      () async {
+        // Der Zugriff auf den Schlüssel gehört **in** den Versuch: was hier
+        // schiefgeht, muss als Meldung ankommen und nicht stumm bleiben.
+        final publisher = MangrovePublisher(
+          identity: _identity.identity,
+          nickname: _identity.nickname,
+          clientId: MangrovePublisher.originClientId(),
+          client: widget.client,
+        );
+        if (record == null) {
+          final signature = await publisher.submit(draft);
+          await _remember(signature, stars, text, firstTime: true);
+        } else {
+          await publisher.edit(signature: record.signature, draft: draft);
+          await _remember(record.signature, stars, text, firstTime: false);
+        }
+      },
+      record == null ? l10n.publishDone : l10n.publishEdited,
+    );
+  }
+
+  Future<void> _delete() async {
+    final l10n = AppLocalizations.of(context);
+    final record = _record;
+    if (record == null) return;
+
+    final agreed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.publishDeleteTitle),
+        content: Text(l10n.publishDeleteBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.publishDeleteConfirm),
+          ),
+        ],
+      ),
+    );
+    if (agreed != true || !mounted) return;
+
+    // Auch das Löschen ist ein Schreiben mit dem Schlüssel: ohne Entsperren
+    // ginge es gar nicht los (und tat es vorher stumm auch nicht).
+    if (!await _ensureUnlocked()) return;
+    if (!mounted) return;
+
+    await _run(
+      () async {
+        final publisher = MangrovePublisher(
+          identity: _identity.identity,
+          nickname: _identity.nickname,
+          clientId: MangrovePublisher.originClientId(),
+          client: widget.client,
+        );
+        await publisher.delete(record.signature);
+        final gone = record.copyWith(deletedAt: DateTime.now().toUtc());
+        await widget.published.save(gone);
+        if (!mounted) return;
+        setState(() {
+          _record = gone;
+          // Sterne und Text leeren: die Bewertung ist weg, und eine neue
+          // beginnt bei null.
+          _applyRecord(gone, widget.place);
+          _message = l10n.publishDeleteDone;
+        });
+      },
+      l10n.publishDeleteDone,
+    );
+  }
+
+  Future<void> _remember(
+    String signature,
+    int stars,
+    String text, {
+    required bool firstTime,
+  }) async {
+    final now = DateTime.now().toUtc();
+    final record = firstTime
+        ? PublishedReview(
+            subject: _placeSubject,
+            signature: signature,
+            rating: stars,
+            opinion: text.isEmpty ? null : text,
+            publishedAt: now,
+          )
+        : _record!.copyWith(
+            rating: stars,
+            opinion: text.isEmpty ? null : text,
+            editedAt: now,
+          );
+    await widget.published.save(record);
+    if (mounted) setState(() => _record = record);
+  }
+
+  /// Kein Schlüssel da: erklären, den Weg in die Einstellungen anbieten und an
+  /// das private Speichern erinnern.
+  Future<void> _noKeyNotice() async {
+    final l10n = AppLocalizations.of(context);
+    final toSettings = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.publishNoKeyTitle),
+        content: Text(l10n.publishNoKeyBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.publishNoKeySettings),
+          ),
+        ],
+      ),
+    );
+    if (toSettings != true || !mounted) return;
+    await showSettings(
+      context: context,
+      identity: _identity,
+      published: widget.published,
+      source: widget.syncSource,
+      locale: widget.locale,
+      onLocaleChanged: widget.onLocaleChanged,
+      files: widget.files,
+    );
+    if (mounted) setState(_load);
+  }
+
+  Future<bool> _consent() async {
+    final l10n = AppLocalizations.of(context);
+    final nickname = _identity.nickname;
+    final agreed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.publishConsentTitle),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l10n.publishConsentBody),
+              const SizedBox(height: 12),
+              Text(
+                nickname == null
+                    ? l10n.publishConsentUnnamed
+                    : l10n.publishConsentNamed(nickname),
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () =>
+                launchUrl(_licenseUrl, mode: LaunchMode.externalApplication),
+            child: Text(l10n.publishLicense),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.publishConsentAccept),
+          ),
+        ],
+      ),
+    );
+    return agreed ?? false;
+  }
+
+  /// Ohne Dateidialoge lässt sich die Sicherung nicht erzwingen. Dann wird
+  /// wenigstens gesagt, wie wichtig sie ist und wo sie möglich ist.
+  Future<bool> _warnNoBackup() async {
+    final l10n = AppLocalizations.of(context);
+    final weiter = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.backupImpossibleTitle),
+        content: Text(l10n.backupImpossibleBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.continueLabel),
+          ),
+        ],
+      ),
+    );
+    return weiter ?? false;
+  }
+
+  /// Die Sicherung erzwingen. Der Dialog lässt sich nicht wegtippen und nicht
+  /// mit Zurück schließen; weiter geht es erst nach dem Herunterladen. Ein
+  /// „Abbrechen" bricht die ganze Veröffentlichung ab – es überspringt die
+  /// Sicherung nicht, und beim nächsten Versuch wird sie wieder verlangt.
+  Future<bool> _requireBackup() async {
+    final l10n = AppLocalizations.of(context);
+    var saved = false;
+    String? problem;
+
+    final agreed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => PopScope(
+        canPop: false,
+        child: StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            title: Text(l10n.backupRequiredTitle),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.backupRequiredBody),
+                if (problem != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    problem!,
+                    style:
+                        TextStyle(color: Theme.of(context).colorScheme.error),
+                  ),
+                ],
+                if (saved) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.backupRequiredDone,
+                    style:
+                        TextStyle(color: Theme.of(context).colorScheme.primary),
+                  ),
+                ],
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(l10n.cancel),
+              ),
+              if (saved)
+                FilledButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  child: Text(l10n.continueLabel),
+                )
+              else
+                FilledButton(
+                  onPressed: () async {
+                    try {
+                      await _identity.writeBackup(widget.files);
+                      setDialogState(() {
+                        problem = null;
+                        saved = true;
+                      });
+                    } on VaultException catch (error) {
+                      setDialogState(
+                        () => problem = l10n.backupFailed(error.message),
+                      );
+                    } catch (error) {
+                      setDialogState(
+                        () => problem = l10n.backupFailed('$error'),
+                      );
+                    }
+                  },
+                  child: Text(l10n.backupRequiredDownload),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return agreed ?? false;
+  }
+
+  String _status(AppLocalizations l10n, Locale locale) {
+    if (_busy) return l10n.publishWorking;
+    if (_error != null) return _error!;
+    if (_message != null) return _message!;
+    final record = _record;
+    if (record == null) {
+      return _identity.hasIdentity
+          ? l10n.publishSeparate
+          : l10n.publishNoKeyShort;
+    }
+    if (record.isDeleted) {
+      return l10n.publishDeletedAt(_date(record.deletedAt!));
+    }
+    final at = _date(record.publishedAt);
+    if (_changed) return l10n.publishChanged(at);
+    final edited = record.editedAt;
+    return edited == null
+        ? l10n.publishPublishedAt(at)
+        : l10n.publishEditedAt(_date(edited));
+  }
+
+  String _date(DateTime value) =>
+      DateFormat.yMd(Localizations.localeOf(context).toString())
+          .format(value.toLocal());
+
+  /// Die veröffentlichte Fassung als Nur-Lese-Vorschau.
+  ///
+  /// Bewusst kein Eingabefeld: grauer Grund, Schloss und die Überschrift
+  /// „Vorschau" machen sichtbar, dass hier nichts zu ändern ist — der Weg
+  /// führt über „Bearbeiten".
+  Widget _preview(AppLocalizations l10n) {
+    final theme = Theme.of(context);
+    final text = _opinion.text.trim();
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.lock_outline, size: 14, color: muted),
+              const SizedBox(width: 4),
+              Text(
+                l10n.publishPreview,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: muted,
+                  letterSpacing: 0.5,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            text.isEmpty ? l10n.publishNoText : text,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: text.isEmpty ? muted : theme.colorScheme.onSurface,
+              fontStyle: text.isEmpty ? FontStyle.italic : null,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Die Knöpfe unter den Feldern.
+  ///
+  /// Ohne veröffentlichte Bewertung entsteht hier eine neue: Felder offen, ein
+  /// Knopf „Bei Mangrove veröffentlichen". Steht schon eine, sind Sterne und
+  /// Text nur zu lesen, bis „Bearbeiten" gedrückt wird — dann erscheinen
+  /// „Änderungen veröffentlichen" und „Abbrechen".
+  List<Widget> _buttons(AppLocalizations l10n, PublishedReview? active) {
+    if (_busy) {
+      return [
+        FilledButton.icon(
+          onPressed: null,
+          icon: const SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          label: Text(
+            active == null ? l10n.publishReview : l10n.publishChanges,
+          ),
+        ),
+      ];
+    }
+
+    // Bestehende Bewertung, noch nicht im Bearbeiten-Modus: nur zusehen.
+    if (active != null && !_editing) {
+      return [
+        OutlinedButton.icon(
+          onPressed: _delete,
+          icon: const Icon(Icons.delete_outline, size: 18),
+          label: Text(l10n.publishDelete),
+        ),
+        FilledButton.icon(
+          onPressed: _startEdit,
+          icon: const Icon(Icons.edit_outlined, size: 18),
+          label: Text(l10n.edit),
+        ),
+      ];
+    }
+
+    return [
+      if (active != null)
+        TextButton(
+          onPressed: _cancelEdit,
+          child: Text(l10n.cancel),
+        ),
+      FilledButton.icon(
+        onPressed: _editing && !_changed ? null : _submit,
+        icon: const Icon(Icons.cloud_upload_outlined, size: 18),
+        label: Text(
+          active == null ? l10n.publishReview : l10n.publishChanges,
+        ),
+      ),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context);
+    final active = _active;
+
+    return Card(
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.cloud_upload_outlined,
+                  size: 18,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(width: 8),
+                Text(l10n.publishReview, style: theme.textTheme.titleSmall),
+                const Spacer(),
+                IconButton(
+                  tooltip: l10n.settingsTitle,
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.settings_outlined, size: 18),
+                  onPressed: () async {
+                    await showSettings(
+                      context: context,
+                      identity: _identity,
+                      published: widget.published,
+                      source: widget.syncSource,
+                      locale: widget.locale,
+                      onLocaleChanged: widget.onLocaleChanged,
+                      files: widget.files,
+                    );
+                    if (mounted) setState(_load);
+                  },
+                ),
+              ],
+            ),
+            Text(
+              _status(l10n, locale),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: _error != null
+                    ? theme.colorScheme.error
+                    : _message != null || _record != null
+                        ? theme.colorScheme.primary
+                        : theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                StarsInput(
+                  value: _stars,
+                  enabled: _editable,
+                  onChanged: (value) => setState(() {
+                    _stars = value;
+                    _message = null;
+                  }),
+                ),
+                const SizedBox(width: 8),
+                if (_editable)
+                  Text(
+                    l10n.noteLabel,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (_editable)
+              TextField(
+                controller: _opinion,
+                minLines: 2,
+                maxLines: 5,
+                maxLength: maxReviewTextLength,
+                textCapitalization: TextCapitalization.sentences,
+                onChanged: (_) => setState(() => _message = null),
+                decoration: InputDecoration(
+                  hintText: l10n.publishOpinionHint,
+                  border: const OutlineInputBorder(),
+                ),
+              )
+            else
+              _preview(l10n),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.end,
+              children: _buttons(l10n, active),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

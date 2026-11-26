@@ -24,7 +24,7 @@ void main() {
       ),
     );
 
-    final button = find.widgetWithText(FilledButton, 'Bewertung speichern');
+    final button = find.widgetWithText(FilledButton, 'Privat speichern');
     expect(button, findsOneWidget);
     expect(tester.widget<FilledButton>(button).onPressed, isNull);
 
@@ -42,5 +42,32 @@ void main() {
     await tester.pump();
     expect(saved.last.myRating, 4);
     expect(saved.last.note, 'Guter Kaffee');
+  });
+
+  testWidgets('begrenzt die Notiz auf die Länge, die Mangrove annimmt',
+      (tester) async {
+    final saved = <Place>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('de'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: OwnReviewSection(
+              place: Place.create(lat: 52.37, lon: 9.73, name: 'Café'),
+              onSave: (place) async => saved.add(place),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.enterText(find.byType(TextField), 'x' * 1400);
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Privat speichern'));
+    await tester.pump();
+
+    expect(saved.single.note, hasLength(maxReviewTextLength));
   });
 }

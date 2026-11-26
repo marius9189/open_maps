@@ -10,6 +10,9 @@ import '../app_state.dart';
 import '../categories.dart';
 import '../widgets/reviews_section.dart';
 import 'own_review.dart';
+import 'publish_review.dart';
+import '../reviews/mangrove_reviews.dart';
+import '../reviews/review_events.dart';
 import 'place_editor.dart';
 import 'poi_info.dart';
 import 'wiki_section.dart';
@@ -36,6 +39,21 @@ final openDetailPoint = ValueNotifier<GeoPoint?>(null);
 /// Zeiger liegt über einem Detail-Blatt. Dann gehört das Mausrad dem Scrollen
 /// im Blatt, nicht dem Kartenzoom.
 final detailPanelHovered = ValueNotifier<bool>(false);
+
+/// Nach einem eigenen Schreiben: die Zwischenspeicher der Quellen verwerfen
+/// und die sichtbaren Listen neu holen lassen. Sonst zeigt die App minutenlang
+/// die Fassung von vorher.
+void _forgetCachedReviews(AppState state, String subject) {
+  _invalidate(state.reviews, subject);
+  _invalidate(state.summaries, subject);
+  reviewWritten();
+}
+
+/// `Object`, damit die Prüfung den Typ verengt – Quellen ohne Zwischenspeicher
+/// kennen die Methode nicht.
+void _invalidate(Object source, String subject) {
+  if (source is ReviewCacheInvalidator) source.invalidate(subject);
+}
 
 /// Rahmen des offenen Blattes, um zu erkennen, ob ein Rechtsklick oder ein
 /// langer Fingerdruck auf dem Blatt liegt. Die Karten-Ereignisse hängen am
@@ -94,6 +112,55 @@ Future<String?> _addressOf(
   }
 }
 
+/// Was gerade im Blatt steht.
+///
+/// Es gibt **einen** Eintrag für alle Detail-Blätter: beim Wechsel auf einen
+/// anderen Ort wird er neu gebaut, nicht ersetzt. Zwei Einträge im selben Frame
+/// brachten Flutters Ebenen durcheinander, und dabei wanderte der Zustand des
+/// vorigen Ortes ins neue Blatt. Ein frischer Schlüssel je Blatt sorgt
+/// trotzdem dafür, dass jeder Ort seinen eigenen Teilbaum bekommt.
+class _PanelRequest {
+  const _PanelRequest({
+    required this.title,
+    required this.builder,
+    required this.point,
+    required this.hostKey,
+    required this.completer,
+    this.address,
+    this.refresh,
+    this.cameraMoving,
+  });
+
+  final String Function() title;
+  final WidgetBuilder builder;
+  final GeoPoint? point;
+  final GlobalKey<_DetailPanelHostState> hostKey;
+  final Completer<void> completer;
+  final Future<String?> Function()? address;
+  final Listenable? refresh;
+  final ValueListenable<bool>? cameraMoving;
+}
+
+_PanelRequest? _panel;
+OverlayEntry? _panelEntry;
+OverlayState? _panelOverlay;
+
+/// Den Eintrag wirklich entfernen. Nur hier verschwindet ein Blatt.
+void _closePanel() {
+  final entry = _panelEntry;
+  _panelEntry = null;
+  _panelOverlay = null;
+  _panel = null;
+  _closeOpenPanel = null;
+  _collapseOpenPanel = null;
+  openDetailPoint.value = null;
+  detailPanelHovered.value = false;
+  if (entry != null) {
+    entry.remove();
+    entry.dispose();
+  }
+}
+
 /// Ein Detail-Blatt schwebt über der Karte, ohne sie abzudunkeln oder zu
 /// sperren: Karte und Blatt bleiben parallel bedienbar. Bewegt sich die
 /// Karte, klappt das Blatt auf seine Kopfzeile zusammen; das X schließt es.
@@ -108,42 +175,64 @@ Future<void> _showDetailPanel({
   OverlayState? overlay,
 }) {
   final target = overlay ?? Overlay.of(context, rootOverlay: true);
-  _closeOpenPanel?.call();
+
+  // Ein Blatt in einem anderen Overlay wäre ein zweites Blatt.
+  if (_panelEntry != null && _panelOverlay != target) _closePanel();
+
+  // Das vorige Blatt ist abgelöst; wer darauf wartet, soll weiterlaufen.
+  final previous = _panel;
+  if (previous != null && !previous.completer.isCompleted) {
+    previous.completer.complete();
+  }
 
   final completer = Completer<void>();
-  late final OverlayEntry entry;
   final hostKey = GlobalKey<_DetailPanelHostState>();
-
-  void collapse() => hostKey.currentState?.collapse();
 
   void close() {
     if (completer.isCompleted) return;
-    if (_closeOpenPanel == close) {
-      _closeOpenPanel = null;
-      openDetailPoint.value = null;
-    }
-    if (_collapseOpenPanel == collapse) _collapseOpenPanel = null;
-    entry.remove();
-    entry.dispose();
     completer.complete();
+    if (identical(_panel?.hostKey, hostKey)) _closePanel();
   }
 
-  entry = OverlayEntry(
-    builder: (_) => _DetailPanelHost(
-      key: hostKey,
-      title: title,
-      address: address,
-      refresh: refresh,
-      cameraMoving: cameraMoving,
-      onClose: close,
-      builder: builder,
-    ),
+  _panel = _PanelRequest(
+    title: title,
+    builder: builder,
+    point: point,
+    hostKey: hostKey,
+    completer: completer,
+    address: address,
+    refresh: refresh,
+    cameraMoving: cameraMoving,
   );
   _closeOpenPanel = close;
-  _collapseOpenPanel = collapse;
+  _collapseOpenPanel = () => hostKey.currentState?.collapse();
   openDetailPoint.value = point;
-  target.insert(entry);
+
+  // Einen Frame später sichtbar zu werden ist ein spürbarer Umweg: derselbe
+  // Eintrag wird nur neu gebaut, damit das Blatt sofort steht.
+  final entry = _panelEntry;
+  if (entry == null) {
+    _panelEntry = OverlayEntry(builder: (_) => _buildPanel());
+    _panelOverlay = target;
+    target.insert(_panelEntry!);
+  } else {
+    entry.markNeedsBuild();
+  }
   return completer.future;
+}
+
+Widget _buildPanel() {
+  final panel = _panel;
+  if (panel == null) return const SizedBox.shrink();
+  return _DetailPanelHost(
+    key: panel.hostKey,
+    title: panel.title,
+    address: panel.address,
+    refresh: panel.refresh,
+    cameraMoving: panel.cameraMoving,
+    onClose: () => _closeOpenPanel?.call(),
+    builder: panel.builder,
+  );
 }
 
 class _DetailPanelScope extends InheritedWidget {
@@ -268,6 +357,10 @@ class _DetailPanelHostState extends State<_DetailPanelHost> {
       onIcon: _toggle,
       onClose: widget.onClose,
     );
+    // Jeder Ort bekommt seinen eigenen Teilbaum. Ohne diesen Schlüssel behielte
+    // `ListView` seine Kinder: die Abschnitte eines anderen Ortes würden im
+    // neuen Blatt weiterleben (Sterne und Notiz des vorigen POI).
+    final bodyKey = ObjectKey(widget.title());
     return Align(
       alignment: Alignment.bottomCenter,
       child: SafeArea(
@@ -322,6 +415,7 @@ class _DetailPanelHostState extends State<_DetailPanelHost> {
                                 const Divider(height: 1),
                                 Flexible(
                                   child: ListView(
+                                    key: bodyKey,
                                     shrinkWrap: true,
                                     padding:
                                         const EdgeInsets.fromLTRB(16, 12, 16, 16),
@@ -499,6 +593,18 @@ class _PlaceDetailsBody extends StatelessWidget {
         Text(l10n.reviews, style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
         OwnReviewSection(place: place, onSave: state.save),
+        if (state.identity != null && state.published != null) ...[
+          const SizedBox(height: 8),
+          PublishReviewSection(
+            place: place,
+            identity: state.identity!,
+            published: state.published!,
+            syncSource: ownReviewSourceOf(state.reviews),
+            locale: state.locale,
+            onLocaleChanged: state.setLocale,
+            onWritten: (subject) => _forgetCachedReviews(state, subject),
+          ),
+        ],
         const SizedBox(height: 12),
         ReviewsSection(subject: place.geo.build(), source: state.reviews),
         const SizedBox(height: 12),
@@ -581,15 +687,97 @@ class _PoiDetailsState extends State<_PoiDetails> {
     sourceRef: widget.sourceRef,
   );
 
+  @override
+  void initState() {
+    super.initState();
+    _findExisting();
+  }
+
   /// Sobald eine eigene Bewertung abgegeben wurde, ist der POI ein Ort.
   Place? _ownPlace;
   bool _ownSaved = false;
+
+  /// Der gespeicherte Ort zu diesem POI, sofern es einen gibt. Über
+  /// `sourceRef`, sonst über die Duplikatregel (25 m, gleicher Name).
+  Place? _existing;
+  bool _looking = true;
+
+  Future<void> _findExisting() async {
+    final state = widget.state;
+    Place? found;
+    final ref = widget.sourceRef;
+    if (ref != null) {
+      for (final place in state.active) {
+        if (place.sourceRef == ref) {
+          found = place;
+          break;
+        }
+      }
+    }
+    found ??= state.duplicateOf(widget.point, widget.name);
+    if (!mounted) return;
+    setState(() {
+      _existing = found;
+      _looking = false;
+    });
+  }
+
+  /// „Merken": speichert den POI. Danach bleibt das Blatt stehen und der Knopf
+  /// wird zum Entfernen.
+  Future<void> _remember() async {
+    final l10n = AppLocalizations.of(context);
+    final place = _ownPlace ?? _draft;
+    await widget.state.save(place);
+    if (!mounted) return;
+    setState(() => _existing = place);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l10n.savedNamed(widget.name))),
+    );
+  }
+
+  /// „Entfernen": nimmt den Ort von der Karte. POI und Bewertung bei Mangrove
+  /// bleiben beide unberührt.
+  Future<void> _forget() async {
+    final l10n = AppLocalizations.of(context);
+    final existing = _existing;
+    if (existing == null) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.deletePlaceTitle),
+        content: Text(l10n.deletePlaceBody(existing.name)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    // Mit dem Ort geht auch die private Bewertung, sie hängt an diesem
+    // Datensatz. Die Bewertung bei Mangrove bleibt, sie lebt beim Server.
+    await widget.state.delete(existing);
+    if (!mounted) return;
+    setState(() {
+      _existing = null;
+      _ownPlace = null;
+      _ownSaved = false;
+    });
+  }
 
   Future<void> _saveOwnReview(Place place) async {
     final first = !_ownSaved;
     _ownSaved = true;
     _ownPlace = place;
     await widget.state.save(place);
+    if (mounted) setState(() => _existing = place);
     if (first && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -597,37 +785,6 @@ class _PoiDetailsState extends State<_PoiDetails> {
         ),
       );
     }
-  }
-
-  Future<void> _save(BuildContext context) async {
-    final panel = _DetailPanelScope.of(context);
-    final duplicate =
-        _ownPlace ?? widget.state.duplicateOf(widget.point, widget.name);
-    if (duplicate != null) {
-      await showPlaceDetails(
-        context: context,
-        state: widget.state,
-        placeId: duplicate.id,
-        cameraMoving: panel?.cameraMoving,
-      );
-      return;
-    }
-    final place = Place.create(
-      lat: widget.point.lat,
-      lon: widget.point.lon,
-      name: widget.name,
-      categoryId: widget.categoryId,
-      source: PlaceSource.osm,
-      sourceRef: widget.sourceRef,
-    );
-    await widget.state.save(place);
-    if (!mounted) return;
-    final l10n = AppLocalizations.of(this.context);
-    final messenger = ScaffoldMessenger.of(this.context);
-    closeDetailPanel(this.context);
-    messenger.showSnackBar(
-      SnackBar(content: Text(l10n.savedNamed(widget.name))),
-    );
   }
 
   @override
@@ -640,18 +797,36 @@ class _PoiDetailsState extends State<_PoiDetails> {
       query: widget.name,
     );
 
+    // „Merken" bzw. „Ort entfernen" steht rechts neben der Kategorie: dort ist
+    // es ohne Scrollen zu sehen.
+    final existing = _existing;
+    final saveButton = FilledButton.icon(
+      onPressed: _looking ? null : (existing == null ? _remember : _forget),
+      icon: Icon(
+        existing == null
+            ? Icons.bookmark_add_outlined
+            : Icons.bookmark_remove_outlined,
+      ),
+      label: Text(existing == null ? l10n.remember : l10n.removePlace),
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Chip(
-          label: Text(categoryName(l10n, widget.categoryId)),
-          visualDensity: VisualDensity.compact,
-        ),
-        const SizedBox(height: 12),
-        FilledButton.icon(
-          onPressed: () => _save(context),
-          icon: const Icon(Icons.bookmark_add_outlined),
-          label: Text(l10n.remember),
+        Row(
+          children: [
+            Flexible(
+              child: Chip(
+                label: Text(
+                  categoryName(l10n, widget.categoryId),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                visualDensity: VisualDensity.compact,
+              ),
+            ),
+            const SizedBox(width: 8),
+            saveButton,
+          ],
         ),
         const SizedBox(height: 8),
         PoiInfoSection(
@@ -669,6 +844,19 @@ class _PoiDetailsState extends State<_PoiDetails> {
         Text(l10n.reviews, style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
         OwnReviewSection(place: _ownPlace ?? _draft, onSave: _saveOwnReview),
+        if (widget.state.identity != null && widget.state.published != null) ...[
+          const SizedBox(height: 8),
+          PublishReviewSection(
+            place: _ownPlace ?? _draft,
+            identity: widget.state.identity!,
+            published: widget.state.published!,
+            syncSource: ownReviewSourceOf(widget.state.reviews),
+            locale: widget.state.locale,
+            onLocaleChanged: widget.state.setLocale,
+            onWritten: (subject) =>
+                _forgetCachedReviews(widget.state, subject),
+          ),
+        ],
         const SizedBox(height: 12),
         ReviewsSection(subject: geo.build(), source: widget.state.reviews),
         const SizedBox(height: 12),

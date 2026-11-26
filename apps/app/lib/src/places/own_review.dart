@@ -133,6 +133,7 @@ class _OwnReviewSectionState extends State<OwnReviewSection> {
               controller: _text,
               minLines: 2,
               maxLines: 5,
+              maxLength: maxReviewTextLength,
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
                 labelText: l10n.noteLabel,

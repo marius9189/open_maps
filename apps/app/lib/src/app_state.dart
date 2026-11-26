@@ -5,6 +5,8 @@ import 'package:flutter/widgets.dart' show Locale;
 import 'package:open_maps_core/open_maps_core.dart';
 
 import 'storage/settings_store.dart';
+import 'reviews/published_review_store.dart';
+import 'reviews/review_identity_store.dart';
 
 /// Gemeinsamer Zustand der App: Orte, Kartenprofil, Adapter.
 /// Bewusst schmal – kein State-Management-Paket, nur ChangeNotifier.
@@ -19,6 +21,13 @@ class AppState extends ChangeNotifier {
   final WikiSource wiki;
   final SettingsStore? settings;
 
+  /// Die eigene Bewertungs-Identität. Fehlt sie, wird nirgends ein
+  /// „veröffentlichen" angeboten.
+  final ReviewIdentityStore? identity;
+
+  /// Die eigenen veröffentlichten Bewertungen, nach Subjekt.
+  final PublishedReviewStore? published;
+
   AppState({
     required this.store,
     required this.profile,
@@ -29,6 +38,8 @@ class AppState extends ChangeNotifier {
     required this.summaries,
     required this.wiki,
     this.settings,
+    this.identity,
+    this.published,
   });
 
   List<Place> places = const [];
@@ -47,6 +58,12 @@ class AppState extends ChangeNotifier {
     if (stored != null && stored.isNotEmpty && stored != 'system') {
       locale = Locale(stored);
     }
+    await identity?.load();
+    await published?.load();
+    // Die veröffentlichten Bewertungen melden sich selbst, wenn sich etwas
+    // ändert (veröffentlichen, ändern, löschen, abgleichen). Sichtbare Listen
+    // bekommen es dadurch mit, ohne dass jeder Schreibweg daran denken muss.
+    published?.addListener(notifyListeners);
     places = await store.all();
     lists = await store.lists();
     ready = true;
@@ -67,6 +84,26 @@ class AppState extends ChangeNotifier {
 
   /// Automatischer Ordner: Orte mit eigenem Stern (private Bewertung).
   List<Place> get rated => active.where((p) => p.myRating != null).toList();
+
+  /// Ob zu diesem Ort eine Bewertung bei Mangrove steht.
+  bool isPublished(Place place) {
+    final record = published?.forSubject(place.geo.build());
+    return record != null && !record.isDeleted;
+  }
+
+  /// Automatischer Ordner: eigener Stern, aber nichts bei Mangrove. Was
+  /// veröffentlicht ist, steht in [publishedReviews].
+  List<Place> get privateRatingPlaces =>
+      active.where((p) => p.myRating != null && !isPublished(p)).toList();
+
+  /// Die eigenen Bewertungen bei Mangrove, neueste zuerst – auch die zu Orten,
+  /// die hier nicht als Ort gespeichert sind (veröffentlicht aus einem POI).
+  List<PublishedReview> get publishedReviews {
+    final store = published;
+    if (store == null) return const [];
+    return store.all.where((review) => !review.isDeleted).toList()
+      ..sort((a, b) => b.publishedAt.compareTo(a.publishedAt));
+  }
 
   List<Place> inList(String listId) =>
       active.where((p) => p.listId == listId).toList();
@@ -146,6 +183,7 @@ class AppState extends ChangeNotifier {
   @override
   void dispose() {
     _sub?.cancel();
+    published?.removeListener(notifyListeners);
     store.close();
     super.dispose();
   }

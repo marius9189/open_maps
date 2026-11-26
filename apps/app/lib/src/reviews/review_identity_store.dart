@@ -1,0 +1,195 @@
+import 'dart:convert';
+
+import 'package:open_maps_core/open_maps_core.dart';
+
+import '../storage/backup_files.dart';
+import '../storage/settings_store.dart';
+
+/// Die eigene Bewertungs-Identität: der umhüllte Schlüssel liegt in der
+/// Ablage, der entsperrte nur im Arbeitsspeicher. Ein Neustart der App sperrt
+/// damit automatisch wieder.
+class ReviewIdentityStore {
+  ReviewIdentityStore(this._settings, {this.iterations = IdentityVault.defaultIterations});
+
+  /// Auch der Schlüssel der Sicherungsdatei, damit dieselbe Datei hier
+  /// wieder hineinpasst.
+  static const storageKey = 'mangrove.identity';
+
+  /// Der Nickname gehört zur App, nicht zum Schlüssel: eine Angabe für alle
+  /// Bewertungen, egal welcher Schlüssel sie unterschreibt.
+  static const nicknameKey = 'mangrove.nickname';
+
+  final SettingsStore _settings;
+
+  /// Runden der Schlüsselableitung. Nur Tests drehen das herunter.
+  final int iterations;
+
+  Map<String, dynamic>? _vault;
+  ReviewIdentity? _unlocked;
+  String? _nickname;
+
+  bool get hasIdentity => _vault != null;
+  bool get isUnlocked => _unlocked != null;
+
+  /// Öffentlicher Schlüssel aus dem Umschlag – ohne Passphrase lesbar.
+  String? get kid => _vault == null ? null : IdentityVault.kidOf(_vault!);
+
+  /// Kennung des öffentlichen Schlüssels, ebenfalls ohne Passphrase lesbar.
+  /// Damit lässt sich sagen, *welcher* Schlüssel da liegt.
+  String? get fingerprint {
+    final pem = kid;
+    return pem == null ? null : ReviewIdentity.fingerprintOfPem(pem);
+  }
+
+  /// Der öffentliche Name an der Bewertung. Gilt für die ganze App; `null`
+  /// heißt: kein Name, dann steht dort die Herkunft der App.
+  String? get nickname => _nickname;
+
+  Future<void> setNickname(String? value) async {
+    final next = value?.trim();
+    _nickname = (next == null || next.isEmpty) ? null : next;
+    await _settings.write(nicknameKey, _nickname ?? '');
+  }
+
+  Future<void> load() async {
+    final stored = await _settings.read(nicknameKey);
+    _nickname = (stored == null || stored.isEmpty) ? null : stored;
+
+    final raw = await _settings.read(storageKey);
+    if (raw == null || raw.isEmpty) return;
+    try {
+      final json = jsonDecode(raw);
+      _vault = IdentityVault.isVault(json)
+          ? (json as Map).cast<String, dynamic>()
+          : null;
+    } on FormatException {
+      _vault = null;
+    }
+  }
+
+  /// Erster Schlüssel. Prüft die Passphrase, bevor irgendetwas geschrieben
+  /// wird. Ein zweiter Aufruf würde den bestehenden Schlüssel und damit jede
+  /// damit signierte Bewertung unwiederbringlich verlieren – deshalb wird er
+  /// verweigert.
+  Future<void> create(String passphrase) async {
+    if (_vault != null) {
+      throw VaultException('Es gibt schon einen Schlüssel.');
+    }
+    final identity = ReviewIdentity.generate();
+    final vault = IdentityVault.seal(
+      identity: identity,
+      passphrase: passphrase,
+      iterations: iterations,
+    );
+    await _store(vault);
+    _unlocked = identity;
+  }
+
+  /// Wirft [VaultException] bei falscher Passphrase.
+  Future<void> unlock(String passphrase) async {
+    final vault = _vault;
+    if (vault == null) throw VaultException('Kein Schlüssel vorhanden.');
+    _unlocked = IdentityVault.open(vault, passphrase);
+  }
+
+  /// Ein Schlüssel ohne Sicherungsdatei. Solange die Marke fehlt, verlangt die
+  /// App die Sicherung, bevor sie etwas veröffentlicht.
+  bool get needsBackup => _vault != null && _vault!['backedUpAt'] == null;
+
+  /// Merkt, dass eine Sicherungsdatei geschrieben wurde.
+  Future<void> markBackedUp() async {
+    final vault = _vault;
+    if (vault == null) return;
+    vault['backedUpAt'] = DateTime.now().toUtc().toIso8601String();
+    await _settings.write(storageKey, jsonEncode(vault));
+  }
+
+  /// Der Name der Sicherungsdatei, mit Datum.
+  static String backupFileName() {
+    final day = DateTime.now().toUtc().toIso8601String().split('T').first;
+    return 'mangrove-id-$day.mangrove-id';
+  }
+
+  /// Schreibt die Sicherung als Datei und setzt die Marke dazu. Der einzige
+  /// Weg, wie eine Sicherung entsteht – so kann keiner die Marke vergessen.
+  /// Die Marke fällt nur, wenn der Browser den Download angenommen hat.
+  Future<void> writeBackup(BackupFiles files) async {
+    final text = exportBackup();
+    if (text == null) throw VaultException('Kein Schlüssel vorhanden.');
+    if (!files.save(backupFileName(), text)) {
+      throw VaultException(
+        'Der Browser hat den Download nicht angenommen. Es liegt keine '
+        'Sicherung vor.',
+      );
+    }
+    await markBackedUp();
+  }
+
+  /// Den entsperrten Schlüssel wieder vergessen.
+  void lock() => _unlocked = null;
+
+  /// Nur benutzbar, solange entsperrt wurde.
+  ReviewIdentity get identity =>
+      _unlocked ?? (throw VaultException('Der Schlüssel ist gesperrt.'));
+
+  /// Die Sicherung als Text. Sie ist die Wahrheit über die Identität; die
+  /// Ablage im Browser ist nur die Bequemlichkeit.
+  String? exportBackup() => _vault == null
+      ? null
+      : const JsonEncoder.withIndent('  ').convert(_vault);
+
+  /// Stellt eine Sicherung wieder her und entsperrt sie gleich.
+  ///
+  /// Der eingelesene Umschlag wird dabei **neu umschlossen**: mit unserem
+  /// Verfahren, frischem Salz und unseren Runden. So schleppt die Identität die
+  /// Parameter einer Fremddatei nicht mit, und die Kennung des abgelegten
+  /// Umschlags ist wieder durch den GCM-Tag gedeckt.
+  ///
+  /// [replaceExisting] muss ausdrücklich `true` sein, wenn schon ein Schlüssel
+  /// liegt: ein Ersatz macht die mit dem alten Schlüssel signierten
+  /// Bewertungen unwiederbringlich unänderbar.
+  Future<void> importBackup(
+    String text,
+    String passphrase, {
+    required bool replaceExisting,
+  }) async {
+    final json = jsonDecode(text);
+    if (!IdentityVault.isVault(json)) {
+      throw VaultException('Das ist keine Mangrove-Sicherung.');
+    }
+    if (_vault != null && !replaceExisting) {
+      throw VaultException(
+        'Es liegt schon ein Schlüssel da. Ihn zu ersetzen muss ausdrücklich '
+        'bestätigt werden.',
+      );
+    }
+    final foreign = (json as Map).cast<String, dynamic>();
+    final identity = IdentityVault.open(foreign, passphrase);
+
+    final Map<String, dynamic> vault;
+    try {
+      vault = IdentityVault.seal(
+        identity: identity,
+        passphrase: passphrase,
+        iterations: iterations,
+        createdAt: IdentityVault.createdAtOf(foreign),
+      );
+    } on VaultException {
+      throw VaultException(
+        'Die Sicherung ist mit einer kürzeren Passphrase geschützt als hier '
+        'verlangt (${IdentityVault.minPassphraseLength} Zeichen). Lege sie mit '
+        'einer längeren Passphrase neu an.',
+      );
+    }
+
+    await _store(vault);
+    _unlocked = identity;
+    // Wer eine Sicherung einliest, hat eine.
+    await markBackedUp();
+  }
+
+  Future<void> _store(Map<String, dynamic> vault) async {
+    _vault = vault;
+    await _settings.write(storageKey, jsonEncode(vault));
+  }
+}
