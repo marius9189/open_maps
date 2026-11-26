@@ -175,6 +175,9 @@ class _MapPageState extends State<MapPage> {
           circleStrokeColor: '#111827',
           circleStrokeWidth: 1.6,
         ),
+        // Wir treffen selbst per queryRenderedFeatures; interaktive Layer
+        // würden den Klick an onFeatureTapped umleiten statt an onMapClick.
+        enableInteraction: false,
       );
       await controller.addSymbolLayer(
         _placesSource,
@@ -191,6 +194,7 @@ class _MapPageState extends State<MapPage> {
           textMaxWidth: 8,
           textOptional: true,
         ),
+        enableInteraction: false,
       );
     } catch (error) {
       debugPrint('Eigene-Orte-Layer: $error');
@@ -221,6 +225,7 @@ class _MapPageState extends State<MapPage> {
           circleStrokeColor: '#ffffff',
           circleStrokeWidth: 2,
         ),
+        enableInteraction: false,
       );
     } catch (error) {
       debugPrint('Such-Layer: $error');
@@ -236,6 +241,7 @@ class _MapPageState extends State<MapPage> {
           circleColor: '#2563eb',
           circleOpacity: 0.15,
         ),
+        enableInteraction: false,
       );
       await controller.addCircleLayer(
         _positionSource,
@@ -246,6 +252,7 @@ class _MapPageState extends State<MapPage> {
           circleStrokeColor: '#ffffff',
           circleStrokeWidth: 2.5,
         ),
+        enableInteraction: false,
       );
     } catch (error) {
       debugPrint('Standort-Layer: $error');
