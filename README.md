@@ -76,6 +76,10 @@ implementiert.
   Mangrove eine hat; die Kurzfassung kommt aus `/subject/...` und wird pro
   Geo-URI gecacht. Am Ende der Liste lädt „Weitere Treffer laden" jeweils
   zehn mehr (Photon bis 50); die Kamera bleibt dabei stehen.
+- **Wikipedia je Ort:** Geosuche im Umkreis (600 m), Einleitung als reiner
+  Text mit Vorschaubild, „mehr" klappt den ganzen Abschnitt auf, „Artikel"
+  öffnet die Seite. Gerankt: Titel mit dem Ortsnamen zuerst, dann Nähe.
+  Inhalte CC BY-SA 4.0, Quelle wird angezeigt.
 - **POI-Details aus OSM:** Adresse, Öffnungszeiten, Website, Telefon,
   Barrierefreiheit und Betreiber kommen über Nominatim (`lookup` bei bekannter
   OSM-ID, sonst `reverse`, sonst Namenssuche im Umkreis). Jede Zeile hat einen
