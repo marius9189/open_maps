@@ -73,6 +73,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hideResults => 'Hide results';
 
   @override
+  String get expandResults => 'Show results';
+
+  @override
+  String get collapseResults => 'Minimise results';
+
+  @override
   String get savePlace => 'Save place';
 
   @override

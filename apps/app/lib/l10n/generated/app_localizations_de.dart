@@ -74,6 +74,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get hideResults => 'Trefferliste ausblenden';
 
   @override
+  String get expandResults => 'Trefferliste einblenden';
+
+  @override
+  String get collapseResults => 'Trefferliste verkleinern';
+
+  @override
   String get savePlace => 'Ort merken';
 
   @override
