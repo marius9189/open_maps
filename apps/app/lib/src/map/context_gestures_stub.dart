@@ -3,4 +3,5 @@
 void installContextGestures({
   required bool Function() isActive,
   required void Function(double x, double y) onPoint,
+  bool Function(double x, double y)? isOverPanel,
 }) {}

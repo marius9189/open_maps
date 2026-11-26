@@ -12,12 +12,15 @@ import 'package:web/web.dart' as web;
 void installContextGestures({
   required bool Function() isActive,
   required void Function(double x, double y) onPoint,
+  bool Function(double x, double y)? isOverPanel,
 }) {
   final document = web.document;
 
   Timer? hold;
   var startX = 0.0;
   var startY = 0.0;
+
+  bool overPanel(double x, double y) => isOverPanel?.call(x, y) ?? false;
 
   void cancelHold() {
     hold?.cancel();
@@ -29,9 +32,17 @@ void installContextGestures({
     (web.Event event) {
       if (!isActive()) return;
       if (_isEditable(event.target)) return;
-      event.preventDefault();
       final mouse = event as web.MouseEvent;
-      onPoint(mouse.clientX.toDouble(), mouse.clientY.toDouble());
+      final x = mouse.clientX.toDouble();
+      final y = mouse.clientY.toDouble();
+      // Auf einem Detail-Blatt gehört der Rechtsklick dem Blatt (Feld
+      // kopieren), nicht der Karte.
+      if (overPanel(x, y)) {
+        event.preventDefault();
+        return;
+      }
+      event.preventDefault();
+      onPoint(x, y);
     }.toJS,
   );
 
@@ -51,6 +62,7 @@ void installContextGestures({
       hold = Timer(const Duration(milliseconds: 550), () {
         hold = null;
         if (!isActive()) return;
+        if (overPanel(startX, startY)) return;
         onPoint(startX, startY);
       });
     }.toJS,

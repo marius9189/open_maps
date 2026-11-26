@@ -90,8 +90,14 @@ implementiert.
   CC BY-SA 4.0, Quelle wird angezeigt.
 - **POI-Details aus OSM:** Adresse, Öffnungszeiten, Website, Telefon,
   Barrierefreiheit und Betreiber kommen über Nominatim (`lookup` bei bekannter
-  OSM-ID, sonst `reverse`, sonst Namenssuche im Umkreis). Jede Zeile hat einen
-  Kopierknopf, Website und Telefon sind antippbar. Ein Aufruf pro Sekunde,
+  OSM-ID, sonst `reverse`, sonst Namenssuche im Umkreis). Dazu der Freitext aus
+  dem Tag `description`, sofern gesetzt: die einzige Kurzbeschreibung, die OSM
+  selbst mitliefert, und damit auch für POIs ohne Wikipedia-Artikel ein Satz
+  zum Ort. Meta-Descriptions der verlinkten Website bleiben außen vor – die
+  stehen nur im HTML der Seite, das der Browser wegen CORS nicht lesen kann.
+  Kopiert wird ohne Knopf je Zeile: langes Drücken oder Rechtsklick auf das
+  Feld bietet „Adresse kopieren", „Website kopieren" usw. Website und Telefon
+  sind antippbar. Ein Aufruf pro Sekunde,
   Ergebnis im Speicher gecacht. Eigene Orte zeigen den Block, wenn sie eine
   OSM-Herkunft haben.
 - **Detail-Blätter schweben über der Karte** statt als modales Sheet: kein
