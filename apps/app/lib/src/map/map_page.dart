@@ -619,11 +619,12 @@ class _MapPageState extends State<MapPage> {
     setState(() => _selectedResult = index);
     _syncResults();
     // Karte fliegt hin, die Liste bleibt offen – der Standortpunkt bleibt
-    // als eigene Ebene sichtbar.
+    // als eigene Ebene sichtbar. Ein Ort wird als Ganzes gezeigt, ein POI
+    // aus der Nähe.
     _controller?.easeCamera(
       CameraUpdate.newLatLngZoom(
         LatLng(result.point.lat, result.point.lon),
-        16,
+        _zoomFor(result.kind),
       ),
       duration: const Duration(milliseconds: 500),
     );
@@ -725,8 +726,37 @@ class _MapPageState extends State<MapPage> {
     }
   }
 
+  /// Ein Suchtreffer kann ein Punkt (Haus, Laden) oder ein ganzer Ort sein.
+  /// Orte werden so gezoomt, dass die Stadt im Bild liegt, statt in eine
+  /// Straße hinein.
+  double _zoomFor(String? kind) {
+    return switch (kind) {
+      'country' => 5,
+      'state' => 7,
+      'county' => 9,
+      'city' => 11,
+      'town' => 12,
+      'district' || 'borough' => 13,
+      'locality' || 'suburb' || 'village' || 'hamlet' || 'postcode' => 14,
+      _ => 16,
+    };
+  }
+
   void _fitResults() {
     if (_results.isEmpty) return;
+    // Ein Ortsname ist das Ziel selbst: die Stadt als Ganzes zeigen, statt
+    // die nächsten Treffer eng einzurahmen.
+    final placeZoom = _zoomFor(_results.first.kind);
+    if (placeZoom < 16) {
+      _controller?.easeCamera(
+        CameraUpdate.newLatLngZoom(
+          LatLng(_results.first.point.lat, _results.first.point.lon),
+          placeZoom,
+        ),
+        duration: const Duration(milliseconds: 600),
+      );
+      return;
+    }
     // Nur die nächsten Treffer einrahmen: ein Ausreißer 40 km weiter würde
     // sonst die ganze Stadt auf Briefmarkengröße schrumpfen.
     final framed = _results.take(8).toList();
@@ -741,7 +771,10 @@ class _MapPageState extends State<MapPage> {
 
     if ((north - south).abs() < 1e-5 && (east - west).abs() < 1e-5) {
       controller.easeCamera(
-        CameraUpdate.newLatLngZoom(LatLng(south, west), 16),
+        CameraUpdate.newLatLngZoom(
+          LatLng(south, west),
+          _zoomFor(framed.first.kind),
+        ),
         duration: const Duration(milliseconds: 600),
       );
       return;
