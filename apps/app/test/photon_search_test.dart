@@ -169,6 +169,61 @@ void main() {
     expect(outcome.scopeLabel, 'Linden-Limmer');
   });
 
+  test('im Kartenbereich wird die Box als harte Grenze gesetzt', () async {
+    late Uri last;
+    final client = MockClient((request) async {
+      last = request.url;
+      return http.Response(
+        jsonEncode({
+          'features': [
+            feature(name: 'Apotheke', type: 'house', lat: 52.37, lon: 9.73),
+          ],
+        }),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+
+    const box = GeoBounds(52.36, 9.72, 52.38, 9.75);
+    final outcome = await PhotonSearch(client: client).search(
+      'Apotheke',
+      near: const GeoPoint(52.37, 9.73),
+      within: box,
+    );
+
+    expect(outcome.scopeLabel, 'Kartenausschnitt');
+    expect(last.queryParameters['bbox'], '9.72,52.36,9.75,52.38');
+    // Keine Ortsnamen-Auflösung, wenn die Box schon begrenzt.
+    expect(last.queryParameters.containsKey('layer'), isFalse);
+  });
+
+  test('exakter Name 30 km entfernt verdrängt die nächsten Treffer nicht', () async {
+    final client = MockClient((request) async {
+      return http.Response(
+        jsonEncode({
+          'features': [
+            // Exakt, aber 30 km weg.
+            feature(name: 'Apotheke', type: 'house', lat: 52.65, lon: 9.9),
+            // Nächstgelegen, anderer Name.
+            feature(
+              name: 'Apotheke zur Kugel',
+              type: 'house',
+              lat: 52.376,
+              lon: 9.733,
+            ),
+          ],
+        }),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+
+    final outcome = await PhotonSearch(client: client)
+        .search('Apotheke', near: const GeoPoint(52.3759, 9.7320));
+
+    expect(outcome.results.first.label, 'Apotheke zur Kugel');
+  });
+
   test('ohne Ortsnamen bleibt die Suche unverändert', () async {
     final client = MockClient((request) async {
       if (request.url.query.contains('layer=')) {

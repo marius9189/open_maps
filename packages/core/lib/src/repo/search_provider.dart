@@ -49,5 +49,6 @@ abstract interface class SearchProvider {
     String query, {
     GeoPoint? near,
     int limit = 10,
+    GeoBounds? within,
   });
 }

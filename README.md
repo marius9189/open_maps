@@ -83,6 +83,9 @@ implementiert.
   Rest in dessen Umkreis – Stadt 10 km, Stadtteil 3 km, Quartier 1,5 km.
   Die Karte fährt automatisch auf die Treffer, der Kopf zeigt den Bezug.
   Sortiert wird nach Namensgleichheit (exakt zuerst), dann nach Distanz.
+- **Im Kartenbereich suchen:** Ein Chip unter dem Suchfeld setzt den
+  sichtbaren Ausschnitt als harte Grenze (kein Ortsname, keine Kamera­fahrt,
+  eigene Orte außerhalb fallen weg). Nochmal tippen hebt die Grenze auf.
 - **Treffer-Pins sind violett**, damit sie nicht mit dem blauen Standortpunkt
   verwechselt werden; der ausgewählte ist dunkel. Ein Klick auf einen Pin
   markiert den Listeneintrag und öffnet Details samt Mangrove-Bewertungen.
