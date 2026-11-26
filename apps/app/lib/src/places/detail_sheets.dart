@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 
@@ -8,20 +11,356 @@ import 'place_editor.dart';
 import 'poi_info.dart';
 import 'wiki_section.dart';
 
+/// Schließt das gerade offene Detail-Blatt, falls es eines gibt.
+VoidCallback? _closeOpenPanel;
+
+/// Punkt des gerade geöffneten Ortes/POI; `null`, solange kein Blatt offen
+/// ist. Die Karte markiert ihn, damit sichtbar bleibt, wozu das Blatt gehört.
+final openDetailPoint = ValueNotifier<GeoPoint?>(null);
+
+/// Zeiger liegt über einem Detail-Blatt. Dann gehört das Mausrad dem Scrollen
+/// im Blatt, nicht dem Kartenzoom.
+final detailPanelHovered = ValueNotifier<bool>(false);
+
 /// Ein gemerkter Ort: private Angaben plus öffentliche Bewertungen, klar
 /// getrennt.
 Future<void> showPlaceDetails({
   required BuildContext context,
   required AppState state,
   required String placeId,
+  ValueListenable<bool>? cameraMoving,
+  OverlayState? overlay,
 }) {
-  return showModalBottomSheet<void>(
+  final place = state.byId(placeId);
+  final point = place == null ? null : GeoPoint(place.lat, place.lon);
+  return _showDetailPanel(
     context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
+    overlay: overlay,
+    cameraMoving: cameraMoving,
+    point: point,
+    address: place == null || place.sourceRef == null || point == null
+        ? null
+        : () => _addressOf(state, point, place.name, place.sourceRef),
+    title: () => state.byId(placeId)?.name ?? 'Ort',
+    refresh: state,
     builder: (_) => _PlaceDetails(state: state, placeId: placeId),
   );
+}
+
+/// Adresse aus derselben Quelle wie der Info-Block im Blatt.
+Future<String?> _addressOf(
+  AppState state,
+  GeoPoint point,
+  String? name,
+  String? sourceRef,
+) async {
+  try {
+    final details = await state.details.forPoi(
+      point: point,
+      name: name,
+      sourceRef: sourceRef,
+    );
+    return details?.addressLine;
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Ein Detail-Blatt schwebt über der Karte, ohne sie abzudunkeln oder zu
+/// sperren: Karte und Blatt bleiben parallel bedienbar. Bewegt sich die
+/// Karte, klappt das Blatt auf seine Kopfzeile zusammen; das X schließt es.
+Future<void> _showDetailPanel({
+  required BuildContext context,
+  required String Function() title,
+  required WidgetBuilder builder,
+  required GeoPoint? point,
+  Future<String?> Function()? address,
+  Listenable? refresh,
+  ValueListenable<bool>? cameraMoving,
+  OverlayState? overlay,
+}) {
+  final target = overlay ?? Overlay.of(context, rootOverlay: true);
+  _closeOpenPanel?.call();
+
+  final completer = Completer<void>();
+  late final OverlayEntry entry;
+
+  void close() {
+    if (completer.isCompleted) return;
+    if (_closeOpenPanel == close) {
+      _closeOpenPanel = null;
+      openDetailPoint.value = null;
+    }
+    entry.remove();
+    entry.dispose();
+    completer.complete();
+  }
+
+  entry = OverlayEntry(
+    builder: (_) => _DetailPanelHost(
+      title: title,
+      address: address,
+      refresh: refresh,
+      cameraMoving: cameraMoving,
+      onClose: close,
+      builder: builder,
+    ),
+  );
+  _closeOpenPanel = close;
+  openDetailPoint.value = point;
+  target.insert(entry);
+  return completer.future;
+}
+
+class _DetailPanelScope extends InheritedWidget {
+  const _DetailPanelScope({
+    required this.onClose,
+    required this.cameraMoving,
+    required super.child,
+  });
+
+  final VoidCallback onClose;
+  final ValueListenable<bool>? cameraMoving;
+
+  static _DetailPanelScope? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_DetailPanelScope>();
+
+  @override
+  bool updateShouldNotify(_DetailPanelScope oldWidget) =>
+      onClose != oldWidget.onClose || cameraMoving != oldWidget.cameraMoving;
+}
+
+/// Schließt das Blatt, in dem [context] steckt.
+void closeDetailPanel(BuildContext context) =>
+    _DetailPanelScope.of(context)?.onClose();
+
+class _DetailPanelHost extends StatefulWidget {
+  const _DetailPanelHost({
+    required this.title,
+    required this.builder,
+    required this.onClose,
+    this.address,
+    this.refresh,
+    this.cameraMoving,
+  });
+
+  final String Function() title;
+  final WidgetBuilder builder;
+  final VoidCallback onClose;
+  final Future<String?> Function()? address;
+  final Listenable? refresh;
+  final ValueListenable<bool>? cameraMoving;
+
+  @override
+  State<_DetailPanelHost> createState() => _DetailPanelHostState();
+}
+
+class _DetailPanelHostState extends State<_DetailPanelHost> {
+  late bool _collapsed;
+  String? _address;
+
+  @override
+  void initState() {
+    super.initState();
+    // Ein neu geöffnetes Blatt ist immer groß, auch wenn die Karte gerade
+    // fährt oder ein vorheriges Blatt minimiert war. Erst eine Geste des
+    // Nutzers klappt es zu.
+    _collapsed = false;
+    widget.cameraMoving?.addListener(_onCameraMoving);
+    widget.refresh?.addListener(_onRefresh);
+    _loadAddress();
+  }
+
+  Future<void> _loadAddress() async {
+    final load = widget.address;
+    if (load == null) return;
+    final address = await load();
+    if (!mounted || address == null || address.trim().isEmpty) return;
+    setState(() => _address = address);
+  }
+
+  @override
+  void didUpdateWidget(covariant _DetailPanelHost oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refresh != widget.refresh) {
+      oldWidget.refresh?.removeListener(_onRefresh);
+      widget.refresh?.addListener(_onRefresh);
+    }
+    if (oldWidget.cameraMoving != widget.cameraMoving) {
+      oldWidget.cameraMoving?.removeListener(_onCameraMoving);
+      widget.cameraMoving?.addListener(_onCameraMoving);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.refresh?.removeListener(_onRefresh);
+    widget.cameraMoving?.removeListener(_onCameraMoving);
+    detailPanelHovered.value = false;
+    super.dispose();
+  }
+
+  void _onRefresh() {
+    if (mounted) setState(() {});
+  }
+
+  void _onCameraMoving() {
+    // Nur zusammenklappen. Aufgeklappt wird wieder allein durch Tippen auf
+    // das minimierte Blatt, nicht durch das Ende der Kartenbewegung.
+    final moving = widget.cameraMoving?.value ?? false;
+    if (!moving || _collapsed) return;
+    setState(() => _collapsed = true);
+  }
+
+  void _toggle() => setState(() => _collapsed = !_collapsed);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final header = _PanelHeader(
+      title: widget.title(),
+      subtitle: _collapsed ? _address : null,
+      icon: _collapsed ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+      tooltip: _collapsed ? 'Details einblenden' : 'Verkleinern',
+      onIcon: _toggle,
+      onClose: widget.onClose,
+    );
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: 460,
+              maxHeight: MediaQuery.sizeOf(context).height * 0.62,
+            ),
+            child: _DetailPanelScope(
+              onClose: widget.onClose,
+              cameraMoving: widget.cameraMoving,
+              child: MouseRegion(
+                onEnter: (_) => detailPanelHovered.value = true,
+                onExit: (_) => detailPanelHovered.value = false,
+                child: Material(
+                  elevation: 6,
+                  borderRadius: BorderRadius.circular(18),
+                  clipBehavior: Clip.antiAlias,
+                  color: theme.colorScheme.surfaceContainerHigh,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_collapsed)
+                        InkWell(onTap: _toggle, child: header)
+                      else
+                        header,
+                      Flexible(
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween<double>(end: _collapsed ? 0 : 1),
+                          duration: const Duration(milliseconds: 280),
+                          curve: Curves.easeInOutCubic,
+                          builder: (context, factor, child) => ClipRect(
+                            child: Align(
+                              alignment: Alignment.topCenter,
+                              heightFactor: factor,
+                              child: Opacity(opacity: factor, child: child),
+                            ),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Divider(height: 1),
+                              Flexible(
+                                child: ListView(
+                                  shrinkWrap: true,
+                                  padding:
+                                      const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                                  children: [widget.builder(context)],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PanelHeader extends StatelessWidget {
+  const _PanelHeader({
+    required this.title,
+    required this.icon,
+    required this.tooltip,
+    required this.onIcon,
+    required this.onClose,
+    this.subtitle,
+  });
+
+  final String title;
+  final String? subtitle;
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onIcon;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 6, 4, 6),
+      child: Row(
+        children: [
+          // Pin statt Lupe: das Blatt ist kein Suchfeld.
+          Icon(Icons.place, size: 22, color: theme.colorScheme.primary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleMedium,
+                ),
+                if (subtitle != null)
+                  Text(
+                    subtitle!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: tooltip,
+            visualDensity: VisualDensity.compact,
+            icon: Icon(icon, size: 20),
+            onPressed: onIcon,
+          ),
+          IconButton(
+            tooltip: 'Schließen',
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.close, size: 20),
+            onPressed: onClose,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _PlaceDetails extends StatelessWidget {
@@ -59,80 +398,66 @@ class _PlaceDetailsBody extends StatelessWidget {
     final theme = Theme.of(context);
     final point = GeoPoint(place.lat, place.lon);
 
-    return ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * 0.85,
-      ),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(place.name, style: theme.textTheme.headlineSmall),
-            const SizedBox(height: 4),
-            Wrap(
-              spacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Chip(
-                  label: Text(place.category?.de ?? 'Sonstiges'),
-                  visualDensity: VisualDensity.compact,
-                ),
-                if (place.visited)
-                  const Chip(
-                    label: Text('Besucht'),
-                    visualDensity: VisualDensity.compact,
-                  ),
-              ],
+            Chip(
+              label: Text(place.category?.de ?? 'Sonstiges'),
+              visualDensity: VisualDensity.compact,
             ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                FilledButton.tonalIcon(
-                  onPressed: () => showPlaceEditor(
-                    context: context,
-                    state: state,
-                    point: point,
-                    existing: place,
-                  ),
-                  icon: const Icon(Icons.edit_outlined),
-                  label: const Text('Bearbeiten'),
-                ),
-                const Spacer(),
-                Text(
-                  '${place.lat.toStringAsFixed(5)}, ${place.lon.toStringAsFixed(5)}',
-                  style: theme.textTheme.bodySmall,
-                ),
-              ],
-            ),
-            if (place.sourceRef != null)
-              PoiInfoSection(
-                source: state.details,
+            if (place.visited)
+              const Chip(
+                label: Text('Besucht'),
+                visualDensity: VisualDensity.compact,
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            FilledButton.tonalIcon(
+              onPressed: () => showPlaceEditor(
+                context: context,
+                state: state,
                 point: point,
-                name: place.name,
-                sourceRef: place.sourceRef,
+                existing: place,
               ),
-            WikiSection(
-              source: state.wiki,
-              point: point,
-              name: place.name,
+              icon: const Icon(Icons.edit_outlined),
+              label: const Text('Bearbeiten'),
             ),
-            const Divider(height: 32),
-            Text('Bewertungen', style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            OwnReviewSection(place: place, onSave: state.save),
-            const SizedBox(height: 12),
-            ReviewsSection(subject: place.geo.build(), source: state.reviews),
-            const SizedBox(height: 12),
+            const Spacer(),
             Text(
-              _sourceLine(place),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+              '${place.lat.toStringAsFixed(5)}, ${place.lon.toStringAsFixed(5)}',
+              style: theme.textTheme.bodySmall,
             ),
           ],
         ),
-      ),
+        if (place.sourceRef != null)
+          PoiInfoSection(
+            source: state.details,
+            point: point,
+            name: place.name,
+            sourceRef: place.sourceRef,
+          ),
+        WikiSection(source: state.wiki, point: point, name: place.name),
+        const Divider(height: 32),
+        Text('Bewertungen', style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
+        OwnReviewSection(place: place, onSave: state.save),
+        const SizedBox(height: 12),
+        ReviewsSection(subject: place.geo.build(), source: state.reviews),
+        const SizedBox(height: 12),
+        Text(
+          _sourceLine(place),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -140,7 +465,8 @@ class _PlaceDetailsBody extends StatelessWidget {
 String _sourceLine(Place place) {
   final ref = place.sourceRef;
   return switch (place.source) {
-    PlaceSource.osm => 'Aus OpenStreetMap${ref != null ? ' ($ref)' : ''} · ODbL',
+    PlaceSource.osm =>
+      'Aus OpenStreetMap${ref != null ? ' ($ref)' : ''} · ODbL',
     PlaceSource.photon => 'Über Photon gefunden${ref != null ? ' ($ref)' : ''}',
     PlaceSource.import => 'Importiert',
     PlaceSource.self => 'Selbst angelegt',
@@ -155,12 +481,16 @@ Future<void> showPoiDetails({
   required String name,
   required String categoryId,
   String? sourceRef,
+  ValueListenable<bool>? cameraMoving,
+  OverlayState? overlay,
 }) {
-  return showModalBottomSheet<void>(
+  return _showDetailPanel(
     context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
+    overlay: overlay,
+    cameraMoving: cameraMoving,
+    point: point,
+    address: () => _addressOf(state, point, name, sourceRef),
+    title: () => name,
     builder: (_) => _PoiDetails(
       state: state,
       point: point,
@@ -219,17 +549,16 @@ class _PoiDetailsState extends State<_PoiDetails> {
   }
 
   Future<void> _save(BuildContext context) async {
-    final duplicate = _ownPlace ??
-        widget.state.duplicateOf(widget.point, widget.name);
+    final panel = _DetailPanelScope.of(context);
+    final duplicate =
+        _ownPlace ?? widget.state.duplicateOf(widget.point, widget.name);
     if (duplicate != null) {
-      if (context.mounted) {
-        Navigator.of(context).pop();
-        await showPlaceDetails(
-          context: context,
-          state: widget.state,
-          placeId: duplicate.id,
-        );
-      }
+      await showPlaceDetails(
+        context: context,
+        state: widget.state,
+        placeId: duplicate.id,
+        cameraMoving: panel?.cameraMoving,
+      );
       return;
     }
     final place = Place.create(
@@ -241,9 +570,10 @@ class _PoiDetailsState extends State<_PoiDetails> {
       sourceRef: widget.sourceRef,
     );
     await widget.state.save(place);
-    if (!context.mounted) return;
-    Navigator.of(context).pop();
-    ScaffoldMessenger.of(context).showSnackBar(
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(this.context);
+    closeDetailPanel(this.context);
+    messenger.showSnackBar(
       SnackBar(content: Text('„${widget.name}" gemerkt.')),
     );
   }
@@ -257,61 +587,45 @@ class _PoiDetailsState extends State<_PoiDetails> {
       query: widget.name,
     );
 
-    return ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * 0.85,
-      ),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(widget.name, style: theme.textTheme.headlineSmall),
-            const SizedBox(height: 4),
-            Chip(
-              label: Text(categoryById(widget.categoryId)?.de ?? 'Sonstiges'),
-              visualDensity: VisualDensity.compact,
-            ),
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              onPressed: () => _save(context),
-              icon: const Icon(Icons.bookmark_add_outlined),
-              label: const Text('Merken'),
-            ),
-            const SizedBox(height: 8),
-            PoiInfoSection(
-              source: widget.state.details,
-              point: widget.point,
-              name: widget.name,
-              sourceRef: widget.sourceRef,
-            ),
-            WikiSection(
-              source: widget.state.wiki,
-              point: widget.point,
-              name: widget.name,
-            ),
-            const Divider(height: 32),
-            Text('Bewertungen', style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            OwnReviewSection(
-              place: _ownPlace ?? _draft,
-              onSave: _saveOwnReview,
-            ),
-            const SizedBox(height: 12),
-            ReviewsSection(
-              subject: geo.build(),
-              source: widget.state.reviews,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'POI aus OpenStreetMap · ODbL · Kontextmenü für Details',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Chip(
+          label: Text(categoryById(widget.categoryId)?.de ?? 'Sonstiges'),
+          visualDensity: VisualDensity.compact,
         ),
-      ),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          onPressed: () => _save(context),
+          icon: const Icon(Icons.bookmark_add_outlined),
+          label: const Text('Merken'),
+        ),
+        const SizedBox(height: 8),
+        PoiInfoSection(
+          source: widget.state.details,
+          point: widget.point,
+          name: widget.name,
+          sourceRef: widget.sourceRef,
+        ),
+        WikiSection(
+          source: widget.state.wiki,
+          point: widget.point,
+          name: widget.name,
+        ),
+        const Divider(height: 32),
+        Text('Bewertungen', style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
+        OwnReviewSection(place: _ownPlace ?? _draft, onSave: _saveOwnReview),
+        const SizedBox(height: 12),
+        ReviewsSection(subject: geo.build(), source: widget.state.reviews),
+        const SizedBox(height: 12),
+        Text(
+          'POI aus OpenStreetMap · ODbL · Kontextmenü für Details',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
     );
   }
 }

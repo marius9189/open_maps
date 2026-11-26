@@ -89,6 +89,17 @@ implementiert.
   Kopierknopf, Website und Telefon sind antippbar. Ein Aufruf pro Sekunde,
   Ergebnis im Speicher gecacht. Eigene Orte zeigen den Block, wenn sie eine
   OSM-Herkunft haben.
+- **Detail-Blätter schweben über der Karte** statt als modales Sheet: kein
+  dunkler Schleier, die Karte bleibt bedienbar, ein Tipp auf die Karte schließt
+  nichts. Ein neu geöffnetes Blatt – auch nach einem Klick auf einen Suchtreffer
+  – ist immer groß. Bewegt der Nutzer die Karte, klappt es animiert auf seine
+  Kopfzeile zusammen und bleibt klein; erst ein Tipp auf das minimierte Blatt
+  oder den Pfeil klappt es wieder auf. Programmatische Kamerafahrten (Treffer,
+  Standort) klappen nichts zu. Die Kopfzeile zeigt dann Name und Adresse, ein
+  Pin statt einer Lupe unterscheidet sie von der Suche. Das X schließt es. Der
+  Ort des offenen Blattes liegt als roter Punkt mit weißem Ring auf der Karte.
+  Über dem Blatt scrollt das Mausrad das Blatt, nicht die Karte. Der Editor
+  und „Meine Orte" bleiben bewusst modal.
 - **Suche:** Kategorie-Chips (Apotheke, Café, Restaurant, Bäckerei,
   Supermarkt, Tankstelle) setzen ein Photon-`osm_tag`; „Im Kartenbereich
   suchen" begrenzt auf den sichtbaren Ausschnitt, also auf die Kartenmitte.

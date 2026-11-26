@@ -15,7 +15,7 @@ class NominatimPoiDetailsSource implements PoiDetailsSource {
 
   static const _host = 'nominatim.openstreetmap.org';
   final http.Client _client;
-  final Map<String, PoiDetails?> _cache = {};
+  final Map<String, Future<PoiDetails?>> _cache = {};
   DateTime _lastRequest = DateTime.fromMillisecondsSinceEpoch(0);
 
   @override
@@ -23,11 +23,19 @@ class NominatimPoiDetailsSource implements PoiDetailsSource {
     required GeoPoint point,
     String? name,
     String? sourceRef,
-  }) async {
+  }) {
     final key = sourceRef ?? '${point.lat.toStringAsFixed(5)},'
         '${point.lon.toStringAsFixed(5)}|${name ?? ''}';
-    if (_cache.containsKey(key)) return _cache[key];
+    // Das laufende Future cachen: Blatt-Kopf und Info-Block fragen sonst
+    // gleichzeitig und lösen zwei Nominatim-Aufrufe aus.
+    return _cache[key] ??= _load(point: point, name: name, sourceRef: sourceRef);
+  }
 
+  Future<PoiDetails?> _load({
+    required GeoPoint point,
+    String? name,
+    String? sourceRef,
+  }) async {
     PoiDetails? details;
     final osmId = _parseOsmId(sourceRef);
     if (osmId != null) {
@@ -39,7 +47,6 @@ class NominatimPoiDetailsSource implements PoiDetailsSource {
       details = await _search(name, point);
     }
     details ??= await _reverse(point);
-    _cache[key] = details;
     return details;
   }
 

@@ -116,10 +116,12 @@ class _OwnReviewSectionState extends State<OwnReviewSection> {
                   onChanged: (value) => setState(() => _rating = value),
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  _rating == null ? 'Noch keine Sterne' : '$_rating von 5',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                Flexible(
+                  child: Text(
+                    _rating == null ? 'Noch keine Sterne' : '$_rating von 5',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ],
