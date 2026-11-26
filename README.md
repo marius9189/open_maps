@@ -124,6 +124,13 @@ implementiert.
   Rest in dessen Umkreis – Stadt 10 km, Stadtteil 3 km, Quartier 1,5 km.
   Die Karte fährt automatisch auf die Treffer, der Kopf zeigt den Bezug.
   Sortiert wird nach Namensgleichheit (exakt zuerst), dann nach Distanz.
+- **Kategoriensuche über Overpass:** Umkreis 6 km oder sichtbarer Ausschnitt,
+  ein Endpunkt je Versuch. Ein ausgefallener Spiegel wird eine Minute nicht
+  mehr gefragt, der zuletzt erfolgreiche kommt zuerst – vorher galt eine
+  einzige Störung fünf Minuten lang für alle Endpunkte. Das Zeitlimit von 20 s
+  liegt über dem serverseitigen von 15 s, sonst gilt ein langsamer, aber
+  gesunder Spiegel als tot. Scheitert alles, sucht Photon weiter, jetzt mit dem
+  `osm_tag` der erkannten Kategorie statt nur nach Namen.
 - **Suche: Synonyme.** `searchSynonyms` in `packages/core` listet Wörter, die
   dasselbe meinen (heute Hochschulsport, Unisport, Universitätssport). Der
   Adapter fragt je Fassung einmal an (höchstens vier, parallel) und rankt alle

@@ -16,11 +16,27 @@ class OverpassCategorySearch implements CategorySearchProvider {
   static const _defaultEndpoints = [
     'https://overpass-api.de/api/interpreter',
     'https://overpass.kumi.systems/api/interpreter',
+    'https://overpass.private.coffee/api/interpreter',
+    'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
   ];
+
+  /// Ein ausgefallener Endpunkt wird eine Minute nicht mehr gefragt. Vorher
+  /// galt eine einzige Störung fünf Minuten lang für alle Endpunkte – jede
+  /// Suche scheiterte dann sofort, ohne es erneut zu versuchen.
+  static const _cooldown = Duration(seconds: 60);
+
+  /// Serverseitig sind 15 s erlaubt; nach 8 s abzubrechen erklärte einen
+  /// langsamen, aber gesunden Endpunkt für tot.
+  static const _timeout = Duration(seconds: 20);
 
   final http.Client _client;
   final List<String> _endpoints;
-  DateTime? _downUntil;
+  final Map<String, DateTime> _coolingDown = {};
+
+  /// Der Endpunkt, der zuletzt geantwortet hat, kommt zuerst dran. Sonst
+  /// kostet jeder Suchlauf erst die Zeitlimits der toten Spiegel, bevor der
+  /// einzige erreichbare drankommt.
+  String? _preferred;
 
   @override
   Future<List<SearchResult>> searchCategory(
@@ -31,11 +47,6 @@ class OverpassCategorySearch implements CategorySearchProvider {
   }) async {
     final tags = osmTagsForCategory(categoryId);
     if (tags.isEmpty) return const [];
-
-    final blockedUntil = _downUntil;
-    if (blockedUntil != null && DateTime.now().isBefore(blockedUntil)) {
-      throw Exception('Kategoriensuche gerade nicht erreichbar.');
-    }
 
     final origin =
         near ?? within?.center ?? const GeoPoint(52.3759, 9.7320);
@@ -50,18 +61,36 @@ class OverpassCategorySearch implements CategorySearchProvider {
     }).join('\n');
     final query = '[out:json][timeout:15];\n(\n$clauses\n);\nout center $limit;';
 
-    for (final endpoint in _endpoints) {
+    final now = DateTime.now();
+    final preferred = _preferred;
+    final endpoints = [
+      ?preferred,
+      for (final endpoint in _endpoints)
+        if (endpoint != preferred) endpoint,
+    ];
+    for (final endpoint in endpoints) {
+      final blockedUntil = _coolingDown[endpoint];
+      if (blockedUntil != null && now.isBefore(blockedUntil)) continue;
       try {
         final uri = Uri.parse(endpoint).replace(queryParameters: {'data': query});
         final response = await _client
             .get(uri, headers: {'Accept': 'application/json'})
-            .timeout(const Duration(seconds: 8));
-        if (response.statusCode != 200) continue;
+            .timeout(_timeout);
+        if (response.statusCode != 200) {
+          _coolingDown[endpoint] = now.add(_cooldown);
+          continue;
+        }
 
         final data = jsonDecode(utf8.decode(response.bodyBytes));
-        if (data is! Map) continue;
+        if (data is! Map) {
+          _coolingDown[endpoint] = now.add(_cooldown);
+          continue;
+        }
         final elements = data['elements'];
-        if (elements is! List) continue;
+        if (elements is! List) {
+          _coolingDown[endpoint] = now.add(_cooldown);
+          continue;
+        }
 
         final results = <SearchResult>[];
         for (final element in elements) {
@@ -72,14 +101,15 @@ class OverpassCategorySearch implements CategorySearchProvider {
           (a, b) => (a.distanceMeters ?? double.infinity)
               .compareTo(b.distanceMeters ?? double.infinity),
         );
-        _downUntil = null;
+        _coolingDown.remove(endpoint);
+        _preferred = endpoint;
         return _dedupe(results).take(limit).toList(growable: false);
       } catch (_) {
         // Nächsten Endpunkt versuchen.
+        _coolingDown[endpoint] = now.add(_cooldown);
       }
     }
 
-    _downUntil = DateTime.now().add(const Duration(minutes: 5));
     throw Exception('Kategoriensuche gerade nicht erreichbar.');
   }
 
