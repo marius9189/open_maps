@@ -50,5 +50,6 @@ abstract interface class SearchProvider {
     GeoPoint? near,
     int limit = 10,
     GeoBounds? within,
+    List<String>? tags,
   });
 }

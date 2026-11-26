@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:http/http.dart' as http;
 import 'package:open_maps_core/open_maps_core.dart';
@@ -6,8 +7,8 @@ import 'package:open_maps_core/open_maps_core.dart';
 /// Photon: öffentliche Adress- und POI-Suche, kein Key.
 ///
 /// Enthält der Suchtext einen Ortsnamen („Apotheke Linden"), wird der Ort
-/// zuerst aufgelöst und der Rest in seinem Umkreis gesucht. Das ist der
-/// Unterschied zwischen „finde irgendwo" und „finde hier".
+/// zuerst aufgelöst und der Rest in seinem Umkreis gesucht. Innerhalb eines
+/// Gebiets entscheidet die Nähe; ohne Gebiet zählt zuerst der Name.
 /// Später ersetzt ein Meilisearch-Adapter dieselbe Schnittstelle.
 class PhotonSearch implements SearchProvider {
   PhotonSearch({http.Client? client}) : _client = client ?? http.Client();
@@ -23,6 +24,7 @@ class PhotonSearch implements SearchProvider {
     GeoPoint? near,
     int limit = 10,
     GeoBounds? within,
+    List<String>? tags,
   }) async {
     final text = query.trim();
     if (text.length < 2) return const SearchOutcome([]);
@@ -35,6 +37,7 @@ class PhotonSearch implements SearchProvider {
         near: near,
         limit: limit,
         bbox: within,
+        tags: tags,
       );
       return SearchOutcome(results, scopeLabel: 'Kartenausschnitt');
     }
@@ -46,6 +49,8 @@ class PhotonSearch implements SearchProvider {
         near: scope.point,
         limit: limit,
         bbox: boundsAround(scope.point, scope.radiusMeters),
+        tags: tags,
+        rank: false,
       );
       if (scoped.isNotEmpty) {
         return SearchOutcome(scoped, scopeLabel: scope.label);
@@ -53,7 +58,46 @@ class PhotonSearch implements SearchProvider {
       // Im Umkreis nichts gefunden: lieber weitersuchen als leer bleiben.
     }
 
-    return SearchOutcome(await _request(query: text, near: near, limit: limit));
+    final results = await _request(
+      query: text,
+      near: near,
+      limit: limit,
+      tags: tags,
+      rank: true,
+    );
+    if (results.isNotEmpty || tags != null) return SearchOutcome(results);
+
+    // Nichts gefunden: erst Umlaute vereinfachen, dann mit einem kürzeren
+    // Wortanfang suchen und lokal nach Ähnlichkeit filtern. Das fängt
+    // Tippfehler ab, ohne einen eigenen Index zu brauchen.
+    final folded = _fold(text);
+    if (folded != text) {
+      final retry = await _request(
+        query: folded,
+        near: near,
+        limit: limit,
+        rank: true,
+      );
+      if (retry.isNotEmpty) return SearchOutcome(retry);
+    }
+
+    if (text.length >= 4) {
+      final prefix = text.substring(0, math.max(3, text.length - 1));
+      final pool = await _request(
+        query: prefix,
+        near: near,
+        limit: 20,
+        rank: true,
+      );
+      final needle = _normalize(text);
+      final fuzzy = pool
+          .where((result) => _closeEnough(_normalize(result.label), needle))
+          .take(limit)
+          .toList();
+      if (fuzzy.isNotEmpty) return SearchOutcome(fuzzy);
+    }
+
+    return const SearchOutcome([]);
   }
 
   /// Sucht im Text nach einem Ortsnamen – erst mehrwortig, dann einwortig,
@@ -129,7 +173,9 @@ class PhotonSearch implements SearchProvider {
     GeoPoint? near,
     required int limit,
     GeoBounds? bbox,
+    List<String>? tags,
     bool placeOnly = false,
+    bool rank = true,
   }) async {
     final params = <String, String>{
       'q': query,
@@ -150,6 +196,8 @@ class PhotonSearch implements SearchProvider {
         '${Uri.encodeQueryComponent(entry.key)}='
             '${Uri.encodeQueryComponent(entry.value)}',
       if (placeOnly) ..._placeLayers.map((layer) => 'layer=$layer'),
+      if (tags != null)
+        for (final tag in tags) 'osm_tag=${Uri.encodeQueryComponent(tag)}',
     ];
     final uri = Uri.https('photon.komoot.io', '/api/', null)
         .replace(query: parts.join('&'));
@@ -172,28 +220,53 @@ class PhotonSearch implements SearchProvider {
 
     final needle = _normalize(query);
     results.sort((a, b) {
-      final rankA = _nameRank(a.label, needle, a.distanceMeters);
-      final rankB = _nameRank(b.label, needle, b.distanceMeters);
-      if (rankA != rankB) return rankA.compareTo(rankB);
+      if (rank) {
+        final rankA = _nameRank(a, needle);
+        final rankB = _nameRank(b, needle);
+        if (rankA != rankB) return rankA.compareTo(rankB);
+      }
       // Innerhalb gleicher Namensgüte entscheidet die Nähe.
       return (a.distanceMeters ?? double.infinity)
           .compareTo(b.distanceMeters ?? double.infinity);
     });
-    return results;
+
+    return _dedupe(results);
   }
 
-  /// 0 = exakt derselbe Name in der Nähe („Burgdorf"), 1 = alles andere.
-  /// Ein exakter Treffer 30 km weit weg soll die nächsten Treffer nicht
-  /// verdrängen.
-  int _nameRank(String label, String needle, double? distance) {
-    if (_normalize(label) != needle) return 1;
-    if (distance != null && distance > 25000) return 1;
-    return 0;
+  /// Dieselbe Stelle, derselbe Name: nur einmal zeigen. Photon liefert Ort
+  /// und Grenzobjekt getrennt.
+  List<SearchResult> _dedupe(List<SearchResult> sorted) {
+    final kept = <SearchResult>[];
+    for (final result in sorted) {
+      final name = _normalize(result.label);
+      final duplicate = kept.any(
+        (other) =>
+            _normalize(other.label) == name &&
+            distanceMeters(other.point, result.point) < 150,
+      );
+      if (!duplicate) kept.add(result);
+    }
+    return kept;
+  }
+
+  /// 0 = exakt (solange es in der Region liegt), 1 = beginnt mit dem
+  /// Suchwort, 2 = enthält es, 3 = Rest. Ein exakter Name 30 km weit weg
+  /// soll die nächste Fundstelle nicht verdrängen.
+  int _nameRank(SearchResult result, String needle) {
+    if (needle.isEmpty) return 3;
+    final name = _normalize(result.label);
+    final distance = result.distanceMeters;
+    if (name == needle && (distance == null || distance <= 25000)) return 0;
+    if (name.startsWith(needle)) return 1;
+    if (name.contains(needle)) return 2;
+    return 3;
   }
 
   /// Kleinschreibung und Umlaute vereinheitlichen, damit „Bäckerei" und
   /// „Baeckerei" gleich behandelt werden.
-  static String _normalize(String input) {
+  static String _normalize(String input) => _fold(input).trim();
+
+  static String _fold(String input) {
     final buffer = StringBuffer();
     for (final rune in input.toLowerCase().runes) {
       switch (String.fromCharCode(rune)) {
@@ -215,7 +288,36 @@ class PhotonSearch implements SearchProvider {
           buffer.writeCharCode(rune);
       }
     }
-    return buffer.toString().trim();
+    return buffer.toString();
+  }
+
+  /// Grobe Ähnlichkeit: höchstens zwei Buchstaben Unterschied, damit ein
+  /// Tippfehler nicht die ganze Suche killt.
+  bool _closeEnough(String candidate, String needle) {
+    if (candidate.contains(needle)) return true;
+    final maxDistance = needle.length <= 5 ? 1 : 2;
+    return _editDistance(candidate, needle, maxDistance) <= maxDistance;
+  }
+
+  int _editDistance(String a, String b, int max) {
+    if ((a.length - b.length).abs() > max) return max + 1;
+    var previous = List<int>.generate(b.length + 1, (i) => i);
+    for (var i = 1; i <= a.length; i++) {
+      final current = List<int>.filled(b.length + 1, 0);
+      current[0] = i;
+      var rowMin = current[0];
+      for (var j = 1; j <= b.length; j++) {
+        final cost = a.codeUnitAt(i - 1) == b.codeUnitAt(j - 1) ? 0 : 1;
+        current[j] = math.min(
+          math.min(current[j - 1] + 1, previous[j] + 1),
+          previous[j - 1] + cost,
+        );
+        if (current[j] < rowMin) rowMin = current[j];
+      }
+      if (rowMin > max) return max + 1;
+      previous = current;
+    }
+    return previous[b.length];
   }
 
   SearchResult? _toResult(dynamic feature, GeoPoint? near) {

@@ -60,6 +60,18 @@ class _MapPageState extends State<MapPage> {
   bool _searching = false;
   String? _searchError;
 
+  /// Ausgewählter Kategorie-Filter (Photon `osm_tag`), null = alle.
+  String? _tag;
+
+  static const _categories = <_Category>[
+    _Category('Apotheke', 'amenity:pharmacy'),
+    _Category('Café', 'amenity:cafe'),
+    _Category('Restaurant', 'amenity:restaurant'),
+    _Category('Bäckerei', 'shop:bakery'),
+    _Category('Supermarkt', 'shop:supermarket'),
+    _Category('Tankstelle', 'amenity:fuel'),
+  ];
+
   /// Nachladen: angeforderte Menge (Photon max. 50), gelieferte Menge, Stand.
   int _searchLimit = 10;
   int _remoteCount = 0;
@@ -517,6 +529,8 @@ class _MapPageState extends State<MapPage> {
   }
 
   void _onSearchChanged(String value) {
+    // Chip-Reihe erscheint erst ab zwei Zeichen.
+    setState(() {});
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 350), _runSearch);
   }
@@ -555,6 +569,7 @@ class _MapPageState extends State<MapPage> {
         near: center,
         within: within,
         limit: _searchLimit,
+        tags: _tag == null ? null : [_tag!],
       );
       if (!mounted || _searchField.text.trim() != query) return;
 
@@ -570,6 +585,7 @@ class _MapPageState extends State<MapPage> {
           query,
           near: center,
           limit: _searchLimit,
+          tags: _tag == null ? null : [_tag!],
         );
         if (!mounted || _searchField.text.trim() != query) return;
         merged = _mergeOwn(_ownResults(query, center, null), outcome.results);
@@ -951,26 +967,45 @@ class _MapPageState extends State<MapPage> {
                   if (_searchField.text.trim().length >= 2)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: FilterChip(
-                          avatar: Icon(
-                            _withinViewport
-                                ? Icons.crop_free
-                                : Icons.fullscreen_exit,
-                            size: 16,
-                          ),
-                          label: Text(
-                            _withinViewport
-                                ? 'Nur im Kartenbereich'
-                                : 'Im Kartenbereich suchen',
-                          ),
-                          selected: _withinViewport,
-                          showCheckmark: false,
-                          onSelected: (value) {
-                            setState(() => _withinViewport = value);
-                            _runSearch();
-                          },
+                      child: SizedBox(
+                        height: 38,
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
+                          children: [
+                            FilterChip(
+                              avatar: Icon(
+                                _withinViewport
+                                    ? Icons.crop_free
+                                    : Icons.fullscreen_exit,
+                                size: 16,
+                              ),
+                              label: Text(
+                                _withinViewport
+                                    ? 'Nur im Kartenbereich'
+                                    : 'Im Kartenbereich suchen',
+                              ),
+                              selected: _withinViewport,
+                              showCheckmark: false,
+                              onSelected: (value) {
+                                setState(() => _withinViewport = value);
+                                _runSearch();
+                              },
+                            ),
+                            for (final category in _categories) ...[
+                              const SizedBox(width: 6),
+                              FilterChip(
+                                label: Text(category.label),
+                                selected: _tag == category.tag,
+                                showCheckmark: false,
+                                onSelected: (value) {
+                                  setState(
+                                    () => _tag = value ? category.tag : null,
+                                  );
+                                  _runSearch();
+                                },
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                     ),
@@ -1263,4 +1298,11 @@ class _LoadMoreTile extends StatelessWidget {
       ),
     );
   }
+}
+
+class _Category {
+  const _Category(this.label, this.tag);
+
+  final String label;
+  final String tag;
 }
