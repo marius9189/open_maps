@@ -685,7 +685,10 @@ class _MapPageState extends State<MapPage> {
         near: center,
         within: scoped ? within : null,
         limit: _searchLimit,
-        tags: _tag == null ? null : [_tag!],
+        // Fällt Overpass aus, bleibt wenigstens die Kategorie als
+        // Photon-`osm_tag` erhalten. Vorher fiel sie weg und es blieb eine
+        // reine Namenssuche.
+        tags: _tag != null ? [_tag!] : _photonTags(category),
       );
     }
 
@@ -795,6 +798,15 @@ class _MapPageState extends State<MapPage> {
       _loadingMore = false;
       _searchFailed = false;
     });
+  }
+
+  /// Photon erwartet `amenity:pharmacy`, die Kategorientabelle schreibt
+  /// `amenity=pharmacy`.
+  List<String>? _photonTags(PlaceCategory? category) {
+    if (category == null) return null;
+    final tags = osmTagsForCategory(category.id);
+    if (tags.isEmpty) return null;
+    return [for (final tag in tags) tag.replaceFirst('=', ':')];
   }
 
   /// Eigene Orte, die zum Suchtext passen. Sie stehen vor den Netztreffern.

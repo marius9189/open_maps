@@ -93,6 +93,46 @@ void main() {
     expect(outcome.single.label, 'Testladen');
   });
 
+  test('ein Ausfall sperrt nur den kaputten Endpunkt', () async {
+    final hosts = <String>[];
+    final client = MockClient((req) async {
+      hosts.add(req.url.host);
+      if (req.url.host == 'overpass.bad') {
+        return http.Response('busy', 503);
+      }
+      return http.Response(
+        jsonEncode({
+          'elements': [
+            {
+              'type': 'node',
+              'id': 4,
+              'lat': 52.376,
+              'lon': 9.733,
+              'tags': {'name': 'Bäckerei Test'},
+            },
+          ],
+        }),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+
+    final provider = OverpassCategorySearch(
+      client: client,
+      endpoints: [
+        'https://overpass.bad/api/interpreter',
+        'https://overpass.good/api/interpreter',
+      ],
+    );
+
+    await provider.searchCategory('bakery', near: const GeoPoint(52.3759, 9.7320));
+    await provider.searchCategory('bakery', near: const GeoPoint(52.3759, 9.7320));
+
+    // Der tote Endpunkt wird nicht erneut gefragt, der gesunde schon –
+    // und zwar zuerst, weil er zuletzt geantwortet hat.
+    expect(hosts, ['overpass.bad', 'overpass.good', 'overpass.good']);
+  });
+
   test('pausiert nach einem Ausfall statt jede Suche zu wiederholen', () async {
     var calls = 0;
     final provider = OverpassCategorySearch(
