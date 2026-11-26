@@ -269,6 +269,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tapStarsHint => 'Tap stars and write a note';
 
   @override
+  String get description => 'Description';
+
+  @override
   String get address => 'Address';
 
   @override
