@@ -209,11 +209,13 @@ class _MapPageState extends State<MapPage> {
             8,
           ],
           // Violett, damit die Treffer nicht mit dem blauen Standortpunkt
-          // verwechselt werden; die Auswahl ist dunkel.
+          // verwechselt werden; eigene Orte amber, die Auswahl dunkel.
           circleColor: [
             'case',
             ['==', ['get', 'selected'], 1],
             '#111827',
+            ['==', ['get', 'own'], 1],
+            '#f59e0b',
             '#7c3aed',
           ],
           circleStrokeColor: '#ffffff',
@@ -312,6 +314,7 @@ class _MapPageState extends State<MapPage> {
         'properties': {
           'name': result.label,
           'index': i,
+          'own': result.placeId == null ? 0 : 1,
           'selected': i == _selectedResult ? 1 : 0,
         },
       });
@@ -511,26 +514,72 @@ class _MapPageState extends State<MapPage> {
       _selectedResult = null;
     });
 
+    final center = _center();
+    final own = _ownResults(query, center);
+
     try {
-      final outcome = await _state.search.search(query, near: _center());
+      final outcome = await _state.search.search(query, near: center);
       if (!mounted || _searchField.text.trim() != query) return;
       setState(() {
-        _results = outcome.results;
+        _results = _mergeOwn(own, outcome.results);
         _scopeLabel = outcome.scopeLabel;
         _selectedResult = null;
         _searching = false;
       });
       await _syncResults();
       // Die Treffer sollen sichtbar sein, ohne dass man nachhilft.
-      if (outcome.results.isNotEmpty) _fitResults();
+      if (_results.isNotEmpty) _fitResults();
     } catch (_) {
       if (!mounted) return;
       setState(() {
+        _results = own;
+        _scopeLabel = null;
         _searching = false;
-        _searchError = 'Suche gerade nicht erreichbar.';
-        _results = const [];
+        _searchError =
+            own.isEmpty ? 'Suche gerade nicht erreichbar.' : null;
       });
+      await _syncResults();
     }
+  }
+
+  /// Eigene Orte, die zum Suchtext passen. Sie stehen vor den Netztreffern.
+  List<SearchResult> _ownResults(String query, GeoPoint center) {
+    return _state
+        .localMatches(query)
+        .take(5)
+        .map(
+          (place) => SearchResult(
+            label: place.name,
+            subtitle: [
+              'Eigener Ort',
+              place.category?.de ?? 'Sonstiges',
+              if ((place.note ?? '').isNotEmpty) place.note!,
+            ].join(' · '),
+            point: GeoPoint(place.lat, place.lon),
+            categoryId: place.categoryId,
+            source: 'own',
+            distanceMeters:
+                distanceMeters(center, GeoPoint(place.lat, place.lon)),
+            placeId: place.id,
+          ),
+        )
+        .toList();
+  }
+
+  /// Ein eigener Ort verdrängt den gleichnamigen Netztreffer an derselben
+  /// Stelle – sonst stünde der Ort zweimal in der Liste.
+  List<SearchResult> _mergeOwn(List<SearchResult> own, List<SearchResult> remote) {
+    final kept = remote.where((result) {
+      for (final place in own) {
+        final sameName = place.label.toLowerCase() == result.label.toLowerCase();
+        final near = (place.distanceMeters ?? 0) > 0 &&
+            distanceMeters(place.point, result.point) < 50 &&
+            sameName;
+        if (near) return false;
+      }
+      return true;
+    });
+    return [...own, ...kept];
   }
 
   void _selectResult(int index) {
@@ -554,6 +603,16 @@ class _MapPageState extends State<MapPage> {
     final result = _results[index];
     setState(() => _selectedResult = index);
     _syncResults();
+    if (result.placeId != null) {
+      await _modal(
+        showPlaceDetails(
+          context: context,
+          state: _state,
+          placeId: result.placeId!,
+        ),
+      );
+      return;
+    }
     await _modal(
       showPoiDetails(
         context: context,
@@ -567,6 +626,17 @@ class _MapPageState extends State<MapPage> {
   }
 
   Future<void> _saveResult(SearchResult result) async {
+    final existingId = result.placeId;
+    if (existingId != null) {
+      await _modal(
+        showPlaceDetails(
+          context: context,
+          state: _state,
+          placeId: existingId,
+        ),
+      );
+      return;
+    }
     final duplicate = _state.duplicateOf(result.point, result.label);
     if (duplicate != null) {
       await _modal(
@@ -764,9 +834,14 @@ class _MapPageState extends State<MapPage> {
                                         .colorScheme.secondaryContainer
                                         .withValues(alpha: 0.45),
                                     leading: Icon(
-                                      selected
-                                          ? Icons.place
-                                          : Icons.place_outlined,
+                                      result.placeId != null
+                                          ? Icons.bookmark
+                                          : (selected
+                                              ? Icons.place
+                                              : Icons.place_outlined),
+                                      color: result.placeId != null
+                                          ? const Color(0xFFF59E0B)
+                                          : null,
                                     ),
                                     title: Text(
                                       result.label,
