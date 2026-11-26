@@ -25,6 +25,8 @@
     }
   },
   "hideResults": "Trefferliste ausblenden",
+  "expandResults": "Trefferliste einblenden",
+  "collapseResults": "Trefferliste verkleinern",
   "savePlace": "Ort merken",
   "myPlaces": "Meine Orte",
   "locationDenied": "Standort nicht erlaubt",

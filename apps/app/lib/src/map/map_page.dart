@@ -74,6 +74,9 @@ class _MapPageState extends State<MapPage> {
   Timer? _debounce;
   List<SearchResult> _results = const [];
   int? _selectedResult;
+
+  /// Trefferliste eingeklappt, solange die Details eines Treffers offen waren.
+  bool _resultsCollapsed = false;
   String? _scopeLabel;
   bool _withinViewport = false;
   bool _searching = false;
@@ -641,6 +644,7 @@ class _MapPageState extends State<MapPage> {
         _searching = true;
         _searchFailed = false;
         _selectedResult = null;
+        _resultsCollapsed = false;
       });
     }
 
@@ -793,6 +797,7 @@ class _MapPageState extends State<MapPage> {
     setState(() {
       _results = const [];
       _selectedResult = null;
+      _resultsCollapsed = false;
       _scopeLabel = null;
       _searching = false;
       _loadingMore = false;
@@ -863,7 +868,10 @@ class _MapPageState extends State<MapPage> {
 
   Future<void> _selectResult(int index) async {
     final result = _results[index];
-    setState(() => _selectedResult = index);
+    setState(() {
+      _selectedResult = index;
+      _resultsCollapsed = true;
+    });
     _syncResults();
     // Karte fliegt hin, die Liste bleibt offen – der Standortpunkt bleibt
     // als eigene Ebene sichtbar. Ein Ort wird als Ganzes gezeigt, ein POI
@@ -883,7 +891,10 @@ class _MapPageState extends State<MapPage> {
   /// POI-Tap – Details samt Bewertungen zeigen.
   Future<void> _openResultAt(int index) async {
     final result = _results[index];
-    setState(() => _selectedResult = index);
+    setState(() {
+      _selectedResult = index;
+      _resultsCollapsed = true;
+    });
     _syncResults();
     if (result.placeId != null) {
       await showPlaceDetails(
@@ -1218,12 +1229,45 @@ class _MapPageState extends State<MapPage> {
                               padding: const EdgeInsets.fromLTRB(12, 4, 4, 0),
                               child: Row(
                                 children: [
-                                  Text(
-                                    '${l10n.resultsCount(_results.length)}'
-                                    '${_scopeLabel == null ? '' : ' · $_scopeLabel'}',
-                                    style: theme.textTheme.labelLarge,
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          '${l10n.resultsCount(_results.length)}'
+                                          '${_scopeLabel == null ? '' : ' · $_scopeLabel'}',
+                                          style: theme.textTheme.labelLarge,
+                                        ),
+                                        if (_resultsCollapsed &&
+                                            _selectedResult != null &&
+                                            _selectedResult! <
+                                                _results.length)
+                                          Text(
+                                            _results[_selectedResult!].label,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: theme.textTheme.bodySmall,
+                                          ),
+                                      ],
+                                    ),
                                   ),
-                                  const Spacer(),
+                                  IconButton(
+                                    tooltip: _resultsCollapsed
+                                        ? l10n.expandResults
+                                        : l10n.collapseResults,
+                                    icon: Icon(
+                                      _resultsCollapsed
+                                          ? Icons.expand_more
+                                          : Icons.expand_less,
+                                      size: 20,
+                                    ),
+                                    onPressed: () => setState(
+                                      () => _resultsCollapsed =
+                                          !_resultsCollapsed,
+                                    ),
+                                  ),
                                   IconButton(
                                     tooltip: l10n.hideResults,
                                     icon: const Icon(Icons.close, size: 18),
@@ -1232,8 +1276,9 @@ class _MapPageState extends State<MapPage> {
                                 ],
                               ),
                             ),
-                            Flexible(
-                              child: ListView.separated(
+                            if (!_resultsCollapsed)
+                              Flexible(
+                                child: ListView.separated(
                                 shrinkWrap: true,
                                 padding: EdgeInsets.zero,
                                 itemCount: _results.length + (_canLoadMore ? 1 : 0),
