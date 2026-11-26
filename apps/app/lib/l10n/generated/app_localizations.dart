@@ -1460,6 +1460,12 @@ abstract class AppLocalizations {
   /// **'Zwischenablage leer oder nicht lesbar.'**
   String get pasteUnavailable;
 
+  /// No description provided for @pasteBlocked.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Browser gibt die Zwischenablage nicht heraus. Füge die Passphrase direkt im Feld ein (Strg+V, am iPhone im Feld lange drücken). Damit der Knopf wieder geht, erlaube den Zugriff in den Seiteneinstellungen.'**
+  String get pasteBlocked;
+
   /// No description provided for @unlock.
   ///
   /// In de, this message translates to:

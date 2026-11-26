@@ -763,6 +763,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pasteUnavailable => 'Clipboard is empty or unreadable.';
 
   @override
+  String get pasteBlocked =>
+      'The browser will not hand over the clipboard. Paste the passphrase straight into the field (Ctrl+V, on iPhone press and hold in the field). To make the button work again, allow access in the site settings.';
+
+  @override
   String get unlock => 'Unlock';
 
   @override

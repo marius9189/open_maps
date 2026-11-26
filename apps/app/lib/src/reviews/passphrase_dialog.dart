@@ -40,12 +40,14 @@ class _PassphraseDialog extends StatefulWidget {
 class _PassphraseDialogState extends State<_PassphraseDialog> {
   final _first = TextEditingController();
   final _again = TextEditingController();
+  final _firstFocus = FocusNode();
   String? _problem;
 
   @override
   void dispose() {
     _first.dispose();
     _again.dispose();
+    _firstFocus.dispose();
     super.dispose();
   }
 
@@ -54,15 +56,27 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
   /// Eingabefelder selbst an, und das Kontextmenü des Browsers ist je nach
   /// Gerät unzuverlässig. In beiden Feldern, denn eine eingefügte Passphrase
   /// kann sich nicht vertippen.
+  ///
+  /// Verweigert der Browser den Zugriff, wird das eigens gemeldet: „leer“ ist
+  /// die falsche Auskunft, wenn eine Berechtigung fehlt – und die gibt der
+  /// Browser nach einem „Blockieren“ nur noch in den Seiteneinstellungen
+  /// heraus, nie wieder über eine Rückfrage. Das Feld bekommt dann den Fokus,
+  /// damit die native Geste (Strg+V, am iPhone langes Drücken) sofort greift.
   Future<void> _paste() async {
     final l10n = AppLocalizations.of(context);
     ClipboardData? data;
+    var refused = false;
     try {
       data = await Clipboard.getData(Clipboard.kTextPlain);
     } catch (_) {
-      data = null;
+      refused = true;
     }
     if (!mounted) return;
+    if (refused) {
+      setState(() => _problem = l10n.pasteBlocked);
+      _firstFocus.requestFocus();
+      return;
+    }
     final text = data?.text;
     if (text == null || text.isEmpty) {
       setState(() => _problem = l10n.pasteUnavailable);
@@ -109,6 +123,7 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
             const SizedBox(height: 16),
             TextField(
               controller: _first,
+              focusNode: _firstFocus,
               autofocus: true,
               obscureText: true,
               enableSuggestions: false,
