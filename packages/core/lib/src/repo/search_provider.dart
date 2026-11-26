@@ -1,4 +1,5 @@
 import '../geo.dart';
+import '../model/category.dart';
 
 /// Ein Suchtreffer – Adresse oder POI. Die ID fehlt bei Fremdtreffern; sie
 /// werden erst beim Merken zu einem [Place] mit eigener ULID.
@@ -43,7 +44,120 @@ class SearchOutcome {
   bool get isScoped => scopeLabel != null;
 }
 
-/// Suche. Jetzt Photon, später Meilisearch über dem kanonischen Bestand.
+/// Vereinheitlicht Suchtext für Vergleich und Abfrage. Großschreibung,
+/// Umlaute, Akzente und Sonderzeichen zählen nicht: „Bull's“, „bull’s“ und
+/// „bulls“ ergeben denselben Suchtext.
+String normalizeSearchText(String input) {
+  final folded = _fold(input.toLowerCase());
+  return folded
+      .replaceAll(RegExp("['’‘`´ʼ]"), '')
+      .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
+      .where((part) => part.isNotEmpty)
+      .join(' ');
+}
+
+String _fold(String input) {
+  final buffer = StringBuffer();
+  for (final rune in input.runes) {
+    switch (String.fromCharCode(rune)) {
+      case 'ä':
+        buffer.write('a');
+      case 'ö':
+        buffer.write('o');
+      case 'ü':
+        buffer.write('u');
+      case 'ß':
+        buffer.write('ss');
+      case 'æ':
+        buffer.write('ae');
+      case 'œ':
+        buffer.write('oe');
+      case 'é' || 'è' || 'ê' || 'ë':
+        buffer.write('e');
+      case 'á' || 'à' || 'â' || 'ã' || 'å':
+        buffer.write('a');
+      case 'ó' || 'ò' || 'ô' || 'õ' || 'ø':
+        buffer.write('o');
+      case 'í' || 'ì' || 'î' || 'ï':
+        buffer.write('i');
+      case 'ú' || 'ù' || 'û':
+        buffer.write('u');
+      case 'ç':
+        buffer.write('c');
+      case 'ñ':
+        buffer.write('n');
+      case 'ý' || 'ÿ':
+        buffer.write('y');
+      case 'š':
+        buffer.write('s');
+      case 'ž':
+        buffer.write('z');
+      case 'č':
+        buffer.write('c');
+      case 'ł':
+        buffer.write('l');
+      case 'đ':
+        buffer.write('d');
+      default:
+        buffer.writeCharCode(rune);
+    }
+  }
+  return buffer.toString();
+}
+
+/// Sucht Kategorien zu einem Suchtext. Berücksichtigt Label, englischen
+/// Namen, ID und [categoryAliases]; Präfixe und Wortanfänge reichen.
+List<PlaceCategory> matchCategories(String query, {int limit = 5}) {
+  final needle = normalizeSearchText(query);
+  if (needle.length < 2) return const [];
+
+  final matches = <_CategoryMatch>[];
+  for (final category in placeCategories) {
+    if (category.id == 'other') continue;
+    final terms = <String>{
+      category.de,
+      category.en,
+      category.id.replaceAll('_', ' '),
+      ...?categoryAliases[category.id],
+    };
+    var best = 99;
+    for (final term in terms) {
+      final value = normalizeSearchText(term);
+      if (value.isEmpty) continue;
+      if (value == needle) {
+        best = 0;
+        break;
+      }
+      if (value.startsWith(needle)) {
+        if (best > 1) best = 1;
+      } else if (!needle.contains(' ') &&
+          needle.length >= 4 &&
+          needle.startsWith(value) &&
+          best > 2) {
+        best = 2;
+      }
+    }
+    if (best < 99) matches.add(_CategoryMatch(category, best));
+  }
+
+  matches.sort((a, b) {
+    if (a.score != b.score) return a.score.compareTo(b.score);
+    return a.category.de.compareTo(b.category.de);
+  });
+  return matches
+      .take(limit)
+      .map((match) => match.category)
+      .toList(growable: false);
+}
+
+class _CategoryMatch {
+  const _CategoryMatch(this.category, this.score);
+
+  final PlaceCategory category;
+  final int score;
+}
+
+/// Suche. Jetzt Photon, später Meilisearch über den kanonischen Bestand.
 abstract interface class SearchProvider {
   Future<SearchOutcome> search(
     String query, {
@@ -51,5 +165,15 @@ abstract interface class SearchProvider {
     int limit = 10,
     GeoBounds? within,
     List<String>? tags,
+  });
+}
+
+/// Kategoriensuche über OSM-Tags im Umkreis oder Kartenausschnitt.
+abstract interface class CategorySearchProvider {
+  Future<List<SearchResult>> searchCategory(
+    String categoryId, {
+    GeoPoint? near,
+    int limit = 30,
+    GeoBounds? within,
   });
 }

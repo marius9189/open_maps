@@ -642,15 +642,43 @@ class _MapPageState extends State<MapPage> {
     final center = _center();
     final within = await _visibleBounds();
     final own = _ownResults(query, center, within);
+    // Kategorie-Chips haben Vorrang; sonst darf auch der Suchtext eine
+    // Kategorie treffen („Klamotten" → Kleidung).
+    final categoryMatches =
+        _tag == null ? matchCategories(query) : const <PlaceCategory>[];
+    final category =
+        categoryMatches.isEmpty ? null : categoryMatches.first;
+    var categoryFallback = false;
 
-    try {
-      var outcome = await _state.search.search(
+    Future<SearchOutcome> request({required bool scoped}) async {
+      if (category != null) {
+        final provider = _state.categorySearch;
+        if (provider != null) {
+          try {
+            final results = await provider.searchCategory(
+              category.id,
+              near: center,
+              limit: _searchLimit,
+              within: scoped ? within : null,
+            );
+            return SearchOutcome(results, scopeLabel: category.de);
+          } catch (_) {
+            categoryFallback = true;
+            // Photon als Rückfall, damit die Suche nicht ganz ausfällt.
+          }
+        }
+      }
+      return _state.search.search(
         query,
         near: center,
-        within: within,
+        within: scoped ? within : null,
         limit: _searchLimit,
         tags: _tag == null ? null : [_tag!],
       );
+    }
+
+    try {
+      var outcome = await request(scoped: true);
       if (!mounted || _searchField.text.trim() != query) return;
 
       var merged = _mergeOwn(own, outcome.results);
@@ -661,12 +689,7 @@ class _MapPageState extends State<MapPage> {
       if (within != null && merged.isEmpty) {
         filterDropped = true;
         _withinViewport = false;
-        outcome = await _state.search.search(
-          query,
-          near: center,
-          limit: _searchLimit,
-          tags: _tag == null ? null : [_tag!],
-        );
+        outcome = await request(scoped: false);
         if (!mounted || _searchField.text.trim() != query) return;
         merged = _mergeOwn(_ownResults(query, center, null), outcome.results);
       }
@@ -686,6 +709,15 @@ class _MapPageState extends State<MapPage> {
           const SnackBar(
             content: Text(
               'Im Kartenbereich nichts gefunden – Filter aufgehoben.',
+            ),
+            duration: Duration(seconds: 3),
+          ),
+        );
+      } else if (categoryFallback && !more && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Kategoriensuche nicht erreichbar – nach Namen gesucht.',
             ),
             duration: Duration(seconds: 3),
           ),
@@ -715,7 +747,7 @@ class _MapPageState extends State<MapPage> {
   }
 
   /// Weitere Treffer sind möglich, solange die letzte Anfrage die Grenze
-  /// ausgeschöpft hat und Photon noch Luft hat (max. 50).
+  /// ausgeschöpft hat und die Quelle noch Luft hat (max. 50).
   bool get _canLoadMore => _remoteCount >= _searchLimit && _searchLimit < 50;
 
   /// Schlüssel für die Bewertungs-Kurzfassung: dieselbe Geo-URI, die auch
@@ -772,7 +804,6 @@ class _MapPageState extends State<MapPage> {
             label: place.name,
             subtitle: [
               'Eigener Ort',
-              place.category?.de ?? 'Sonstiges',
               if ((place.note ?? '').isNotEmpty) place.note!,
             ].join(' · '),
             point: GeoPoint(place.lat, place.lon),
@@ -791,7 +822,8 @@ class _MapPageState extends State<MapPage> {
   List<SearchResult> _mergeOwn(List<SearchResult> own, List<SearchResult> remote) {
     final kept = remote.where((result) {
       for (final place in own) {
-        final sameName = place.label.toLowerCase() == result.label.toLowerCase();
+        final sameName = normalizeSearchText(place.label) ==
+            normalizeSearchText(result.label);
         final near = (place.distanceMeters ?? 0) > 0 &&
             distanceMeters(place.point, result.point) < 50 &&
             sameName;
@@ -1179,6 +1211,13 @@ class _MapPageState extends State<MapPage> {
                                   final result = _results[index];
                                   final selected = index == _selectedResult;
                                   final summary = _summaries[_summaryKey(result)];
+                                  final category = categoryById(
+                                    result.categoryId,
+                                  );
+                                  final categoryLabel =
+                                      (category != null && category.id != 'other')
+                                          ? category.de
+                                          : null;
                                   return ListTile(
                                     dense: true,
                                     selected: selected,
@@ -1201,13 +1240,28 @@ class _MapPageState extends State<MapPage> {
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                     subtitle: (result.subtitle == null &&
-                                            summary == null)
+                                            summary == null &&
+                                            categoryLabel == null)
                                         ? null
                                         : Column(
                                             crossAxisAlignment:
                                                 CrossAxisAlignment.start,
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
+                                              if (categoryLabel != null)
+                                                Padding(
+                                                  padding:
+                                                      const EdgeInsets.only(
+                                                        bottom: 2,
+                                                      ),
+                                                  child: Align(
+                                                    alignment:
+                                                        Alignment.centerLeft,
+                                                    child: _CategoryChip(
+                                                      categoryLabel,
+                                                    ),
+                                                  ),
+                                                ),
                                               if (result.subtitle != null)
                                                 Text(
                                                   result.subtitle!,
@@ -1422,4 +1476,28 @@ class _Category {
 
   final String label;
   final String tag;
+}
+
+class _CategoryChip extends StatelessWidget {
+  const _CategoryChip(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: theme.colorScheme.onSecondaryContainer,
+        ),
+      ),
+    );
+  }
 }
