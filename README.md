@@ -86,6 +86,14 @@ implementiert.
   Kopierknopf, Website und Telefon sind antippbar. Ein Aufruf pro Sekunde,
   Ergebnis im Speicher gecacht. Eigene Orte zeigen den Block, wenn sie eine
   OSM-Herkunft haben.
+- **Suche:** Kategorie-Chips (Apotheke, Café, Restaurant, Bäckerei,
+  Supermarkt, Tankstelle) setzen ein Photon-`osm_tag`; „Im Kartenbereich
+  suchen" begrenzt auf den sichtbaren Ausschnitt, also auf die Kartenmitte.
+  Ranking: exakter Name zuerst, solange er in der Region liegt (25 km),
+  dann Wortanfang, dann Treffer, dann Nähe. Gleicher Name an derselben
+  Stelle (unter 150 m) erscheint nur einmal. Findet Photon nichts, wird
+  ohne Umlaute und mit einem kürzeren Wortanfang plus Ähnlichkeitsprüfung
+  nachgesucht (Tippfehler).
 - **Suche:** Enthält der Text einen Ortsnamen („Apotheke Linden"), löst der
   Adapter ihn zuerst auf (Stadt, Stadtteil, Quartier, Platz) und sucht den
   Rest in dessen Umkreis – Stadt 10 km, Stadtteil 3 km, Quartier 1,5 km.
