@@ -41,6 +41,15 @@ class _MapPageState extends State<MapPage> {
   final _mapKey = GlobalKey();
   bool _modalOpen = false;
 
+  /// Zeiger liegt über einem Bedienfeld (Suche, Trefferliste). Dort gehört
+  /// das Mausrad dem Scrollen, nicht dem Kartenzoom.
+  bool _overPanel = false;
+
+  void _setOverPanel(bool value) {
+    if (_overPanel == value) return;
+    setState(() => _overPanel = value);
+  }
+
   final _searchField = TextEditingController();
   final _searchFocus = FocusNode();
   Timer? _debounce;
@@ -692,6 +701,7 @@ class _MapPageState extends State<MapPage> {
       _results = const [];
       _selectedResult = null;
       _scopeLabel = null;
+      _overPanel = false;
     });
     _syncResults();
   }
@@ -822,18 +832,21 @@ class _MapPageState extends State<MapPage> {
               onCameraIdle: _onCameraIdle,
               trackCameraPosition: true,
               myLocationEnabled: false,
-              // Liegt die Trefferliste oder ein Blatt über der Karte, darf
-              // das Mausrad dort nicht zoomen (das Scrollen gilt der Liste).
-              zoomGesturesEnabled: _results.isEmpty && !_modalOpen,
+              // Liegt der Zeiger über einem Bedienfeld, gehört das Mausrad
+              // dem Scrollen der Liste; daneben zoomt die Karte normal.
+              zoomGesturesEnabled: !_overPanel && !_modalOpen,
               attributionButtonPosition: AttributionButtonPosition.bottomLeft,
               compassEnabled: false,
               logoEnabled: false,
             ),
           ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-              child: Column(
+          MouseRegion(
+            onEnter: (_) => _setOverPanel(true),
+            onExit: (_) => _setOverPanel(false),
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _SearchBar(
@@ -976,6 +989,7 @@ class _MapPageState extends State<MapPage> {
                     ),
                 ],
               ),
+            ),
             ),
           ),
           if (!_styleReady)
