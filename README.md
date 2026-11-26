@@ -54,9 +54,10 @@ implementiert.
   `PoiSource`-Naht existiert als Konzept; eingebaut ist der Weg über
   `queryRenderedFeatures` der Basemap. In Plan 1 ersetzt der kanonische Index
   nur den Adapter.
-- **Eigene Bewertungen sind `myRating` + `note` am Ort**, kein signierter
-  Entwurf. `ReviewDraft` und `ReviewPublisher` liegen bereit; Signatur ist ein
-  späterer Adapter.
+- **Eigene Bewertungen sind `myRating` + `note` am Ort**, direkt im
+  Detail-Sheet über den Mangrove-Bewertungen erfasst (Sterne, Notizfeld,
+  „Bewertung speichern"), kein signierter Entwurf. `ReviewDraft` und
+  `ReviewPublisher` liegen bereit; Signatur ist ein späterer Adapter.
 - **Quellen-Identität:** ULID pro Ort, `sourceRef` nur als Herkunft
   (`osm:node/123`). Duplikatprüfung: 25 m + gleicher Name.
 - **Standort ist eine eigene Ebene** (`my-position`), nicht der Puck des
