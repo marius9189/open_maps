@@ -115,6 +115,7 @@ class _MapPageState extends State<MapPage> {
     installContextGestures(
       isActive: () => _styleReady && !_modalOpen,
       onPoint: _onContextPoint,
+      isOverPanel: isPointOverDetailPanel,
     );
     // Prüfpunkt: ?places=1 öffnet „Meine Orte" direkt, etwa zum Testen der
     // Ordner ohne Klick auf der Karte.

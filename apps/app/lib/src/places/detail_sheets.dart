@@ -25,6 +25,18 @@ final openDetailPoint = ValueNotifier<GeoPoint?>(null);
 /// im Blatt, nicht dem Kartenzoom.
 final detailPanelHovered = ValueNotifier<bool>(false);
 
+/// Rahmen des offenen Blattes, um zu erkennen, ob ein Rechtsklick oder ein
+/// langer Fingerdruck auf dem Blatt liegt. Die Karten-Ereignisse hängen am
+/// Dokument und bekämen den Klick sonst auch.
+final _panelKey = GlobalKey();
+
+/// Liegt der Viewport-Punkt über dem offenen Detail-Blatt?
+bool isPointOverDetailPanel(double x, double y) {
+  final box = _panelKey.currentContext?.findRenderObject();
+  if (box is! RenderBox || !box.attached) return false;
+  return (box.localToGlobal(Offset.zero) & box.size).contains(Offset(x, y));
+}
+
 /// Ein gemerkter Ort: private Angaben plus öffentliche Bewertungen, klar
 /// getrennt.
 Future<void> showPlaceDetails({
@@ -253,6 +265,7 @@ class _DetailPanelHostState extends State<_DetailPanelHost> {
                 // sich beim Scrollen der Informationen mit.
                 child: PointerInterceptor(
                   child: Material(
+                    key: _panelKey,
                     elevation: 6,
                     borderRadius: BorderRadius.circular(18),
                     clipBehavior: Clip.antiAlias,

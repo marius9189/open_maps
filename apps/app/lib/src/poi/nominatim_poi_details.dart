@@ -134,6 +134,7 @@ class NominatimPoiDetailsSource implements PoiDetailsSource {
 
     return PoiDetails(
       name: text(json['name']),
+      description: text(extras['description']),
       street: text(address['road']) ?? text(address['pedestrian']),
       houseNumber: text(address['house_number']),
       postcode: text(address['postcode']),

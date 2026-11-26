@@ -548,6 +548,12 @@ abstract class AppLocalizations {
   /// **'Sterne antippen und Notiz schreiben'**
   String get tapStarsHint;
 
+  /// No description provided for @description.
+  ///
+  /// In de, this message translates to:
+  /// **'Beschreibung'**
+  String get description;
+
   /// No description provided for @address.
   ///
   /// In de, this message translates to:
