@@ -80,8 +80,8 @@ implementiert.
 - **Treffer-Pins sind violett**, damit sie nicht mit dem blauen Standortpunkt
   verwechselt werden; der ausgewählte ist dunkel. Ein Klick auf einen Pin
   markiert den Listeneintrag und öffnet Details samt Mangrove-Bewertungen.
-  Die Liste bleibt stehen; Tippen auf eine Zeile zentriert die Karte, das
-  Merken ist der Lesezeichen-Knopf.
+  Die Liste bleibt stehen; Tippen auf eine Zeile zentriert die Karte und
+  öffnet dieselben Details. Das Merken ist der Lesezeichen-Knopf.
 
 ## Datenquellen und Lizenzen
 
