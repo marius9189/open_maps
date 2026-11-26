@@ -28,6 +28,7 @@ packages/core                Modelle und Schnittstellen, Flutter-frei
   lib/src/model              Place, PlaceList, Review, ProviderProfile, Kategorien
   lib/src/repo               PlaceStore, ReviewSource, ReviewPublisher, SearchProvider
 tools/serve.js               statischer Testserver
+tools/pois                   Export der vorberechneten Kategorie-Dateien
 docs                         Pläne
 ```
 
@@ -124,6 +125,14 @@ implementiert.
   Rest in dessen Umkreis – Stadt 10 km, Stadtteil 3 km, Quartier 1,5 km.
   Die Karte fährt automatisch auf die Treffer, der Kopf zeigt den Bezug.
   Sortiert wird nach Namensgleichheit (exakt zuerst), dann nach Distanz.
+- **Kategoriensuche aus vorberechneten Dateien:** `tools/pois` filtert aus
+  einem OSM-Extrakt je Kategorie eine Datei mit Name und Punkt
+  (`apps/app/web/pois/<region>/<kategorie>.json`, Niedersachsen 2,2 MB gzip).
+  Die App lädt beim ersten Antippen nur die eine Kategorie, hält sie im
+  Speicher und filtert im 6-km-Umkreis bzw. im Ausschnitt – ohne Netz pro
+  Suche, ohne Rate-Limit. Liegt ein Punkt außerhalb der gebauten Region, geht
+  die Suche wie bisher über Overpass; neue Regionen sind ein Eintrag in
+  `regions.json` plus ein Lauf des Skripts, die kleinste passende Box gewinnt.
 - **Kategoriensuche über Overpass:** Umkreis 6 km oder sichtbarer Ausschnitt,
   ein Endpunkt je Versuch. Ein ausgefallener Spiegel wird eine Minute nicht
   mehr gefragt, der zuletzt erfolgreiche kommt zuerst – vorher galt eine

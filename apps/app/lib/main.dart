@@ -10,6 +10,7 @@ import 'src/reviews/mangrove_summaries.dart';
 import 'src/wiki/wikipedia_source.dart';
 import 'src/search/photon_search.dart';
 import 'src/search/overpass_category_search.dart';
+import 'src/search/poi_archive.dart';
 import 'src/storage/profile_loader.dart';
 import 'src/storage/sembast_store.dart';
 
@@ -24,7 +25,7 @@ Future<void> main() async {
     store: store,
     profile: profile,
     search: PhotonSearch(),
-    categorySearch: OverpassCategorySearch(),
+    categorySearch: PoiFileCategorySearch(fallback: OverpassCategorySearch()),
     reviews: MangroveReviewSource(),
     details: NominatimPoiDetailsSource(),
     summaries: MangroveReviewSummarySource(),

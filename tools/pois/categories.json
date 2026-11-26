@@ -1,0 +1,265 @@
+{
+  "bakery": [
+    "shop=bakery"
+  ],
+  "cafe": [
+    "amenity=cafe"
+  ],
+  "restaurant": [
+    "amenity=restaurant",
+    "amenity=food_court"
+  ],
+  "bar": [
+    "amenity=bar"
+  ],
+  "pub": [
+    "amenity=pub"
+  ],
+  "fast_food": [
+    "amenity=fast_food"
+  ],
+  "ice_cream": [
+    "amenity=ice_cream"
+  ],
+  "biergarten": [
+    "amenity=biergarten"
+  ],
+  "supermarket": [
+    "shop=supermarket",
+    "shop=grocery"
+  ],
+  "convenience": [
+    "shop=convenience",
+    "shop=kiosk"
+  ],
+  "greengrocer": [
+    "shop=greengrocer"
+  ],
+  "butcher": [
+    "shop=butcher"
+  ],
+  "marketplace": [
+    "amenity=marketplace"
+  ],
+  "clothes": [
+    "shop=clothes",
+    "shop=fashion"
+  ],
+  "shoes": [
+    "shop=shoes"
+  ],
+  "books": [
+    "shop=books"
+  ],
+  "stationery": [
+    "shop=stationery",
+    "shop=newsagent"
+  ],
+  "electronics": [
+    "shop=electronics",
+    "shop=mobile_phone",
+    "shop=computer"
+  ],
+  "florist": [
+    "shop=florist",
+    "shop=garden_centre"
+  ],
+  "optician": [
+    "shop=optician"
+  ],
+  "jewelry": [
+    "shop=jewelry",
+    "shop=watches"
+  ],
+  "furniture": [
+    "shop=furniture",
+    "shop=interior_decoration"
+  ],
+  "hardware": [
+    "shop=hardware",
+    "shop=doityourself"
+  ],
+  "sports": [
+    "shop=sports",
+    "shop=outdoor"
+  ],
+  "toys": [
+    "shop=toys"
+  ],
+  "gift": [
+    "shop=gift",
+    "shop=souvenir"
+  ],
+  "bicycle": [
+    "shop=bicycle"
+  ],
+  "pharmacy": [
+    "amenity=pharmacy",
+    "shop=chemist"
+  ],
+  "doctors": [
+    "amenity=doctors",
+    "amenity=clinic"
+  ],
+  "dentist": [
+    "amenity=dentist"
+  ],
+  "hospital": [
+    "amenity=hospital"
+  ],
+  "veterinary": [
+    "amenity=veterinary"
+  ],
+  "school": [
+    "amenity=school"
+  ],
+  "kindergarten": [
+    "amenity=kindergarten"
+  ],
+  "library": [
+    "amenity=library"
+  ],
+  "university": [
+    "amenity=college",
+    "amenity=university"
+  ],
+  "bank": [
+    "amenity=bank"
+  ],
+  "atm": [
+    "amenity=atm"
+  ],
+  "post": [
+    "amenity=post_office"
+  ],
+  "laundry": [
+    "shop=laundry",
+    "shop=dry_cleaning"
+  ],
+  "repair": [
+    "shop=repair"
+  ],
+  "hairdresser": [
+    "shop=hairdresser"
+  ],
+  "beauty": [
+    "shop=beauty",
+    "shop=cosmetics"
+  ],
+  "travel_agency": [
+    "shop=travel_agency"
+  ],
+  "car_rental": [
+    "amenity=car_rental"
+  ],
+  "hotel": [
+    "tourism=hotel"
+  ],
+  "guest_house": [
+    "tourism=guest_house",
+    "tourism=hostel"
+  ],
+  "camp_site": [
+    "tourism=camp_site"
+  ],
+  "caravan_site": [
+    "tourism=caravan_site"
+  ],
+  "motel": [
+    "tourism=motel"
+  ],
+  "apartment": [
+    "tourism=apartment"
+  ],
+  "park": [
+    "leisure=park",
+    "leisure=garden",
+    "leisure=nature_reserve"
+  ],
+  "playground": [
+    "leisure=playground"
+  ],
+  "sports_centre": [
+    "leisure=sports_centre",
+    "leisure=sports_hall"
+  ],
+  "swimming_pool": [
+    "leisure=swimming_pool"
+  ],
+  "cinema": [
+    "amenity=cinema"
+  ],
+  "theatre": [
+    "amenity=theatre"
+  ],
+  "museum": [
+    "tourism=museum"
+  ],
+  "viewpoint": [
+    "tourism=viewpoint"
+  ],
+  "attraction": [
+    "tourism=attraction",
+    "tourism=artwork",
+    "tourism=zoo",
+    "tourism=theme_park"
+  ],
+  "information": [
+    "tourism=information"
+  ],
+  "gallery": [
+    "tourism=gallery"
+  ],
+  "fitness_centre": [
+    "leisure=fitness_centre"
+  ],
+  "stadium": [
+    "leisure=stadium"
+  ],
+  "bus_stop": [
+    "highway=bus_stop",
+    "amenity=bus_station",
+    "railway=tram_stop"
+  ],
+  "parking": [
+    "amenity=parking"
+  ],
+  "fuel": [
+    "amenity=fuel",
+    "amenity=charging_station"
+  ],
+  "bicycle_repair": [
+    "amenity=bicycle_repair_station"
+  ],
+  "railway_station": [
+    "railway=station",
+    "railway=halt"
+  ],
+  "taxi": [
+    "amenity=taxi"
+  ],
+  "car_repair": [
+    "shop=car_repair"
+  ],
+  "toilets": [
+    "amenity=toilets"
+  ],
+  "drinking_water": [
+    "amenity=drinking_water"
+  ],
+  "place_of_worship": [
+    "amenity=place_of_worship"
+  ],
+  "community_centre": [
+    "amenity=community_centre"
+  ],
+  "townhall": [
+    "amenity=townhall"
+  ],
+  "police": [
+    "amenity=police"
+  ],
+  "bench": [
+    "amenity=bench"
+  ]
+}
