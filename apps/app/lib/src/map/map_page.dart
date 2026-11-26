@@ -71,6 +71,11 @@ class _MapPageState extends State<MapPage> {
   bool _locationDenied = false;
 
   final _mapKey = GlobalKey();
+
+  /// Bedienfeld über der Karte (Suche, Chips, Trefferliste). Seine Höhe
+  /// bestimmt, welcher Kartenbereich sichtbar bleibt.
+  final _panelKey = GlobalKey();
+
   bool _modalOpen = false;
 
   /// Das Overlay, in dem das Detail-Blatt liegt (siehe `build`).
@@ -370,10 +375,10 @@ class _MapPageState extends State<MapPage> {
     unawaited(_resolveReviewHistory());
   }
 
+  /// Rückfall für die Suche, solange sich der sichtbare Kartenausschnitt
+  /// nicht lesen lässt: Kartenmitte, sonst der Standardausschnitt. Der eigene
+  /// Standort hat keinen Vorrang mehr, der sichtbare Ausschnitt gilt.
   GeoPoint _center() {
-    // Eigener Standort hat Vorrang; sonst die Kartenmitte.
-    final position = _position;
-    if (position != null) return position;
     final camera = _controller?.cameraPosition;
     if (camera != null) {
       return GeoPoint(camera.target.latitude, camera.target.longitude);
@@ -1255,8 +1260,12 @@ class _MapPageState extends State<MapPage> {
       });
     }
 
-    final center = _center();
-    final within = await _visibleBounds();
+    // Bezugspunkt der Umgebungssuche und Grenze für „im Kartenbereich" sind
+    // der sichtbare Ausschnitt: die Trefferliste verdeckt den oberen Teil
+    // der Karte, der ist nicht zu sehen.
+    final area = await _visibleSearchArea();
+    final center = area?.center ?? _center();
+    final within = _withinViewport ? area?.bounds : null;
     final own = _ownResults(query, center, within);
     // Kategorie-Chips haben Vorrang; sonst darf auch der Suchtext eine
     // Kategorie treffen („Klamotten" → Kleidung).
@@ -1636,19 +1645,53 @@ class _MapPageState extends State<MapPage> {
     _syncResults();
   }
 
-  /// Sichtbarer Kartenausschnitt als Suchgrenze, nur wenn der Umschalter an
-  /// ist. Ohne lesbaren Ausschnitt bleibt die Suche offen.
-  Future<GeoBounds?> _visibleBounds() async {
-    if (!_withinViewport) return null;
+  /// Rechteck der Karte, das die Bedienfelder nicht verdecken, in
+  /// Kartenpixeln. Suche, Chips und Trefferliste liegen oben darüber.
+  Rect? _visibleRect() {
+    final mapBox = _mapKey.currentContext?.findRenderObject() as RenderBox?;
+    if (mapBox == null || !mapBox.hasSize) return null;
+    final panelBox =
+        _panelKey.currentContext?.findRenderObject() as RenderBox?;
+    var top = 0.0;
+    if (panelBox != null) {
+      top = mapBox
+          .globalToLocal(panelBox.localToGlobal(Offset(0, panelBox.size.height)))
+          .dy;
+    }
+    return Rect.fromLTRB(
+      0,
+      top.clamp(0.0, mapBox.size.height),
+      mapBox.size.width,
+      mapBox.size.height,
+    );
+  }
+
+  /// Mitte und Grenzen des sichtbaren Kartenausschnitts als Bezug für die
+  /// Suche. Ohne lesbaren Ausschnitt bleibt es bei der Kartenmitte bzw. der
+  /// Suche ohne Grenze.
+  Future<({GeoPoint center, GeoBounds bounds})?> _visibleSearchArea() async {
     final controller = _controller;
-    if (controller == null) return null;
+    final rect = _visibleRect();
+    if (controller == null || rect == null) return null;
     try {
-      final region = await controller.getVisibleRegion();
-      return GeoBounds(
-        region.southwest.latitude,
-        region.southwest.longitude,
-        region.northeast.latitude,
-        region.northeast.longitude,
+      final corners = await Future.wait([
+        controller.toLatLng(Point(rect.left, rect.top)),
+        controller.toLatLng(Point(rect.right, rect.top)),
+        controller.toLatLng(Point(rect.right, rect.bottom)),
+        controller.toLatLng(Point(rect.left, rect.bottom)),
+        controller.toLatLng(Point(rect.center.dx, rect.center.dy)),
+      ]);
+      final lats = [for (final corner in corners) corner.latitude];
+      final lons = [for (final corner in corners) corner.longitude];
+      final center = corners.last;
+      return (
+        center: GeoPoint(center.latitude, center.longitude),
+        bounds: GeoBounds(
+          lats.reduce((a, b) => a < b ? a : b),
+          lons.reduce((a, b) => a < b ? a : b),
+          lats.reduce((a, b) => a > b ? a : b),
+          lons.reduce((a, b) => a > b ? a : b),
+        ),
       );
     } catch (_) {
       return null;
@@ -1854,6 +1897,7 @@ class _MapPageState extends State<MapPage> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
                   child: Column(
+                key: _panelKey,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _SearchBar(
