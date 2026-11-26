@@ -5,6 +5,7 @@ import 'src/app.dart';
 import 'src/app_state.dart';
 import 'src/poi/nominatim_poi_details.dart';
 import 'src/reviews/mangrove_reviews.dart';
+import 'src/reviews/mangrove_summaries.dart';
 import 'src/search/photon_search.dart';
 import 'src/storage/profile_loader.dart';
 import 'src/storage/sembast_store.dart';
@@ -21,6 +22,7 @@ Future<void> main() async {
     search: PhotonSearch(),
     reviews: MangroveReviewSource(),
     details: NominatimPoiDetailsSource(),
+    summaries: MangroveReviewSummarySource(),
   );
   await state.init();
 
