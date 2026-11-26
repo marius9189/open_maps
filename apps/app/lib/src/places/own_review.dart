@@ -1,0 +1,164 @@
+import 'package:flutter/material.dart';
+import 'package:open_maps_core/open_maps_core.dart';
+
+import '../widgets/stars.dart';
+
+/// Eigene, private Bewertung eines Ortes: Sterne und Notiz, ausdrücklich
+/// gespeichert. Steht als eigener Block über den Mangrove-Bewertungen und
+/// wird nie mit ihnen gemischt.
+class OwnReviewSection extends StatefulWidget {
+  const OwnReviewSection({
+    super.key,
+    required this.place,
+    required this.onSave,
+  });
+
+  final Place place;
+  final Future<void> Function(Place place) onSave;
+
+  @override
+  State<OwnReviewSection> createState() => _OwnReviewSectionState();
+}
+
+class _OwnReviewSectionState extends State<OwnReviewSection> {
+  late final TextEditingController _text;
+  late int? _rating;
+  late Place _place;
+
+  bool get _dirty =>
+      _rating != _place.myRating ||
+      _text.text.trim() != (_place.note ?? '');
+
+  Place get _next => _place.copyWith(
+        myRating: _rating,
+        note: _text.text.trim().isEmpty ? null : _text.text.trim(),
+      );
+
+  @override
+  void initState() {
+    super.initState();
+    _place = widget.place;
+    _rating = _place.myRating;
+    _text = TextEditingController(text: _place.note ?? '')
+      ..addListener(() => setState(() {}));
+  }
+
+  @override
+  void didUpdateWidget(covariant OwnReviewSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.place.id != _place.id) {
+      _place = widget.place;
+      _rating = _place.myRating;
+      _text.text = _place.note ?? '';
+    }
+  }
+
+  @override
+  void dispose() {
+    // Ungespeichertes nicht verwerfen, wenn das Sheet einfach geschlossen wird.
+    if (_dirty) widget.onSave(_next);
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!_dirty) return;
+    final next = _next;
+    setState(() => _place = next);
+    await widget.onSave(next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final hint = _dirty
+        ? 'Noch nicht gespeichert'
+        : (_place.myRating != null ||
+                (_place.note != null && _place.note!.isNotEmpty))
+            ? 'Gespeichert'
+            : 'Sterne antippen und Notiz schreiben';
+
+    return Card(
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.rate_review_outlined,
+                  size: 18,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(width: 8),
+                Text('Deine Bewertung', style: theme.textTheme.titleSmall),
+                const SizedBox(width: 8),
+                Text(
+                  'privat',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                StarsInput(
+                  value: _rating,
+                  onChanged: (value) => setState(() => _rating = value),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  _rating == null ? 'Noch keine Sterne' : '$_rating von 5',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _text,
+              minLines: 2,
+              maxLines: 5,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Notiz',
+                hintText: 'Was ist dir aufgefallen?',
+                alignLabelWithHint: true,
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    hint,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton.icon(
+                  onPressed: _dirty ? _save : null,
+                  icon: const Icon(Icons.save_outlined, size: 18),
+                  label: const Text('Bewertung speichern'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
