@@ -3,7 +3,7 @@ import 'package:open_maps_core/open_maps_core.dart';
 
 import '../app_state.dart';
 import '../widgets/reviews_section.dart';
-import '../widgets/stars.dart';
+import 'own_review.dart';
 import 'place_editor.dart';
 import 'poi_info.dart';
 import 'wiki_section.dart';
@@ -85,25 +85,6 @@ class _PlaceDetailsBody extends StatelessWidget {
                   ),
               ],
             ),
-            if (place.myRating != null) ...[
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Stars(value: place.myRating!.toDouble()),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Deine Bewertung (privat)',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-            if (place.note != null && place.note!.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text(place.note!, style: theme.textTheme.bodyMedium),
-            ],
             const SizedBox(height: 12),
             Row(
               children: [
@@ -139,6 +120,8 @@ class _PlaceDetailsBody extends StatelessWidget {
             const Divider(height: 32),
             Text('Bewertungen', style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
+            OwnReviewSection(place: place, onSave: state.save),
+            const SizedBox(height: 12),
             ReviewsSection(subject: place.geo.build(), source: state.reviews),
             const SizedBox(height: 12),
             Text(
@@ -188,7 +171,7 @@ Future<void> showPoiDetails({
   );
 }
 
-class _PoiDetails extends StatelessWidget {
+class _PoiDetails extends StatefulWidget {
   const _PoiDetails({
     required this.state,
     required this.point,
@@ -203,39 +186,76 @@ class _PoiDetails extends StatelessWidget {
   final String categoryId;
   final String? sourceRef;
 
+  @override
+  State<_PoiDetails> createState() => _PoiDetailsState();
+}
+
+class _PoiDetailsState extends State<_PoiDetails> {
+  late final Place _draft = Place.create(
+    lat: widget.point.lat,
+    lon: widget.point.lon,
+    name: widget.name,
+    categoryId: widget.categoryId,
+    source: PlaceSource.osm,
+    sourceRef: widget.sourceRef,
+  );
+
+  /// Sobald eine eigene Bewertung abgegeben wurde, ist der POI ein Ort.
+  Place? _ownPlace;
+  bool _ownSaved = false;
+
+  Future<void> _saveOwnReview(Place place) async {
+    final first = !_ownSaved;
+    _ownSaved = true;
+    _ownPlace = place;
+    await widget.state.save(place);
+    if (first && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Als Ort gemerkt. Deine Bewertung bleibt privat.'),
+        ),
+      );
+    }
+  }
+
   Future<void> _save(BuildContext context) async {
-    final duplicate = state.duplicateOf(point, name);
+    final duplicate = _ownPlace ??
+        widget.state.duplicateOf(widget.point, widget.name);
     if (duplicate != null) {
       if (context.mounted) {
         Navigator.of(context).pop();
         await showPlaceDetails(
           context: context,
-          state: state,
+          state: widget.state,
           placeId: duplicate.id,
         );
       }
       return;
     }
     final place = Place.create(
-      lat: point.lat,
-      lon: point.lon,
-      name: name,
-      categoryId: categoryId,
+      lat: widget.point.lat,
+      lon: widget.point.lon,
+      name: widget.name,
+      categoryId: widget.categoryId,
       source: PlaceSource.osm,
-      sourceRef: sourceRef,
+      sourceRef: widget.sourceRef,
     );
-    await state.save(place);
+    await widget.state.save(place);
     if (!context.mounted) return;
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('„$name" gemerkt.')),
+      SnackBar(content: Text('„${widget.name}" gemerkt.')),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final geo = GeoUri(lat: point.lat, lon: point.lon, query: name);
+    final geo = GeoUri(
+      lat: widget.point.lat,
+      lon: widget.point.lon,
+      query: widget.name,
+    );
 
     return ConstrainedBox(
       constraints: BoxConstraints(
@@ -246,10 +266,10 @@ class _PoiDetails extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(name, style: theme.textTheme.headlineSmall),
+            Text(widget.name, style: theme.textTheme.headlineSmall),
             const SizedBox(height: 4),
             Chip(
-              label: Text(categoryById(categoryId)?.de ?? 'Sonstiges'),
+              label: Text(categoryById(widget.categoryId)?.de ?? 'Sonstiges'),
               visualDensity: VisualDensity.compact,
             ),
             const SizedBox(height: 12),
@@ -260,16 +280,28 @@ class _PoiDetails extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             PoiInfoSection(
-              source: state.details,
-              point: point,
-              name: name,
-              sourceRef: sourceRef,
+              source: widget.state.details,
+              point: widget.point,
+              name: widget.name,
+              sourceRef: widget.sourceRef,
             ),
-            WikiSection(source: state.wiki, point: point, name: name),
+            WikiSection(
+              source: widget.state.wiki,
+              point: widget.point,
+              name: widget.name,
+            ),
             const Divider(height: 32),
             Text('Bewertungen', style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
-            ReviewsSection(subject: geo.build(), source: state.reviews),
+            OwnReviewSection(
+              place: _ownPlace ?? _draft,
+              onSave: _saveOwnReview,
+            ),
+            const SizedBox(height: 12),
+            ReviewsSection(
+              subject: geo.build(),
+              source: widget.state.reviews,
+            ),
             const SizedBox(height: 12),
             Text(
               'POI aus OpenStreetMap · ODbL · Kontextmenü für Details',

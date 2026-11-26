@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 
 import '../app_state.dart';
+import '../widgets/stars.dart';
 
 Future<void> showPlaceEditor({
   required BuildContext context,
@@ -206,20 +207,9 @@ class _PlaceEditorState extends State<_PlaceEditor> {
             ),
             const SizedBox(height: 16),
             Text('Deine Sterne (privat)', style: theme.textTheme.labelLarge),
-            Row(
-              children: List.generate(5, (i) {
-                final filled = i < (_rating ?? 0);
-                return IconButton(
-                  tooltip: '${i + 1} Sterne',
-                  onPressed: () => setState(
-                    () => _rating = _rating == i + 1 ? null : i + 1,
-                  ),
-                  icon: Icon(
-                    filled ? Icons.star : Icons.star_border,
-                    color: const Color(0xFFF59E0B),
-                  ),
-                );
-              }),
+            StarsInput(
+              value: _rating,
+              onChanged: (value) => setState(() => _rating = value),
             ),
             const SizedBox(height: 8),
             TextField(
