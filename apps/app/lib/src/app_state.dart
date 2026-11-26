@@ -12,6 +12,7 @@ class AppState extends ChangeNotifier {
   final ReviewSource reviews;
   final PoiDetailsSource details;
   final ReviewSummarySource summaries;
+  final WikiSource wiki;
 
   AppState({
     required this.store,
@@ -20,6 +21,7 @@ class AppState extends ChangeNotifier {
     required this.reviews,
     required this.details,
     required this.summaries,
+    required this.wiki,
   });
 
   List<Place> places = const [];
