@@ -36,9 +36,11 @@ class _WikiSectionState extends State<WikiSection> {
     }
   }
 
+  /// Eine Vorschau reicht: der erste passende Artikel.
   Future<List<WikiArticle>> _load() => widget.source.near(
         widget.point,
         name: widget.name,
+        limit: 1,
       );
 
   @override
