@@ -56,6 +56,43 @@ String normalizeSearchText(String input) {
       .join(' ');
 }
 
+/// Wörter, die dasselbe meinen. Der Adapter fragt je Variante einzeln an,
+/// weil die Suche keine ODER-Abfrage kennt; ein Treffer zählt, wenn eine
+/// beliebige Variante passt. Nur ganze Wörter, dafür symmetrisch: „unisport"
+/// findet auch „hochschulsport" und umgekehrt.
+const searchSynonyms = <List<String>>[
+  ['hochschulsport', 'unisport', 'universitatssport'],
+];
+
+/// Höchstens so viele Fassungen je Suche; jede kostet eine Anfrage.
+const _maxSearchVariants = 4;
+
+/// Der Suchtext selbst und seine Synonymfassungen, ohne Doppelte.
+/// „hochschulsport göttingen" ergibt hier auch „unisport göttingen".
+List<String> searchVariants(String query) {
+  final text = normalizeSearchText(query);
+  if (text.isEmpty) return const [];
+  final words = text.split(' ');
+  final out = <String>[text];
+  for (final group in searchSynonyms) {
+    for (final term in group) {
+      final needle = normalizeSearchText(term);
+      if (!words.contains(needle)) continue;
+      for (final other in group) {
+        final replacement = normalizeSearchText(other);
+        if (replacement.isEmpty || replacement == needle) continue;
+        final variant = [
+          for (final word in words) word == needle ? replacement : word,
+        ].join(' ');
+        if (out.contains(variant)) continue;
+        out.add(variant);
+        if (out.length >= _maxSearchVariants) return out;
+      }
+    }
+  }
+  return out;
+}
+
 String _fold(String input) {
   final buffer = StringBuffer();
   for (final rune in input.runes) {
