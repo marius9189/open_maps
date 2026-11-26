@@ -56,8 +56,11 @@ bool saveBackupFile(String name, String text) {
 Future<String?> pickBackupFile() {
   final completer = Completer<String?>();
   final input = web.document.createElement('input') as web.HTMLInputElement
-    ..type = 'file'
-    ..accept = '.mangrove-id,.json,application/json';
+    ..type = 'file';
+  // Bewusst ohne `accept`: `.mangrove-id` ist kein bekannter Dateityp. Windows
+  // blendet die Datei deshalb in den Typfiltern aus, und iOS macht sie im
+  // Dateidialog nicht einmal antippbar, sobald `accept` gesetzt ist. Was keine
+  // Sicherung ist, weist `ReviewIdentityStore.importBackup` ohnehin ab.
 
   void finish(String? value) {
     input.remove();
