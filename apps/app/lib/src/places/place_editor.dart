@@ -154,10 +154,13 @@ class _PlaceEditorState extends State<_PlaceEditor> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final categories = [...placeCategories]
-      ..sort((a, b) => a.group == b.group
-          ? a.de.compareTo(b.de)
-          : a.group.compareTo(b.group));
+    final grouped = <String, List<PlaceCategory>>{};
+    for (final category in placeCategories) {
+      grouped.putIfAbsent(category.group, () => []).add(category);
+    }
+    for (final categories in grouped.values) {
+      categories.sort((a, b) => a.de.compareTo(b.de));
+    }
 
     return Padding(
       padding: EdgeInsets.only(
@@ -192,14 +195,33 @@ class _PlaceEditorState extends State<_PlaceEditor> {
             DropdownButtonFormField<String>(
               initialValue: _category,
               isExpanded: true,
-              menuMaxHeight: 420,
+              menuMaxHeight: 480,
               decoration: const InputDecoration(
                 labelText: 'Kategorie',
                 border: OutlineInputBorder(),
               ),
               items: [
-                for (final c in categories)
-                  DropdownMenuItem(value: c.id, child: Text(c.de)),
+                for (final group in categoryGroups)
+                  if ((grouped[group.id]?.isNotEmpty ?? false)) ...[
+                    DropdownMenuItem<String>(
+                      enabled: false,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          group.de,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                    for (final category in grouped[group.id]!)
+                      DropdownMenuItem<String>(
+                        value: category.id,
+                        child: Text(category.de),
+                      ),
+                  ],
               ],
               onChanged: (value) {
                 if (value != null) setState(() => _category = value);

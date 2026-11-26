@@ -1,0 +1,117 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:open_maps_core/open_maps_core.dart';
+import 'package:open_maps/src/search/overpass_category_search.dart';
+
+void main() {
+  test('sucht Kleidung im Umkreis und sortiert nach Nähe', () async {
+    late Uri request;
+    final client = MockClient((req) async {
+      request = req.url;
+      return http.Response(
+        jsonEncode({
+          'elements': [
+            {
+              'type': 'node',
+              'id': 2,
+              'lat': 52.40,
+              'lon': 9.75,
+              'tags': {
+                'name': 'Kleidung weit',
+                'addr:street': 'Weg',
+                'addr:housenumber': '2',
+              },
+            },
+            {
+              'type': 'way',
+              'id': 1,
+              'center': {'lat': 52.376, 'lon': 9.733},
+              'tags': {'name:de': 'Kleidung nah'},
+            },
+          ],
+        }),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+
+    final outcome = await OverpassCategorySearch(
+      client: client,
+      endpoints: ['https://overpass.test/api/interpreter'],
+    ).searchCategory(
+      'clothes',
+      near: const GeoPoint(52.3759, 9.7320),
+    );
+
+    expect(request.queryParameters['data'], contains('nwr[shop=clothes]'));
+    expect(request.queryParameters['data'], contains('around:6000'));
+    expect(outcome.map((result) => result.label).toList(), [
+      'Kleidung nah',
+      'Kleidung weit',
+    ]);
+    expect(outcome.first.categoryId, 'clothes');
+    expect(outcome.first.sourceRef, 'osm:way/1');
+    expect(outcome.last.subtitle, 'Weg 2');
+  });
+
+  test('nimmt den zweiten Endpunkt, wenn der erste ausfällt', () async {
+    final requests = <Uri>[];
+    final client = MockClient((req) async {
+      requests.add(req.url);
+      if (req.url.host == 'overpass.one') {
+        return http.Response('busy', 503);
+      }
+      return http.Response(
+        jsonEncode({
+          'elements': [
+            {
+              'type': 'node',
+              'id': 3,
+              'lat': 52.376,
+              'lon': 9.733,
+              'tags': {'name': 'Testladen'},
+            },
+          ],
+        }),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+
+    final outcome = await OverpassCategorySearch(
+      client: client,
+      endpoints: [
+        'https://overpass.one/api/interpreter',
+        'https://overpass.two/api/interpreter',
+      ],
+    ).searchCategory('bakery', near: const GeoPoint(52.3759, 9.7320));
+
+    expect(requests, hasLength(2));
+    expect(outcome.single.label, 'Testladen');
+  });
+
+  test('pausiert nach einem Ausfall statt jede Suche zu wiederholen', () async {
+    var calls = 0;
+    final provider = OverpassCategorySearch(
+      client: MockClient((_) async {
+        calls++;
+        return http.Response('busy', 503);
+      }),
+      endpoints: ['https://overpass.test/api/interpreter'],
+    );
+
+    await expectLater(
+      provider.searchCategory('bakery', near: const GeoPoint(52.3759, 9.7320)),
+      throwsException,
+    );
+    await expectLater(
+      provider.searchCategory('bakery', near: const GeoPoint(52.3759, 9.7320)),
+      throwsException,
+    );
+
+    expect(calls, 1);
+  });
+}

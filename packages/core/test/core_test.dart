@@ -25,6 +25,85 @@ void main() {
     });
   });
 
+  group('Suchtext', () {
+    test('Sonderzeichen und Großschreibung zählen nicht', () {
+      expect(normalizeSearchText("Bull's"), 'bulls');
+      expect(normalizeSearchText('Bull’s'), 'bulls');
+      expect(normalizeSearchText('  BULLS  '), 'bulls');
+      expect(normalizeSearchText('Bäckerei-Str. 3'), 'backerei str 3');
+      expect(normalizeSearchText('Café'), 'cafe');
+    });
+  });
+
+  group('Kategorien', () {
+    test('Kiosk und Fahrradladen werden richtig getrennt', () {
+      expect(categoryFromOsm('shop', 'kiosk'), 'convenience');
+      expect(categoryFromOsm('shop', 'bicycle'), 'bicycle');
+      expect(categoryFromOsm('shop', 'bicycle_repair_station'), 'bicycle_repair');
+    });
+
+    test('neue Alltagskategorien werden gemappt', () {
+      expect(categoryFromOsm('shop', 'clothes'), 'clothes');
+      expect(categoryFromOsm('shop', 'mobile_phone'), 'electronics');
+      expect(categoryFromOsm('shop', 'furniture'), 'furniture');
+      expect(categoryFromOsm('shop', 'doityourself'), 'hardware');
+      expect(categoryFromOsm('amenity', 'place_of_worship'), 'place_of_worship');
+      expect(categoryFromOsm('amenity', 'townhall'), 'townhall');
+      expect(categoryFromOsm('tourism', 'attraction'), 'attraction');
+      expect(categoryFromOsm('tourism', 'camp_site'), 'camp_site');
+      expect(categoryFromOsm('tourism', 'apartment'), 'apartment');
+      expect(categoryFromOsm('railway', 'station'), 'railway_station');
+      expect(categoryFromOsm('leisure', 'fitness_centre'), 'fitness_centre');
+    });
+
+    test('jede Kategorie hat eine beschriftete Gruppe', () {
+      final groups = {for (final group in categoryGroups) group.id: group};
+      expect(groups.length, categoryGroups.length);
+      for (final category in placeCategories) {
+        final group = groups[category.group];
+        expect(group, isNotNull, reason: category.id);
+        expect(group!.de, isNotEmpty);
+      }
+    });
+
+    test('jede Kategorie-ID ist eindeutig und auflösbar', () {
+      final ids = placeCategories.map((category) => category.id).toSet();
+      expect(ids.length, placeCategories.length);
+      expect(categoryById('clothes')?.de, 'Kleidung');
+      expect(categoryById('place_of_worship')?.de, 'Religiöser Ort');
+    });
+  });
+
+  group('Kategoriensuche', () {
+    test('findet Kategorien über Namen und Synonyme', () {
+      expect(matchCategories('Klamotten').first.id, 'clothes');
+      expect(matchCategories('Kleid').first.id, 'clothes');
+      expect(matchCategories('Schuhe').first.id, 'shoes');
+      expect(matchCategories('Apotheken').first.id, 'pharmacy');
+      expect(matchCategories('Kneipe').first.id, 'pub');
+      expect(matchCategories('Fahrradwerkstatt').first.id, 'bicycle_repair');
+      expect(matchCategories('Bäckereien').first.id, 'bakery');
+      expect(matchCategories('Apotheke Linden'), isEmpty);
+      expect(matchCategories('Essen'), isEmpty);
+    });
+
+    test('jede Kategorie hat OSM-Tags außer Sonstiges', () {
+      for (final category in placeCategories.where((c) => c.id != 'other')) {
+        expect(osmTagsForCategory(category.id), isNotEmpty, reason: category.id);
+      }
+    });
+
+    test('OSM-Tags passen zur jeweiligen Kategorie', () {
+      for (final entry in categoryOsmTags.entries) {
+        for (final tag in entry.value) {
+          final parts = tag.split('=');
+          expect(parts.length, 2, reason: tag);
+          expect(categoryFromOsm(parts[0], parts[1]), entry.key, reason: tag);
+        }
+      }
+    });
+  });
+
   group('Distanz', () {
     test('Hannover Mitte bis Maschsee liegt bei rund 2 km', () {
       final a = GeoPoint(52.3759, 9.7320);

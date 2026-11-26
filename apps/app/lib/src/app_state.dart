@@ -9,6 +9,7 @@ class AppState extends ChangeNotifier {
   final PlaceStore store;
   final ProviderProfile profile;
   final SearchProvider search;
+  final CategorySearchProvider? categorySearch;
   final ReviewSource reviews;
   final PoiDetailsSource details;
   final ReviewSummarySource summaries;
@@ -18,6 +19,7 @@ class AppState extends ChangeNotifier {
     required this.store,
     required this.profile,
     required this.search,
+    this.categorySearch,
     required this.reviews,
     required this.details,
     required this.summaries,
@@ -80,24 +82,26 @@ class AppState extends ChangeNotifier {
 
   /// 25 m und gleicher Name – die Duplikatregel aus dem Plan.
   Place? duplicateOf(GeoPoint point, String name) {
-    final needle = _normalize(name);
+    final needle = normalizeSearchText(name);
     if (needle.isEmpty) return null;
     for (final p in active) {
-      if (_normalize(p.name) != needle) continue;
+      if (normalizeSearchText(p.name) != needle) continue;
       if (distanceMeters(point, GeoPoint(p.lat, p.lon)) < 25) return p;
     }
     return null;
   }
 
   List<Place> localMatches(String query) {
-    final needle = _normalize(query);
+    final needle = normalizeSearchText(query);
     if (needle.isEmpty) return active;
+    final categoryIds = matchCategories(query).map((c) => c.id).toSet();
     return active.where((p) {
-      if (_normalize(p.name).contains(needle)) return true;
-      if (_normalize(p.note ?? '').contains(needle)) return true;
-      if (p.tags.any((t) => _normalize(t).contains(needle))) return true;
+      if (categoryIds.contains(p.categoryId)) return true;
+      if (normalizeSearchText(p.name).contains(needle)) return true;
+      if (normalizeSearchText(p.note ?? '').contains(needle)) return true;
+      if (p.tags.any((t) => normalizeSearchText(t).contains(needle))) return true;
       final category = p.category;
-      if (category != null && _normalize(category.de).contains(needle)) return true;
+      if (category != null && normalizeSearchText(category.de).contains(needle)) return true;
       return false;
     }).toList();
   }
@@ -113,11 +117,3 @@ class AppState extends ChangeNotifier {
     super.dispose();
   }
 }
-
-String _normalize(String input) => input
-    .toLowerCase()
-    .replaceAll('ä', 'a')
-    .replaceAll('ö', 'o')
-    .replaceAll('ü', 'u')
-    .replaceAll('ß', 'ss')
-    .trim();
