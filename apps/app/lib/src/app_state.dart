@@ -6,17 +6,19 @@ import 'package:open_maps_core/open_maps_core.dart';
 /// Gemeinsamer Zustand der App: Orte, Kartenprofil, Adapter.
 /// Bewusst schmal – kein State-Management-Paket, nur ChangeNotifier.
 class AppState extends ChangeNotifier {
+  final PlaceStore store;
+  final ProviderProfile profile;
+  final SearchProvider search;
+  final ReviewSource reviews;
+  final PoiDetailsSource details;
+
   AppState({
     required this.store,
     required this.profile,
     required this.search,
     required this.reviews,
+    required this.details,
   });
-
-  final PlaceStore store;
-  final ProviderProfile profile;
-  final SearchProvider search;
-  final ReviewSource reviews;
 
   List<Place> places = const [];
   bool ready = false;

@@ -3,6 +3,7 @@ import 'package:open_maps_core/open_maps_core.dart';
 
 import 'src/app.dart';
 import 'src/app_state.dart';
+import 'src/poi/nominatim_poi_details.dart';
 import 'src/reviews/mangrove_reviews.dart';
 import 'src/search/photon_search.dart';
 import 'src/storage/profile_loader.dart';
@@ -19,6 +20,7 @@ Future<void> main() async {
     profile: profile,
     search: PhotonSearch(),
     reviews: MangroveReviewSource(),
+    details: NominatimPoiDetailsSource(),
   );
   await state.init();
 

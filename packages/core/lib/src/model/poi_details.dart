@@ -1,0 +1,52 @@
+/// Angaben zu einem POI, die nicht in den Kartenkacheln stehen.
+class PoiDetails {
+  const PoiDetails({
+    this.name,
+    this.street,
+    this.houseNumber,
+    this.postcode,
+    this.city,
+    this.website,
+    this.phone,
+    this.openingHours,
+    this.operator,
+    this.wheelchair,
+    this.cuisine,
+    this.osmUrl,
+  });
+
+  final String? name;
+  final String? street;
+  final String? houseNumber;
+  final String? postcode;
+  final String? city;
+  final String? website;
+  final String? phone;
+  final String? openingHours;
+  final String? operator;
+  final String? wheelchair;
+  final String? cuisine;
+
+  /// Link auf das Objekt bei openstreetmap.org, falls bekannt.
+  final String? osmUrl;
+
+  /// „Musterstraße 12, 30159 Hannover"
+  String? get addressLine {
+    final streetPart = [street, houseNumber]
+        .where((part) => part != null && part.trim().isNotEmpty)
+        .join(' ');
+    final cityPart = [postcode, city]
+        .where((part) => part != null && part.trim().isNotEmpty)
+        .join(' ');
+    final parts = [streetPart, cityPart].where((p) => p.isNotEmpty).toList();
+    return parts.isEmpty ? null : parts.join(', ');
+  }
+
+  bool get isEmpty =>
+      addressLine == null &&
+      website == null &&
+      phone == null &&
+      openingHours == null &&
+      operator == null &&
+      cuisine == null;
+}
