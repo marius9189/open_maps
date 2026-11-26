@@ -1,12 +1,15 @@
 {
+    "id": "./",
     "name": "Karte",
     "short_name": "Karte",
+    "description": "Private Karte: Orte merken, Notizen und eigene Sterne, Bewertungen aus Mangrove.",
+    "lang": "de",
     "start_url": ".",
+    "scope": "./",
     "display": "standalone",
     "background_color": "#ffffff",
     "theme_color": "#0F766E",
-    "description": "Private Karte: Orte merken, Notizen und eigene Sterne, Bewertungen aus Mangrove.",
-    "orientation": "portrait-primary",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

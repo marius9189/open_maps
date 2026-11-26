@@ -8,10 +8,13 @@ Kein Server, kein Konto; veröffentlicht wird nur ausdrücklich und signiert.
 ## Starten
 
 ```bash
+cd apps/app
 flutter pub get
-flutter run -d chrome          # Entwicklung
-flutter build web --release    # Auslieferung nach build/web
-node ../../tools/serve.js build/web 8099
+flutter run -d chrome          # Entwicklung, ohne Start-Cache
+
+cd ../..
+node tools/web/build.js        # Auslieferung nach apps/app/build/web
+node tools/serve.js apps/app/build/web 8099
 ```
 
 Flutter SDK ≥ 3.44 (getestet mit 3.50.1) und Chrome oder Edge.
@@ -29,6 +32,7 @@ packages/core                Modelle und Schnittstellen, Flutter-frei
   lib/src/model              Place, PlaceList, Review, ProviderProfile, Kategorien
   lib/src/repo               PlaceStore, ReviewSource, ReviewPublisher, SearchProvider
 tools/serve.js               statischer Testserver
+tools/web                    Bau für die Auslieferung, Start-Cache, Prüfung
 tools/pois                   Export der vorberechneten Kategorie-Dateien
 docs                         Pläne
 ```
@@ -37,6 +41,50 @@ Regel: `packages/core` kennt keine URL, keinen Widget-Baum, keine Datenbank.
 Jede Außenwelt steckt hinter einer Schnittstelle und wird in `apps/app`
 implementiert.
 
+## Offline und Installation
+
+Der Start läuft aus dem Cache (`apps/app/web/sw.js`): ohne Netz öffnet die App,
+Karte, Kacheln, Suche und Bewertungen brauchen weiterhin eine Verbindung.
+Registriert wird in `web/index.html`; die Dateiliste kommt aus
+`precache_manifest.json`, das Flutter beim Bauen schreibt.
+
+- **Im Start-Cache** (≈ 4,8 MB): `index.html`, Bootstrap, das kompilierte Dart,
+  Schriften, Icons, Manifest, Provider-Profil.
+- **Nicht im Start-Cache:** CanvasKit (6–18 MB, je nach Browser; holt der erste
+  Start selbst), die vorberechneten POI-Kategorien und Lizenztexte. Sie werden
+  beim ersten Zugriff abgelegt und dann aus dem Cache bedient.
+- **Fassung:** Der Hash aller Manifest-Einträge ergibt den Cache-Namen. Ändert
+  sich etwas, wird im Hintergrund neu gefüllt; die laufende und die vorige
+  Fassung bleiben liegen, ältere werden gelöscht.
+- **Entwicklung:** `flutter run` liefert kein `precache_manifest.json`; der
+  Worker meldet sich dann selbst ab, damit kein alter Cache die frische Fassung
+  überdeckt. Die Meldung im Log ist erwartet.
+
+Der Bau dafür ist `node tools/web/build.js` (Repo-Wurzel): `--web-content-hash`
+für die Dateiliste und `--no-web-resources-cdn`, damit CanvasKit im Bau liegt
+statt von gstatic zu kommen. Ein direktes `flutter build web` baut ohne
+Start-Cache.
+
+**Ausliefern.** Der Server muss den Start begünstigen, nicht verhindern:
+
+| Datei | `Cache-Control` |
+|---|---|
+| `index.html`, `flutter_bootstrap.js`, `sw.js`, `precache_manifest.json`, `version.json` | `no-cache` (Revalidierung) |
+| `main.dart.*.js`, `assets/**` mit Hash | `max-age=31536000, immutable` |
+| `canvaskit/**`, `pois/**`, Icons, `manifest.json` | nicht `immutable`, z. B. `max-age=3600` |
+
+`no-store` (wie in `tools/serve.js`) geht auch, kostet aber bei jedem Start die
+erneute Übertragung.
+
+**Prüfen.** DevTools → Application → Service Workers (aktiv), dann Network →
+Offline und neu laden. Auf dem iPhone: „Zum Home-Bildschirm", Flugmodus, App
+vom Home-Bildschirm starten. Erwartet: die App öffnet, die Karte bleibt ohne
+Kacheln, gespeicherte Orte und Notizen sind da.
+
+**Grenzen.** Kacheln sind bewusst nicht im Cache (siehe Plan). Safari räumt
+Speicher unter Druck; eine installierte Web-App ist von der 7-Tage-Regel
+ausgenommen, nicht aber von Eviction. Deshalb bleibt Export/Import nötig (P3).
+
 ## Stand
 
 | Stufe | Inhalt | Stand |
@@ -44,7 +92,7 @@ implementiert.
 | P0 | Karte, Profil, POIs aus dem Basemap-Style, Standort, Kartenmitte | fertig |
 | P1 | Orte anlegen/bearbeiten/löschen, Kategorien, Notizen, eigene Sterne, lokale Suche, Ordner | fertig |
 | P2 | POI-Tap mit Detail, Photon-Suche mit Pins und bleibender Trefferliste, Mangrove lesen | fertig |
-| P3 | Export/Import, PWA-Offline-Shell | offen |
+| P3 | Export/Import, PWA-Offline-Shell | Offline-Shell fertig, Export/Import offen |
 | P4 | Veröffentlichen: eigener ES256-Schlüssel, Signieren, Einreichen, Ändern, Löschen, Sicherungsdatei; Android-Target | Veröffentlichen fertig, Android offen |
 
 ## Entscheidungen und Abweichungen vom Plan
@@ -393,6 +441,15 @@ implementiert.
   Löschung erwartet. Deshalb genügt ein Abruf, um Bearbeiten und Löschen auf
   einem frisch wiederhergestellten Gerät zu ermöglichen.
 
+- **Offline-Shell: eigener `sw.js`, nicht Flutters Service Worker.** Flutters
+  Worker ist abgekündigt; übrig ist eine Datei, die sich beim ersten Aktivieren
+  selbst abmeldet – sie teilt sich aber den Scope mit unserem und würde ihn
+  verdrängen. Deshalb `web/flutter_bootstrap.js` ohne `serviceWorkerSettings`,
+  ein eigener `sw.js` und `node tools/web/build.js`, das beides prüft. Die
+  Fassung entsteht aus den Hashes in `precache_manifest.json`
+  (`--web-content-hash`), nicht aus einer Versionsnummer im Code: ein neuer Bau
+  braucht kein neues `sw.js`.
+
 ## Datenquellen und Lizenzen
 
 | Quelle | Verwendung | Lizenz |
@@ -409,6 +466,10 @@ Attribution wird aus dem Provider-Profil bzw. je Bewertung angezeigt.
 ```bash
 cd packages/core && dart test
 cd apps/app && dart analyze && flutter test
+
+# Start-Cache: Worker-Logik ohne Browser, Bau prüfen
+node --test tools/web/sw.test.js
+node tools/web/build.js
 ```
 
 `?demo=1` legt beim Start einen Beispielort an, damit sich die eigene Ebene
