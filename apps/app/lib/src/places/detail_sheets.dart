@@ -124,16 +124,13 @@ class _PlaceDetailsBody extends StatelessWidget {
                 ),
               ],
             ),
-            const Divider(height: 32),
-            if (place.sourceRef != null) ...[
+            if (place.sourceRef != null)
               PoiInfoSection(
                 source: state.details,
                 point: point,
                 name: place.name,
                 sourceRef: place.sourceRef,
               ),
-              const Divider(height: 32),
-            ],
             WikiSection(
               source: state.wiki,
               point: point,
@@ -268,7 +265,6 @@ class _PoiDetails extends StatelessWidget {
               name: name,
               sourceRef: sourceRef,
             ),
-            const Divider(height: 32),
             WikiSection(source: state.wiki, point: point, name: name),
             const Divider(height: 32),
             Text('Bewertungen', style: theme.textTheme.titleMedium),

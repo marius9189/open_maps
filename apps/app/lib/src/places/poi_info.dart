@@ -64,7 +64,10 @@ class _PoiInfoSectionState extends State<PoiInfoSection> {
         if (details == null || details.isEmpty) {
           return const SizedBox.shrink();
         }
-        return _Body(details: details);
+        return Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: _Body(details: details),
+        );
       },
     );
   }
