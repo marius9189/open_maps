@@ -58,9 +58,11 @@ class _WikiSectionState extends State<WikiSection> {
         final articles = snapshot.data ?? const <WikiArticle>[];
         if (articles.isEmpty) return const SizedBox.shrink();
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+        return Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
             Row(
               children: [
                 Icon(
@@ -81,6 +83,7 @@ class _WikiSectionState extends State<WikiSection> {
               ),
             ),
           ],
+          ),
         );
       },
     );
