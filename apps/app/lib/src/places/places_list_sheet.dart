@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 
@@ -8,10 +9,16 @@ import 'detail_sheets.dart';
 /// Eigene Orte, nach Ordnern sortiert. „Besucht" und „Meine Bewertungen"
 /// sind automatisch gefüllt und lassen sich nicht manuell bestücken.
 class PlacesListSheet extends StatefulWidget {
-  const PlacesListSheet({super.key, required this.state, this.onSelected});
+  const PlacesListSheet({
+    super.key,
+    required this.state,
+    this.onSelected,
+    this.cameraMoving,
+  });
 
   final AppState state;
   final ValueChanged<Place>? onSelected;
+  final ValueListenable<bool>? cameraMoving;
 
   @override
   State<PlacesListSheet> createState() => _PlacesListSheetState();
@@ -368,10 +375,17 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
                     ),
                     onTap: () {
                       widget.onSelected?.call(place);
+                      // Liste schließen, damit Karte und Detail-Blatt
+                      // parallel bedienbar bleiben.
+                      final overlay =
+                          Overlay.of(context, rootOverlay: true);
+                      Navigator.of(context).pop();
                       showPlaceDetails(
                         context: context,
                         state: widget.state,
                         placeId: place.id,
+                        cameraMoving: widget.cameraMoving,
+                        overlay: overlay,
                       );
                     },
                   );
