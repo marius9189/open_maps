@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:open_maps/l10n/generated/app_localizations.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 import 'package:open_maps/src/places/own_review.dart';
 
@@ -9,6 +10,9 @@ void main() {
     final saved = <Place>[];
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('de'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: SingleChildScrollView(
             child: OwnReviewSection(

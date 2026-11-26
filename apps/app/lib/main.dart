@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 
 import 'src/app.dart';
@@ -14,6 +15,7 @@ import 'src/storage/sembast_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await initializeDateFormatting();
 
   final store = await SembastPlaceStore.open();
   final profile = await loadProviderProfile('assets/providers/openfreemap.json');
@@ -27,6 +29,7 @@ Future<void> main() async {
     details: NominatimPoiDetailsSource(),
     summaries: MangroveReviewSummarySource(),
     wiki: WikipediaSource(),
+    settings: store,
   );
   await state.init();
 

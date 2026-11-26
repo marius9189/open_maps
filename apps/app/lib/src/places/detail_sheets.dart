@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 
+import '../../l10n/generated/app_localizations.dart';
 import '../app_state.dart';
+import '../categories.dart';
 import '../widgets/reviews_section.dart';
 import 'own_review.dart';
 import 'place_editor.dart';
@@ -33,6 +35,7 @@ Future<void> showPlaceDetails({
 }) {
   final place = state.byId(placeId);
   final point = place == null ? null : GeoPoint(place.lat, place.lon);
+  final l10n = AppLocalizations.of(context);
   return _showDetailPanel(
     context: context,
     overlay: overlay,
@@ -41,7 +44,7 @@ Future<void> showPlaceDetails({
     address: place == null || place.sourceRef == null || point == null
         ? null
         : () => _addressOf(state, point, place.name, place.sourceRef),
-    title: () => state.byId(placeId)?.name ?? 'Ort',
+    title: () => state.byId(placeId)?.name ?? l10n.placeFallback,
     refresh: state,
     builder: (_) => _PlaceDetails(state: state, placeId: placeId),
   );
@@ -217,11 +220,12 @@ class _DetailPanelHostState extends State<_DetailPanelHost> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     final header = _PanelHeader(
       title: widget.title(),
       subtitle: _collapsed ? _address : null,
       icon: _collapsed ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-      tooltip: _collapsed ? 'Details einblenden' : 'Verkleinern',
+      tooltip: _collapsed ? l10n.expandDetails : l10n.collapseDetails,
       onIcon: _toggle,
       onClose: widget.onClose,
     );
@@ -352,7 +356,7 @@ class _PanelHeader extends StatelessWidget {
             onPressed: onIcon,
           ),
           IconButton(
-            tooltip: 'Schließen',
+            tooltip: AppLocalizations.of(context).close,
             visualDensity: VisualDensity.compact,
             icon: const Icon(Icons.close, size: 20),
             onPressed: onClose,
@@ -376,9 +380,9 @@ class _PlaceDetails extends StatelessWidget {
       builder: (context, _) {
         final place = state.byId(placeId);
         if (place == null || place.isDeleted) {
-          return const Padding(
-            padding: EdgeInsets.all(24),
-            child: Text('Dieser Ort ist nicht mehr gespeichert.'),
+          return Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(AppLocalizations.of(context).placeGone),
           );
         }
         return _PlaceDetailsBody(state: state, place: place);
@@ -396,6 +400,7 @@ class _PlaceDetailsBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     final point = GeoPoint(place.lat, place.lon);
 
     return Column(
@@ -406,12 +411,12 @@ class _PlaceDetailsBody extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Chip(
-              label: Text(place.category?.de ?? 'Sonstiges'),
+              label: Text(categoryName(l10n, place.categoryId)),
               visualDensity: VisualDensity.compact,
             ),
             if (place.visited)
-              const Chip(
-                label: Text('Besucht'),
+              Chip(
+                label: Text(l10n.visited),
                 visualDensity: VisualDensity.compact,
               ),
           ],
@@ -427,7 +432,7 @@ class _PlaceDetailsBody extends StatelessWidget {
                 existing: place,
               ),
               icon: const Icon(Icons.edit_outlined),
-              label: const Text('Bearbeiten'),
+              label: Text(l10n.edit),
             ),
             const Spacer(),
             Text(
@@ -445,14 +450,14 @@ class _PlaceDetailsBody extends StatelessWidget {
           ),
         WikiSection(source: state.wiki, point: point, name: place.name),
         const Divider(height: 32),
-        Text('Bewertungen', style: theme.textTheme.titleMedium),
+        Text(l10n.reviews, style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
         OwnReviewSection(place: place, onSave: state.save),
         const SizedBox(height: 12),
         ReviewsSection(subject: place.geo.build(), source: state.reviews),
         const SizedBox(height: 12),
         Text(
-          _sourceLine(place),
+          _sourceLine(l10n, place),
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -462,14 +467,14 @@ class _PlaceDetailsBody extends StatelessWidget {
   }
 }
 
-String _sourceLine(Place place) {
+String _sourceLine(AppLocalizations l10n, Place place) {
   final ref = place.sourceRef;
+  final suffix = ref != null ? ' ($ref)' : '';
   return switch (place.source) {
-    PlaceSource.osm =>
-      'Aus OpenStreetMap${ref != null ? ' ($ref)' : ''} · ODbL',
-    PlaceSource.photon => 'Über Photon gefunden${ref != null ? ' ($ref)' : ''}',
-    PlaceSource.import => 'Importiert',
-    PlaceSource.self => 'Selbst angelegt',
+    PlaceSource.osm => '${l10n.sourceOsm}$suffix · ODbL',
+    PlaceSource.photon => '${l10n.sourcePhoton}$suffix',
+    PlaceSource.import => l10n.sourceImport,
+    PlaceSource.self => l10n.sourceSelf,
   };
 }
 
@@ -541,8 +546,8 @@ class _PoiDetailsState extends State<_PoiDetails> {
     await widget.state.save(place);
     if (first && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Als Ort gemerkt. Deine Bewertung bleibt privat.'),
+        SnackBar(
+          content: Text(AppLocalizations.of(context).savedReviewPrivate),
         ),
       );
     }
@@ -571,16 +576,18 @@ class _PoiDetailsState extends State<_PoiDetails> {
     );
     await widget.state.save(place);
     if (!mounted) return;
+    final l10n = AppLocalizations.of(this.context);
     final messenger = ScaffoldMessenger.of(this.context);
     closeDetailPanel(this.context);
     messenger.showSnackBar(
-      SnackBar(content: Text('„${widget.name}" gemerkt.')),
+      SnackBar(content: Text(l10n.savedNamed(widget.name))),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     final geo = GeoUri(
       lat: widget.point.lat,
       lon: widget.point.lon,
@@ -591,14 +598,14 @@ class _PoiDetailsState extends State<_PoiDetails> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Chip(
-          label: Text(categoryById(widget.categoryId)?.de ?? 'Sonstiges'),
+          label: Text(categoryName(l10n, widget.categoryId)),
           visualDensity: VisualDensity.compact,
         ),
         const SizedBox(height: 12),
         FilledButton.icon(
           onPressed: () => _save(context),
           icon: const Icon(Icons.bookmark_add_outlined),
-          label: const Text('Merken'),
+          label: Text(l10n.remember),
         ),
         const SizedBox(height: 8),
         PoiInfoSection(
@@ -613,14 +620,14 @@ class _PoiDetailsState extends State<_PoiDetails> {
           name: widget.name,
         ),
         const Divider(height: 32),
-        Text('Bewertungen', style: theme.textTheme.titleMedium),
+        Text(l10n.reviews, style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
         OwnReviewSection(place: _ownPlace ?? _draft, onSave: _saveOwnReview),
         const SizedBox(height: 12),
         ReviewsSection(subject: geo.build(), source: widget.state.reviews),
         const SizedBox(height: 12),
         Text(
-          'POI aus OpenStreetMap · ODbL · Kontextmenü für Details',
+          l10n.poiFooter,
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../../l10n/generated/app_localizations.dart';
 
 /// Kleine, wiederverwendbare Anzeige für Sterne. Kein Icon-Paket, keine
 /// Bewertungslogik – nur Darstellung.
@@ -56,7 +59,7 @@ class StarsInput extends StatelessWidget {
       children: List.generate(5, (i) {
         final filled = i < (value ?? 0);
         return IconButton(
-          tooltip: '${i + 1} Sterne',
+          tooltip: AppLocalizations.of(context).starsTooltip(i + 1),
           visualDensity: VisualDensity.compact,
           onPressed: () => onChanged(value == i + 1 ? null : i + 1),
           icon: Icon(
@@ -71,8 +74,17 @@ class StarsInput extends StatelessWidget {
 }
 
 /// Grobe Distanzangabe, wie sie in Suchlisten nützlich ist.
-String formatDistance(double meters) {
-  if (meters < 100) return '${meters.round()} m';
-  if (meters < 1000) return '${(meters / 10).round() * 10} m';
-  return '${(meters / 1000).toStringAsFixed(1).replaceAll('.', ',')} km';
+String formatDistance(BuildContext context, double meters) {
+  final locale = Localizations.localeOf(context).toString();
+  if (meters < 100) {
+    return '${NumberFormat.decimalPattern(locale).format(meters.round())} m';
+  }
+  if (meters < 1000) {
+    return '${NumberFormat.decimalPattern(locale).format((meters / 10).round() * 10)} m';
+  }
+  final km = NumberFormat.decimalPatternDigits(
+    locale: locale,
+    decimalDigits: 1,
+  ).format(meters / 1000);
+  return '$km km';
 }

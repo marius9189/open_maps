@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 
+import '../../l10n/generated/app_localizations.dart';
 import '../app_state.dart';
+import '../categories.dart';
 import '../widgets/stars.dart';
 
 Future<void> showPlaceEditor({
@@ -113,15 +115,13 @@ class _PlaceEditorState extends State<_PlaceEditor> {
 
     await widget.state.save(place);
     if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
+    final message = duplicate != null && widget.existing == null
+        ? l10n.savedDuplicate(name)
+        : l10n.savedToast;
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          duplicate != null && widget.existing == null
-              ? '„$name" gab es hier schon – ergänzt.'
-              : 'Gespeichert.',
-        ),
-      ),
+      SnackBar(content: Text(message)),
     );
   }
 
@@ -130,20 +130,23 @@ class _PlaceEditorState extends State<_PlaceEditor> {
     if (existing == null) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Ort entfernen?'),
-        content: Text('„${existing.name}" wird von deiner Karte genommen.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Abbrechen'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Entfernen'),
-          ),
-        ],
-      ),
+      builder: (context) {
+        final l10n = AppLocalizations.of(context);
+        return AlertDialog(
+          title: Text(l10n.deletePlaceTitle),
+          content: Text(l10n.deletePlaceBody(existing.name)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(l10n.delete),
+            ),
+          ],
+        );
+      },
     );
     if (confirmed != true || !mounted) return;
     await widget.state.delete(existing);
@@ -154,13 +157,8 @@ class _PlaceEditorState extends State<_PlaceEditor> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final grouped = <String, List<PlaceCategory>>{};
-    for (final category in placeCategories) {
-      grouped.putIfAbsent(category.group, () => []).add(category);
-    }
-    for (final categories in grouped.values) {
-      categories.sort((a, b) => a.de.compareTo(b.de));
-    }
+    final l10n = AppLocalizations.of(context);
+    final grouped = groupedCategories(l10n);
 
     return Padding(
       padding: EdgeInsets.only(
@@ -174,7 +172,9 @@ class _PlaceEditorState extends State<_PlaceEditor> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              widget.existing == null ? 'Ort merken' : 'Ort bearbeiten',
+              widget.existing == null
+                  ? l10n.addPlaceTitle
+                  : l10n.editPlaceTitle,
               style: theme.textTheme.titleLarge,
             ),
             const SizedBox(height: 12),
@@ -183,8 +183,8 @@ class _PlaceEditorState extends State<_PlaceEditor> {
               autofocus: widget.existing == null,
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
-                labelText: 'Name',
-                errorText: _nameError ? 'Bitte einen Namen eintragen' : null,
+                labelText: l10n.nameLabel,
+                errorText: _nameError ? l10n.nameRequired : null,
                 border: const OutlineInputBorder(),
               ),
               onChanged: (_) {
@@ -196,39 +196,38 @@ class _PlaceEditorState extends State<_PlaceEditor> {
               initialValue: _category,
               isExpanded: true,
               menuMaxHeight: 480,
-              decoration: const InputDecoration(
-                labelText: 'Kategorie',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: l10n.categoryLabel,
+                border: const OutlineInputBorder(),
               ),
               items: [
-                for (final group in categoryGroups)
-                  if ((grouped[group.id]?.isNotEmpty ?? false)) ...[
-                    DropdownMenuItem<String>(
-                      enabled: false,
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          group.de,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.primary,
-                            fontWeight: FontWeight.w700,
-                          ),
+                for (final entry in grouped) ...[
+                  DropdownMenuItem<String>(
+                    enabled: false,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        groupName(l10n, entry.group.id),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.primary,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
-                    for (final category in grouped[group.id]!)
-                      DropdownMenuItem<String>(
-                        value: category.id,
-                        child: Text(category.de),
-                      ),
-                  ],
+                  ),
+                  for (final category in entry.categories)
+                    DropdownMenuItem<String>(
+                      value: category.id,
+                      child: Text(categoryName(l10n, category.id)),
+                    ),
+                ],
               ],
               onChanged: (value) {
                 if (value != null) setState(() => _category = value);
               },
             ),
             const SizedBox(height: 16),
-            Text('Deine Sterne (privat)', style: theme.textTheme.labelLarge),
+            Text(l10n.yourStarsPrivate, style: theme.textTheme.labelLarge),
             StarsInput(
               value: _rating,
               onChanged: (value) => setState(() => _rating = value),
@@ -239,23 +238,25 @@ class _PlaceEditorState extends State<_PlaceEditor> {
               minLines: 2,
               maxLines: 5,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Notiz',
-                hintText: 'Was willst du dir merken?',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: l10n.noteLabel,
+                hintText: l10n.noteHintEditor,
+                border: const OutlineInputBorder(),
                 alignLabelWithHint: true,
               ),
             ),
             const SizedBox(height: 8),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Besucht'),
+              title: Text(l10n.visited),
               value: _visited,
               onChanged: (value) => setState(() => _visited = value),
             ),
             Text(
-              '${widget.point.lat.toStringAsFixed(5)}, '
-              '${widget.point.lon.toStringAsFixed(5)} · privat, nur auf diesem Gerät',
+              l10n.coordsPrivate(
+                widget.point.lat.toStringAsFixed(5),
+                widget.point.lon.toStringAsFixed(5),
+              ),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -267,12 +268,12 @@ class _PlaceEditorState extends State<_PlaceEditor> {
                   TextButton.icon(
                     onPressed: _delete,
                     icon: const Icon(Icons.delete_outline),
-                    label: const Text('Entfernen'),
+                    label: Text(l10n.delete),
                   ),
                 const Spacer(),
                 FilledButton(
                   onPressed: _save,
-                  child: const Text('Speichern'),
+                  child: Text(l10n.save),
                 ),
               ],
             ),

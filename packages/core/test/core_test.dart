@@ -56,21 +56,20 @@ void main() {
       expect(categoryFromOsm('leisure', 'fitness_centre'), 'fitness_centre');
     });
 
-    test('jede Kategorie hat eine beschriftete Gruppe', () {
+    test('jede Kategorie gehört zu einer bekannten Gruppe', () {
       final groups = {for (final group in categoryGroups) group.id: group};
       expect(groups.length, categoryGroups.length);
       for (final category in placeCategories) {
         final group = groups[category.group];
         expect(group, isNotNull, reason: category.id);
-        expect(group!.de, isNotEmpty);
       }
     });
 
     test('jede Kategorie-ID ist eindeutig und auflösbar', () {
       final ids = placeCategories.map((category) => category.id).toSet();
       expect(ids.length, placeCategories.length);
-      expect(categoryById('clothes')?.de, 'Kleidung');
-      expect(categoryById('place_of_worship')?.de, 'Religiöser Ort');
+      expect(categoryById('clothes')?.group, 'einkaufen');
+      expect(categoryById('place_of_worship')?.group, 'sonstiges');
     });
   });
 
@@ -85,6 +84,14 @@ void main() {
       expect(matchCategories('Bäckereien').first.id, 'bakery');
       expect(matchCategories('Apotheke Linden'), isEmpty);
       expect(matchCategories('Essen'), isEmpty);
+    });
+
+    test('das Label der Oberfläche zählt mit', () {
+      final english = {'bakery': 'Bakery'};
+      expect(
+        matchCategories('Bakery', label: (id) => english[id] ?? id).first.id,
+        'bakery',
+      );
     });
 
     test('jede Kategorie hat OSM-Tags außer Sonstiges', () {

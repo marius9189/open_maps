@@ -1,7 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:open_maps_core/open_maps_core.dart';
+
+import 'storage/settings_store.dart';
 
 /// Gemeinsamer Zustand der App: Orte, Kartenprofil, Adapter.
 /// Bewusst schmal – kein State-Management-Paket, nur ChangeNotifier.
@@ -14,6 +17,7 @@ class AppState extends ChangeNotifier {
   final PoiDetailsSource details;
   final ReviewSummarySource summaries;
   final WikiSource wiki;
+  final SettingsStore? settings;
 
   AppState({
     required this.store,
@@ -24,15 +28,25 @@ class AppState extends ChangeNotifier {
     required this.details,
     required this.summaries,
     required this.wiki,
+    this.settings,
   });
 
   List<Place> places = const [];
   List<PlaceList> lists = const [];
   bool ready = false;
 
+  /// `null` folgt der Systemsprache.
+  Locale? locale;
+
+  static const _localeKey = 'locale';
+
   StreamSubscription<List<Place>>? _sub;
 
   Future<void> init() async {
+    final stored = await settings?.read(_localeKey);
+    if (stored != null && stored.isNotEmpty && stored != 'system') {
+      locale = Locale(stored);
+    }
     places = await store.all();
     lists = await store.lists();
     ready = true;
@@ -56,6 +70,13 @@ class AppState extends ChangeNotifier {
 
   List<Place> inList(String listId) =>
       active.where((p) => p.listId == listId).toList();
+
+  /// Sprache wechseln; `null` bedeutet wieder Systemsprache.
+  Future<void> setLocale(Locale? next) async {
+    locale = next;
+    await settings?.write(_localeKey, next?.languageCode ?? 'system');
+    notifyListeners();
+  }
 
   Future<PlaceList> createList(String name) async {
     int sort = 0;
@@ -91,17 +112,29 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
-  List<Place> localMatches(String query) {
+  /// [categoryLabel] liefert den sichtbaren Kategorienamen in der aktuellen
+  /// Sprache; ohne Angabe wird die Kategorie-ID durchsucht.
+  List<Place> localMatches(
+    String query, {
+    String Function(String id)? categoryLabel,
+  }) {
     final needle = normalizeSearchText(query);
     if (needle.isEmpty) return active;
-    final categoryIds = matchCategories(query).map((c) => c.id).toSet();
+    final categoryIds = matchCategories(
+      query,
+      label: categoryLabel,
+    ).map((c) => c.id).toSet();
     return active.where((p) {
       if (categoryIds.contains(p.categoryId)) return true;
       if (normalizeSearchText(p.name).contains(needle)) return true;
       if (normalizeSearchText(p.note ?? '').contains(needle)) return true;
       if (p.tags.any((t) => normalizeSearchText(t).contains(needle))) return true;
       final category = p.category;
-      if (category != null && normalizeSearchText(category.de).contains(needle)) return true;
+      if (category != null &&
+          normalizeSearchText(categoryLabel?.call(category.id) ?? category.id)
+              .contains(needle)) {
+        return true;
+      }
       return false;
     }).toList();
   }

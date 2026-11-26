@@ -105,9 +105,14 @@ String _fold(String input) {
   return buffer.toString();
 }
 
-/// Sucht Kategorien zu einem Suchtext. Berücksichtigt Label, englischen
-/// Namen, ID und [categoryAliases]; Präfixe und Wortanfänge reichen.
-List<PlaceCategory> matchCategories(String query, {int limit = 5}) {
+/// Sucht Kategorien zu einem Suchtext. Berücksichtigt das sichtbare Label
+/// (über [label], in der Sprache der Oberfläche), die ID und
+/// [categoryAliases]; Präfixe und Wortanfänge reichen.
+List<PlaceCategory> matchCategories(
+  String query, {
+  int limit = 5,
+  String Function(String categoryId)? label,
+}) {
   final needle = normalizeSearchText(query);
   if (needle.length < 2) return const [];
 
@@ -115,8 +120,7 @@ List<PlaceCategory> matchCategories(String query, {int limit = 5}) {
   for (final category in placeCategories) {
     if (category.id == 'other') continue;
     final terms = <String>{
-      category.de,
-      category.en,
+      if (label != null) label(category.id),
       category.id.replaceAll('_', ' '),
       ...?categoryAliases[category.id],
     };
@@ -142,7 +146,9 @@ List<PlaceCategory> matchCategories(String query, {int limit = 5}) {
 
   matches.sort((a, b) {
     if (a.score != b.score) return a.score.compareTo(b.score);
-    return a.category.de.compareTo(b.category.de);
+    final left = label?.call(a.category.id) ?? a.category.id;
+    final right = label?.call(b.category.id) ?? b.category.id;
+    return left.toLowerCase().compareTo(right.toLowerCase());
   });
   return matches
       .take(limit)
