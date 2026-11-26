@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:open_maps/l10n/generated/app_localizations.dart';
 import 'package:open_maps/src/app_state.dart';
 import 'package:open_maps/src/places/detail_sheets.dart';
 import 'package:open_maps_core/open_maps_core.dart';
@@ -16,6 +17,9 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('de'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: Stack(
             children: [

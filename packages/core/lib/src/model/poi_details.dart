@@ -1,3 +1,7 @@
+/// Barrierefreiheit eines POI, wie OpenStreetMap sie angibt. Die Anzeige
+/// übersetzt den Wert; gespeichert wird nur die Stufe.
+enum WheelchairAccess { yes, limited, no }
+
 /// Angaben zu einem POI, die nicht in den Kartenkacheln stehen.
 class PoiDetails {
   const PoiDetails({
@@ -24,7 +28,7 @@ class PoiDetails {
   final String? phone;
   final String? openingHours;
   final String? operator;
-  final String? wheelchair;
+  final WheelchairAccess? wheelchair;
   final String? cuisine;
 
   /// Link auf das Objekt bei openstreetmap.org, falls bekannt.
@@ -48,5 +52,6 @@ class PoiDetails {
       phone == null &&
       openingHours == null &&
       operator == null &&
+      wheelchair == null &&
       cuisine == null;
 }

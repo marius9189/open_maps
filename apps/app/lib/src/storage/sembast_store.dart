@@ -5,9 +5,11 @@ import 'package:open_maps_core/open_maps_core.dart';
 // später databaseFactoryIo eingesetzt, die Schnittstelle bleibt gleich.
 import 'package:sembast_web/sembast_web.dart';
 
+import 'settings_store.dart';
+
 /// Lokale Ablage als Dokumente. Kein SQL, weil ohnehin im Speicher gefiltert
 /// wird und die Menge klein bleibt (siehe Plan, Abschnitt 7).
-class SembastPlaceStore implements PlaceStore {
+class SembastPlaceStore implements PlaceStore, SettingsStore {
   SembastPlaceStore._(this._db);
 
   static Future<SembastPlaceStore> open([String name = 'open_maps.db']) async {
@@ -20,7 +22,16 @@ class SembastPlaceStore implements PlaceStore {
   final Database _db;
   static final _places = stringMapStoreFactory.store('places');
   static final _lists = stringMapStoreFactory.store('lists');
+  static final _settings = StoreRef<String, String>('settings');
   final _changes = StreamController<List<Place>>.broadcast();
+
+  @override
+  Future<String?> read(String key) => _settings.record(key).get(_db);
+
+  @override
+  Future<void> write(String key, String value) async {
+    await _settings.record(key).put(_db, value);
+  }
 
   Future<void> _emit() async {
     if (_changes.isClosed) return;

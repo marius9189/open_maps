@@ -1,0 +1,290 @@
+{
+  "@@locale": "de",
+  "appTitle": "Karte",
+  "languageToggle": "Sprache wechseln",
+  "cancel": "Abbrechen",
+  "save": "Speichern",
+  "delete": "Entfernen",
+  "back": "Zurück",
+  "nameLabel": "Name",
+  "noteLabel": "Notiz",
+  "searchHint": "Ort, Adresse oder POI suchen",
+  "clearSearch": "Suche leeren",
+  "locationUnavailable": "Standort nicht verfügbar – im Browser erlauben?",
+  "searchUnavailable": "Suche gerade nicht erreichbar.",
+  "filterDropped": "Im Kartenbereich nichts gefunden – Filter aufgehoben.",
+  "viewportOnly": "Nur im Kartenbereich",
+  "searchInViewport": "Im Kartenbereich suchen",
+  "viewportScope": "Kartenausschnitt",
+  "resultsCount": "{count, plural, =1{1 Treffer} other{{count} Treffer}}",
+  "@resultsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hideResults": "Trefferliste ausblenden",
+  "savePlace": "Ort merken",
+  "myPlaces": "Meine Orte",
+  "locationDenied": "Standort nicht erlaubt",
+  "myLocation": "Mein Standort",
+  "addPlaceTooltip": "Ort merken (oder Rechtsklick/Langdruck auf der Karte)",
+  "loadMore": "Weitere Treffer laden",
+  "loading": "Lädt …",
+  "ownPlace": "Eigener Ort",
+  "noResultsFor": "Kein Treffer für „{query}“.",
+  "@noResultsFor": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "placeGone": "Dieser Ort ist nicht mehr gespeichert.",
+  "visited": "Besucht",
+  "edit": "Bearbeiten",
+  "reviews": "Bewertungen",
+  "remember": "Merken",
+  "savedReviewPrivate": "Als Ort gemerkt. Deine Bewertung bleibt privat.",
+  "savedNamed": "„{name}“ gemerkt.",
+  "@savedNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "poiFooter": "POI aus OpenStreetMap · ODbL · Kontextmenü für Details",
+  "sourceOsm": "Aus OpenStreetMap",
+  "sourcePhoton": "Über Photon gefunden",
+  "sourceImport": "Importiert",
+  "sourceSelf": "Selbst angelegt",
+  "addPlaceTitle": "Ort merken",
+  "editPlaceTitle": "Ort bearbeiten",
+  "nameRequired": "Bitte einen Namen eintragen",
+  "categoryLabel": "Kategorie",
+  "yourStarsPrivate": "Deine Sterne (privat)",
+  "noteHintEditor": "Was willst du dir merken?",
+  "coordsPrivate": "{lat}, {lon} · privat, nur auf diesem Gerät",
+  "@coordsPrivate": {
+    "placeholders": {
+      "lat": {
+        "type": "String"
+      },
+      "lon": {
+        "type": "String"
+      }
+    }
+  },
+  "savedDuplicate": "„{name}“ gab es hier schon – ergänzt.",
+  "@savedDuplicate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "savedToast": "Gespeichert.",
+  "deletePlaceTitle": "Ort entfernen?",
+  "deletePlaceBody": "„{name}“ wird von deiner Karte genommen.",
+  "@deletePlaceBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "savedFolder": "Gespeichert",
+  "ratedFolder": "Meine Bewertungen",
+  "folderFallback": "Ordner",
+  "newFolder": "Neuer Ordner",
+  "create": "Anlegen",
+  "movePlace": "„{name}“ verschieben",
+  "@movePlace": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "filterHint": "Name, Notiz, Tag oder Kategorie",
+  "move": "Verschieben",
+  "placeCount": "{count, plural, =1{1 Ort} other{{count} Orte}}",
+  "@placeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "emptySaved": "Noch nichts gespeichert.",
+  "emptyVisited": "Noch kein Ort als besucht markiert.",
+  "emptyRated": "Noch keine eigene Bewertung abgegeben.",
+  "emptyList": "Dieser Ordner ist noch leer.",
+  "emptyRoot": "Noch nichts gemerkt. Tippe auf der Karte einen Ort an.",
+  "yourReview": "Deine Bewertung",
+  "private": "privat",
+  "noStars": "Noch keine Sterne",
+  "ratingOfFive": "{rating} von 5",
+  "@ratingOfFive": {
+    "placeholders": {
+      "rating": {
+        "type": "int"
+      }
+    }
+  },
+  "noteHintReview": "Was ist dir aufgefallen?",
+  "saveReview": "Bewertung speichern",
+  "notSavedYet": "Noch nicht gespeichert",
+  "savedStatus": "Gespeichert",
+  "tapStarsHint": "Sterne antippen und Notiz schreiben",
+  "address": "Adresse",
+  "openingHours": "Öffnungszeiten",
+  "website": "Website",
+  "phone": "Telefon",
+  "cuisine": "Küche",
+  "wheelchair": "Barrierefrei",
+  "operator": "Betreiber",
+  "copied": "{label} kopiert",
+  "@copied": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "copyLabel": "{label} kopieren",
+  "@copyLabel": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "osmContributors": "Angaben von OpenStreetMap-Mitwirkenden · ODbL",
+  "wheelchairYes": "ja",
+  "wheelchairLimited": "eingeschränkt",
+  "wheelchairNo": "nein",
+  "wikipedia": "Wikipedia",
+  "wikiAttribution": "Inhalte von Wikipedia · CC BY-SA 4.0",
+  "less": "weniger",
+  "more": "mehr",
+  "article": "Artikel",
+  "mangroveUnavailable": "Mangrove ist gerade nicht erreichbar.",
+  "noReviews": "Noch keine Bewertung bei Mangrove.",
+  "mangroveSource": "Quelle: Mangrove Reviews, CC BY 4.0",
+  "reviewsSummary": "{average} · {count, plural, =1{1 Bewertung} other{{count} Bewertungen}}",
+  "@reviewsSummary": {
+    "placeholders": {
+      "average": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewsLicense": "Bewertungen von Mangrove Reviews · Lizenz je Eintrag",
+  "starsTooltip": "{count, plural, =1{1 Stern} other{{count} Sterne}}",
+  "@starsTooltip": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "categoryBakery": "Bäckerei",
+  "categoryCafe": "Café",
+  "categoryRestaurant": "Restaurant",
+  "categoryBar": "Bar",
+  "categoryPub": "Kneipe",
+  "categoryFastFood": "Imbiss",
+  "categoryIceCream": "Eis",
+  "categoryBiergarten": "Biergarten",
+  "categorySupermarket": "Supermarkt",
+  "categoryConvenience": "Kiosk",
+  "categoryGreengrocer": "Obst und Gemüse",
+  "categoryButcher": "Metzgerei",
+  "categoryMarketplace": "Wochenmarkt",
+  "categoryPharmacy": "Apotheke",
+  "categoryDoctors": "Arzt",
+  "categoryDentist": "Zahnarzt",
+  "categoryHospital": "Krankenhaus",
+  "categoryVeterinary": "Tierarzt",
+  "categorySchool": "Schule",
+  "categoryKindergarten": "Kita",
+  "categoryLibrary": "Bibliothek",
+  "categoryUniversity": "Hochschule",
+  "categoryBank": "Bank",
+  "categoryAtm": "Geldautomat",
+  "categoryPost": "Post",
+  "categoryLaundry": "Wäscherei",
+  "categoryRepair": "Reparatur",
+  "categoryHairdresser": "Friseur",
+  "categoryHotel": "Hotel",
+  "categoryGuestHouse": "Pension",
+  "categoryCampSite": "Campingplatz",
+  "categoryPark": "Park",
+  "categoryPlayground": "Spielplatz",
+  "categorySportsCentre": "Sportanlage",
+  "categorySwimmingPool": "Schwimmbad",
+  "categoryCinema": "Kino",
+  "categoryTheatre": "Theater",
+  "categoryMuseum": "Museum",
+  "categoryViewpoint": "Aussichtspunkt",
+  "categoryBusStop": "Haltestelle",
+  "categoryParking": "Parkplatz",
+  "categoryFuel": "Tankstelle",
+  "categoryBicycleRepair": "Fahrradwerkstatt",
+  "categoryToilets": "Toilette",
+  "categoryDrinkingWater": "Trinkwasser",
+  "categoryBench": "Sitzbank",
+  "categoryOther": "Sonstiges",
+  "categoryClothes": "Kleidung",
+  "categoryShoes": "Schuhe",
+  "categoryBooks": "Bücher",
+  "categoryStationery": "Schreibwaren",
+  "categoryElectronics": "Elektronik",
+  "categoryFlorist": "Blumen",
+  "categoryOptician": "Optik",
+  "categoryJewelry": "Schmuck",
+  "categoryFurniture": "Möbel",
+  "categoryHardware": "Baumarkt",
+  "categorySports": "Sportgeschäft",
+  "categoryToys": "Spielwaren",
+  "categoryGift": "Geschenke",
+  "categoryBicycle": "Fahrradladen",
+  "categoryBeauty": "Kosmetik",
+  "categoryTravelAgency": "Reisebüro",
+  "categoryCarRental": "Mietwagen",
+  "categoryCaravanSite": "Wohnmobilstellplatz",
+  "categoryMotel": "Motel",
+  "categoryApartment": "Ferienwohnung",
+  "categoryAttraction": "Sehenswürdigkeit",
+  "categoryInformation": "Touristeninfo",
+  "categoryGallery": "Galerie",
+  "categoryFitnessCentre": "Fitnessstudio",
+  "categoryStadium": "Stadion",
+  "categoryRailwayStation": "Bahnhof",
+  "categoryTaxi": "Taxi",
+  "categoryCarRepair": "Werkstatt",
+  "categoryPlaceOfWorship": "Religiöser Ort",
+  "categoryCommunityCentre": "Gemeindezentrum",
+  "categoryTownhall": "Rathaus",
+  "categoryPolice": "Polizei",
+  "groupEssen": "Essen & Trinken",
+  "groupEinkaufen": "Einkaufen",
+  "groupGesundheit": "Gesundheit",
+  "groupBildung": "Bildung",
+  "groupDienstleistung": "Dienstleistungen",
+  "groupUnterkunft": "Unterkunft",
+  "groupFreizeit": "Freizeit & Kultur",
+  "groupVerkehr": "Verkehr",
+  "groupSonstiges": "Sonstiges",
+  "placeFallback": "Ort",
+  "expandDetails": "Details einblenden",
+  "collapseDetails": "Verkleinern",
+  "close": "Schließen",
+  "categorySearchFallback": "Kategoriensuche nicht erreichbar - nach Namen gesucht."
+}

@@ -356,7 +356,9 @@ void main() {
       within: box,
     );
 
-    expect(outcome.scopeLabel, 'Kartenausschnitt');
+    // Die Oberfläche beschriftet den Kartenausschnitt selbst; der Adapter
+    // liefert nur die Treffer.
+    expect(outcome.scopeLabel, isNull);
     expect(last.queryParameters['bbox'], '9.72,52.36,9.75,52.38');
     // Keine Ortsnamen-Auflösung, wenn die Box schon begrenzt.
     expect(last.queryParameters.containsKey('layer'), isFalse);

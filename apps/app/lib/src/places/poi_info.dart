@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../l10n/generated/app_localizations.dart';
+
 /// Adresse, Öffnungszeiten, Website und Telefon zu einem Ort. Kommt aus
 /// OpenStreetMap; Fehler bleiben still, die Bewertungen stehen darüber.
 class PoiInfoSection extends StatefulWidget {
@@ -81,49 +83,54 @@ class _Body extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     final rows = <Widget>[
       if (details.addressLine != null)
         _Row(
           icon: Icons.place_outlined,
-          label: 'Adresse',
+          label: l10n.address,
           value: details.addressLine!,
         ),
       if (details.openingHours != null)
         _Row(
           icon: Icons.schedule_outlined,
-          label: 'Öffnungszeiten',
+          label: l10n.openingHours,
           value: details.openingHours!,
         ),
       if (details.website != null)
         _Row(
           icon: Icons.public,
-          label: 'Website',
+          label: l10n.website,
           value: details.website!,
           link: details.website,
         ),
       if (details.phone != null)
         _Row(
           icon: Icons.call_outlined,
-          label: 'Telefon',
+          label: l10n.phone,
           value: details.phone!,
           link: 'tel:${details.phone!.replaceAll(' ', '')}',
         ),
       if (details.cuisine != null)
         _Row(
           icon: Icons.restaurant_outlined,
-          label: 'Küche',
+          label: l10n.cuisine,
           value: details.cuisine!,
         ),
       if (details.wheelchair != null)
         _Row(
           icon: Icons.accessible_outlined,
-          label: 'Barrierefrei',
-          value: details.wheelchair!,
+          label: l10n.wheelchair,
+          value: switch (details.wheelchair!) {
+            WheelchairAccess.yes => l10n.wheelchairYes,
+            WheelchairAccess.limited => l10n.wheelchairLimited,
+            WheelchairAccess.no => l10n.wheelchairNo,
+          },
         ),
       if (details.operator != null)
         _Row(
           icon: Icons.business_outlined,
-          label: 'Betreiber',
+          label: l10n.operator,
           value: details.operator!,
         ),
     ];
@@ -134,7 +141,7 @@ class _Body extends StatelessWidget {
         ...rows,
         if (rows.isNotEmpty) const SizedBox(height: 4),
         Text(
-          'Angaben von OpenStreetMap-Mitwirkenden · ODbL',
+          l10n.osmContributors,
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -161,7 +168,7 @@ class _Row extends StatelessWidget {
     await Clipboard.setData(ClipboardData(text: value));
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$label kopiert')),
+      SnackBar(content: Text(AppLocalizations.of(context).copied(label))),
     );
   }
 
@@ -210,7 +217,7 @@ class _Row extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: '$label kopieren',
+            tooltip: AppLocalizations.of(context).copyLabel(label),
             visualDensity: VisualDensity.compact,
             icon: const Icon(Icons.copy, size: 18),
             onPressed: () => _copy(context),

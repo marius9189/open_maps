@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 
 import '../app_state.dart';
+import '../categories.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../widgets/stars.dart';
 import 'detail_sheets.dart';
 
@@ -52,25 +54,25 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
   bool get _canMove =>
       _view == _FolderView.saved || _view == _FolderView.list;
 
-  String get _title {
+  String _title(AppLocalizations l10n) {
     switch (_view) {
       case _FolderView.root:
-        return 'Meine Orte';
+        return l10n.myPlaces;
       case _FolderView.saved:
-        return 'Gespeichert';
+        return l10n.savedFolder;
       case _FolderView.visited:
-        return 'Besucht';
+        return l10n.visited;
       case _FolderView.rated:
-        return 'Meine Bewertungen';
+        return l10n.ratedFolder;
       case _FolderView.list:
         for (final list in widget.state.lists) {
           if (list.id == _listId) return list.name;
         }
-        return 'Ordner';
+        return l10n.folderFallback;
     }
   }
 
-  List<Place> _placesOf(AppState state) {
+  List<Place> _placesOf(AppState state, AppLocalizations l10n) {
     final base = switch (_view) {
       _FolderView.root => state.active,
       _FolderView.saved => state.saved,
@@ -80,22 +82,29 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
         _listId == null ? const <Place>[] : state.inList(_listId!),
     };
     if (_query.isEmpty) return base;
-    final matching = state.localMatches(_query).map((p) => p.id).toSet();
+    final matching = state
+        .localMatches(
+          _query,
+          categoryLabel: (id) => categoryName(l10n, id),
+        )
+        .map((p) => p.id)
+        .toSet();
     return base.where((p) => matching.contains(p.id)).toList();
   }
 
   Future<String?> _askFolderName() async {
     var input = '';
+    final l10n = AppLocalizations.of(context);
     final name = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Neuer Ordner'),
+        title: Text(l10n.newFolder),
         content: TextField(
           autofocus: true,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(
-            labelText: 'Name',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText: l10n.nameLabel,
+            border: const OutlineInputBorder(),
           ),
           onChanged: (value) => input = value,
           onSubmitted: (value) => Navigator.pop(context, value),
@@ -103,11 +112,11 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Abbrechen'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, input),
-            child: const Text('Anlegen'),
+            child: Text(l10n.create),
           ),
         ],
       ),
@@ -124,6 +133,7 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
 
   Future<void> _move(Place place) async {
     final state = widget.state;
+    final l10n = AppLocalizations.of(context);
     final target = await showModalBottomSheet<_MoveTarget>(
       context: context,
       showDragHandle: true,
@@ -135,14 +145,14 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: Text(
-                  '„${place.name}" verschieben',
+                  l10n.movePlace(place.name),
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
               if (place.listId != null)
                 ListTile(
                   leading: const Icon(Icons.bookmark_outline),
-                  title: const Text('Gespeichert'),
+                  title: Text(l10n.savedFolder),
                   onTap: () =>
                       Navigator.pop(context, const _MoveTarget(null)),
                 ),
@@ -157,7 +167,7 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
               const Divider(height: 16),
               ListTile(
                 leading: const Icon(Icons.create_new_folder_outlined),
-                title: const Text('Neuer Ordner'),
+                title: Text(l10n.newFolder),
                 onTap: () =>
                     Navigator.pop(context, const _MoveTarget.create()),
               ),
@@ -203,6 +213,7 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
   Widget _buildFolders(BuildContext context) {
     final state = widget.state;
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     return Flexible(
       child: ListView(
         shrinkWrap: true,
@@ -211,7 +222,7 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Row(
               children: [
-                Text('Meine Orte', style: theme.textTheme.titleLarge),
+                Text(l10n.myPlaces, style: theme.textTheme.titleLarge),
                 const SizedBox(width: 8),
                 Text(
                   '${state.active.length}',
@@ -225,21 +236,21 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
           _folderTile(
             context,
             icon: Icons.bookmark_outline,
-            title: 'Gespeichert',
+            title: l10n.savedFolder,
             count: state.saved.length,
             onTap: () => _open(_FolderView.saved),
           ),
           _folderTile(
             context,
             icon: Icons.check_circle_outline,
-            title: 'Besucht',
+            title: l10n.visited,
             count: state.visited.length,
             onTap: () => _open(_FolderView.visited),
           ),
           _folderTile(
             context,
             icon: Icons.star_outline,
-            title: 'Meine Bewertungen',
+            title: l10n.ratedFolder,
             count: state.rated.length,
             onTap: () => _open(_FolderView.rated),
           ),
@@ -255,7 +266,7 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
           const Divider(height: 16),
           ListTile(
             leading: const Icon(Icons.create_new_folder_outlined),
-            title: const Text('Neuer Ordner'),
+            title: Text(l10n.newFolder),
             onTap: _createFolder,
           ),
           const SizedBox(height: 8),
@@ -274,7 +285,7 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
     return ListTile(
       leading: Icon(icon),
       title: Text(title),
-      subtitle: Text(_countLabel(count)),
+      subtitle: Text(AppLocalizations.of(context).placeCount(count)),
       trailing: const Icon(Icons.chevron_right),
       onTap: onTap,
     );
@@ -282,7 +293,8 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
 
   Widget _buildPlaces(BuildContext context) {
     final theme = Theme.of(context);
-    final places = _placesOf(widget.state);
+    final l10n = AppLocalizations.of(context);
+    final places = _placesOf(widget.state, l10n);
     return Flexible(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -292,13 +304,13 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
             child: Row(
               children: [
                 IconButton(
-                  tooltip: 'Zurück',
+                  tooltip: l10n.back,
                   onPressed: _back,
                   icon: const Icon(Icons.arrow_back),
                 ),
                 Expanded(
                   child: Text(
-                    _title,
+                    _title(l10n),
                     style: theme.textTheme.titleLarge,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -318,10 +330,10 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
             child: TextField(
               controller: _filter,
               onChanged: (value) => setState(() => _query = value),
-              decoration: const InputDecoration(
-                hintText: 'Name, Notiz, Tag oder Kategorie',
-                prefixIcon: Icon(Icons.filter_alt_outlined),
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                hintText: l10n.filterHint,
+                prefixIcon: const Icon(Icons.filter_alt_outlined),
+                border: const OutlineInputBorder(),
                 isDense: true,
               ),
             ),
@@ -332,8 +344,8 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
               padding: const EdgeInsets.all(24),
               child: Text(
                 _query.isNotEmpty
-                    ? 'Kein Treffer für „$_query".'
-                    : _emptyLabel,
+                    ? l10n.noResultsFor(_query)
+                    : _emptyLabel(l10n),
                 textAlign: TextAlign.center,
               ),
             )
@@ -354,7 +366,7 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
                     title: Text(place.name),
                     subtitle: Text(
                       [
-                        place.category?.de ?? 'Sonstiges',
+                        categoryName(l10n, place.categoryId),
                         if ((place.note ?? '').isNotEmpty) place.note!,
                       ].join(' · '),
                       maxLines: 1,
@@ -367,7 +379,7 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
                           Stars(value: place.myRating!.toDouble(), size: 12),
                         if (_canMove)
                           IconButton(
-                            tooltip: 'Verschieben',
+                            tooltip: l10n.move,
                             onPressed: () => _move(place),
                             icon: const Icon(Icons.drive_file_move_outline),
                           ),
@@ -398,18 +410,18 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
     );
   }
 
-  String get _emptyLabel {
+  String _emptyLabel(AppLocalizations l10n) {
     switch (_view) {
       case _FolderView.saved:
-        return 'Noch nichts gespeichert.';
+        return l10n.emptySaved;
       case _FolderView.visited:
-        return 'Noch kein Ort als besucht markiert.';
+        return l10n.emptyVisited;
       case _FolderView.rated:
-        return 'Noch keine eigene Bewertung abgegeben.';
+        return l10n.emptyRated;
       case _FolderView.list:
-        return 'Dieser Ordner ist noch leer.';
+        return l10n.emptyList;
       case _FolderView.root:
-        return 'Noch nichts gemerkt. Tippe auf der Karte einen Ort an.';
+        return l10n.emptyRoot;
     }
   }
 }
@@ -424,5 +436,3 @@ class _MoveTarget {
   final String? listId;
   final bool createFolder;
 }
-
-String _countLabel(int count) => '$count ${count == 1 ? 'Ort' : 'Orte'}';

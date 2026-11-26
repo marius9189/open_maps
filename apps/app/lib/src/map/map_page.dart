@@ -2,10 +2,13 @@ import 'dart:async';
 import 'dart:math' show Point;
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 
+import '../../l10n/generated/app_localizations.dart';
 import '../app_state.dart';
+import '../categories.dart';
 import '../location/location_tracker.dart';
 import '../places/detail_sheets.dart';
 import '../places/place_editor.dart';
@@ -73,18 +76,18 @@ class _MapPageState extends State<MapPage> {
   String? _scopeLabel;
   bool _withinViewport = false;
   bool _searching = false;
-  String? _searchError;
+  bool _searchFailed = false;
 
   /// Ausgewählter Kategorie-Filter (Photon `osm_tag`), null = alle.
   String? _tag;
 
   static const _categories = <_Category>[
-    _Category('Apotheke', 'amenity:pharmacy'),
-    _Category('Café', 'amenity:cafe'),
-    _Category('Restaurant', 'amenity:restaurant'),
-    _Category('Bäckerei', 'shop:bakery'),
-    _Category('Supermarkt', 'shop:supermarket'),
-    _Category('Tankstelle', 'amenity:fuel'),
+    _Category('pharmacy', 'amenity:pharmacy'),
+    _Category('cafe', 'amenity:cafe'),
+    _Category('restaurant', 'amenity:restaurant'),
+    _Category('bakery', 'shop:bakery'),
+    _Category('supermarket', 'shop:supermarket'),
+    _Category('fuel', 'amenity:fuel'),
   ];
 
   /// Nachladen: angeforderte Menge (Photon max. 50), gelieferte Menge, Stand.
@@ -597,8 +600,8 @@ class _MapPageState extends State<MapPage> {
       if (!mounted) return;
       setState(() => _locationDenied = true);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Standort nicht verfügbar – im Browser erlauben?'),
+        SnackBar(
+          content: Text(AppLocalizations.of(context).locationUnavailable),
         ),
       );
     }
@@ -618,6 +621,7 @@ class _MapPageState extends State<MapPage> {
   Future<void> _runSearch({bool more = false}) async {
     final query = _searchField.text.trim();
     if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
     if (query.length < 2) {
       _resetResults();
       await _syncResults();
@@ -634,7 +638,7 @@ class _MapPageState extends State<MapPage> {
       _summaries.clear();
       setState(() {
         _searching = true;
-        _searchError = null;
+        _searchFailed = false;
         _selectedResult = null;
       });
     }
@@ -644,8 +648,12 @@ class _MapPageState extends State<MapPage> {
     final own = _ownResults(query, center, within);
     // Kategorie-Chips haben Vorrang; sonst darf auch der Suchtext eine
     // Kategorie treffen („Klamotten" → Kleidung).
-    final categoryMatches =
-        _tag == null ? matchCategories(query) : const <PlaceCategory>[];
+    final categoryMatches = _tag == null
+        ? matchCategories(
+            query,
+            label: (id) => categoryName(l10n, id),
+          )
+        : const <PlaceCategory>[];
     final category =
         categoryMatches.isEmpty ? null : categoryMatches.first;
     var categoryFallback = false;
@@ -661,7 +669,10 @@ class _MapPageState extends State<MapPage> {
               limit: _searchLimit,
               within: scoped ? within : null,
             );
-            return SearchOutcome(results, scopeLabel: category.de);
+            return SearchOutcome(
+              results,
+              scopeLabel: categoryName(l10n, category.id),
+            );
           } catch (_) {
             categoryFallback = true;
             // Photon als Rückfall, damit die Suche nicht ganz ausfällt.
@@ -697,29 +708,28 @@ class _MapPageState extends State<MapPage> {
       setState(() {
         _results = merged;
         _remoteCount = outcome.results.length;
-        _scopeLabel = outcome.scopeLabel;
+        _scopeLabel = filterDropped
+            ? null
+            : outcome.scopeLabel ??
+                (within != null ? l10n.viewportScope : null);
         if (!more) _selectedResult = null;
         _searching = false;
         _loadingMore = false;
       });
       await _syncResults();
 
-      if (filterDropped) {
+      if (filterDropped && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Im Kartenbereich nichts gefunden – Filter aufgehoben.',
-            ),
-            duration: Duration(seconds: 3),
+          SnackBar(
+            content: Text(l10n.filterDropped),
+            duration: const Duration(seconds: 3),
           ),
         );
       } else if (categoryFallback && !more && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Kategoriensuche nicht erreichbar – nach Namen gesucht.',
-            ),
-            duration: Duration(seconds: 3),
+          SnackBar(
+            content: Text(l10n.categorySearchFallback),
+            duration: const Duration(seconds: 3),
           ),
         );
       }
@@ -739,8 +749,7 @@ class _MapPageState extends State<MapPage> {
         _scopeLabel = null;
         _searching = false;
         _loadingMore = false;
-        _searchError =
-            own.isEmpty ? 'Suche gerade nicht erreichbar.' : null;
+        _searchFailed = own.isEmpty;
       });
       await _syncResults();
     }
@@ -783,7 +792,7 @@ class _MapPageState extends State<MapPage> {
       _scopeLabel = null;
       _searching = false;
       _loadingMore = false;
-      _searchError = null;
+      _searchFailed = false;
     });
   }
 
@@ -793,8 +802,12 @@ class _MapPageState extends State<MapPage> {
     GeoPoint center,
     GeoBounds? within,
   ) {
+    final l10n = AppLocalizations.of(context);
     return _state
-        .localMatches(query)
+        .localMatches(
+          query,
+          categoryLabel: (id) => categoryName(l10n, id),
+        )
         .where((place) =>
             within == null ||
             within.contains(GeoPoint(place.lat, place.lon)))
@@ -803,7 +816,8 @@ class _MapPageState extends State<MapPage> {
           (place) => SearchResult(
             label: place.name,
             subtitle: [
-              'Eigener Ort',
+              l10n.ownPlace,
+              categoryName(l10n, place.categoryId),
               if ((place.note ?? '').isNotEmpty) place.note!,
             ].join(' · '),
             point: GeoPoint(place.lat, place.lon),
@@ -1058,9 +1072,15 @@ class _MapPageState extends State<MapPage> {
     );
   }
 
+  void _toggleLanguage() {
+    final current = Localizations.localeOf(context).languageCode;
+    _state.setLocale(Locale(current == 'en' ? 'de' : 'en'));
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       body: Stack(
         children: [
@@ -1130,8 +1150,8 @@ class _MapPageState extends State<MapPage> {
                               ),
                               label: Text(
                                 _withinViewport
-                                    ? 'Nur im Kartenbereich'
-                                    : 'Im Kartenbereich suchen',
+                                    ? l10n.viewportOnly
+                                    : l10n.searchInViewport,
                               ),
                               selected: _withinViewport,
                               showCheckmark: false,
@@ -1143,7 +1163,7 @@ class _MapPageState extends State<MapPage> {
                             for (final category in _categories) ...[
                               const SizedBox(width: 6),
                               FilterChip(
-                                label: Text(category.label),
+                                label: Text(categoryName(l10n, category.id)),
                                 selected: _tag == category.tag,
                                 showCheckmark: false,
                                 onSelected: (value) {
@@ -1158,11 +1178,11 @@ class _MapPageState extends State<MapPage> {
                         ),
                       ),
                     ),
-                  if (_searchError != null)
+                  if (_searchFailed)
                     _Panel(
                       child: Padding(
                         padding: const EdgeInsets.all(12),
-                        child: Text(_searchError!),
+                        child: Text(l10n.searchUnavailable),
                       ),
                     ),
                   if (_results.isNotEmpty)
@@ -1181,13 +1201,13 @@ class _MapPageState extends State<MapPage> {
                               child: Row(
                                 children: [
                                   Text(
-                                    '${_results.length} Treffer'
+                                    '${l10n.resultsCount(_results.length)}'
                                     '${_scopeLabel == null ? '' : ' · $_scopeLabel'}',
                                     style: theme.textTheme.labelLarge,
                                   ),
                                   const Spacer(),
                                   IconButton(
-                                    tooltip: 'Trefferliste ausblenden',
+                                    tooltip: l10n.hideResults,
                                     icon: const Icon(Icons.close, size: 18),
                                     onPressed: _clearResults,
                                   ),
@@ -1216,7 +1236,7 @@ class _MapPageState extends State<MapPage> {
                                   );
                                   final categoryLabel =
                                       (category != null && category.id != 'other')
-                                          ? category.de
+                                          ? categoryName(l10n, category.id)
                                           : null;
                                   return ListTile(
                                     dense: true,
@@ -1283,7 +1303,11 @@ class _MapPageState extends State<MapPage> {
                                                       ),
                                                       const SizedBox(width: 4),
                                                       Text(
-                                                        '${summary.average.toStringAsFixed(1).replaceAll('.', ',')}'
+                                                        '${NumberFormat.decimalPatternDigits(
+                                                          locale: Localizations.localeOf(context)
+                                                              .toString(),
+                                                          decimalDigits: 1,
+                                                        ).format(summary.average)}'
                                                         ' · ${summary.count}',
                                                         style: theme.textTheme
                                                             .bodySmall,
@@ -1299,11 +1323,12 @@ class _MapPageState extends State<MapPage> {
                                         if (result.distanceMeters != null)
                                           Text(
                                             formatDistance(
+                                              context,
                                               result.distanceMeters!,
                                             ),
                                           ),
                                         IconButton(
-                                          tooltip: 'Ort merken',
+                                          tooltip: l10n.savePlace,
                                           icon: const Icon(
                                             Icons.bookmark_add_outlined,
                                           ),
@@ -1337,8 +1362,20 @@ class _MapPageState extends State<MapPage> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 FloatingActionButton.small(
+                  heroTag: 'language',
+                  tooltip: l10n.languageToggle,
+                  onPressed: _toggleLanguage,
+                  child: Text(
+                    Localizations.localeOf(context).languageCode == 'en'
+                        ? 'DE'
+                        : 'EN',
+                    style: theme.textTheme.labelMedium,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                FloatingActionButton.small(
                   heroTag: 'places',
-                  tooltip: 'Meine Orte',
+                  tooltip: l10n.myPlaces,
                   onPressed: _showPlaces,
                   child: const Icon(Icons.bookmarks_outlined),
                 ),
@@ -1346,8 +1383,8 @@ class _MapPageState extends State<MapPage> {
                 FloatingActionButton.small(
                   heroTag: 'locate',
                   tooltip: _locationDenied
-                      ? 'Standort nicht erlaubt'
-                      : 'Mein Standort',
+                      ? l10n.locationDenied
+                      : l10n.myLocation,
                   onPressed: _locate,
                   child: Icon(
                     _locationDenied
@@ -1358,7 +1395,7 @@ class _MapPageState extends State<MapPage> {
                 const SizedBox(height: 10),
                 FloatingActionButton(
                   heroTag: 'add',
-                  tooltip: 'Ort merken (oder Rechtsklick/Langdruck auf der Karte)',
+                  tooltip: l10n.addPlaceTooltip,
                   onPressed: _addAtCenter,
                   child: const Icon(Icons.add_location_alt_outlined),
                 ),
@@ -1390,6 +1427,7 @@ class _SearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Material(
       elevation: 4,
       borderRadius: BorderRadius.circular(12),
@@ -1400,7 +1438,7 @@ class _SearchBar extends StatelessWidget {
         onChanged: onChanged,
         onSubmitted: onSubmitted,
         decoration: InputDecoration(
-          hintText: 'Ort, Adresse oder POI suchen',
+          hintText: l10n.searchHint,
           prefixIcon: busy
               ? const Padding(
                   padding: EdgeInsets.all(14),
@@ -1412,7 +1450,7 @@ class _SearchBar extends StatelessWidget {
                 )
               : const Icon(Icons.search),
           suffixIcon: IconButton(
-            tooltip: 'Suche leeren',
+            tooltip: l10n.clearSearch,
             icon: const Icon(Icons.close),
             onPressed: onClear,
           ),
@@ -1454,6 +1492,7 @@ class _LoadMoreTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
       child: TextButton.icon(
@@ -1465,16 +1504,16 @@ class _LoadMoreTile extends StatelessWidget {
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
             : const Icon(Icons.expand_more),
-        label: Text(loading ? 'L�dt �' : 'Weitere Treffer laden'),
+        label: Text(loading ? l10n.loading : l10n.loadMore),
       ),
     );
   }
 }
 
 class _Category {
-  const _Category(this.label, this.tag);
+  const _Category(this.id, this.tag);
 
-  final String label;
+  final String id;
   final String tag;
 }
 

@@ -174,10 +174,10 @@ class NominatimPoiDetailsSource implements PoiDetailsSource {
     return 'https://$value';
   }
 
-  String? _wheelchair(String? value) => switch (value) {
-        'yes' => 'ja',
-        'limited' => 'eingeschränkt',
-        'no' => 'nein',
+  WheelchairAccess? _wheelchair(String? value) => switch (value) {
+        'yes' => WheelchairAccess.yes,
+        'limited' => WheelchairAccess.limited,
+        'no' => WheelchairAccess.no,
         _ => null,
       };
 }

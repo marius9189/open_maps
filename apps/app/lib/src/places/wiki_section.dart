@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../l10n/generated/app_localizations.dart';
+
 /// Wikipedia-Artikel in der Nähe: Einleitung, auf Wunsch ganz.
 class WikiSection extends StatefulWidget {
   const WikiSection({
@@ -71,13 +73,16 @@ class _WikiSectionState extends State<WikiSection> {
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
                 const SizedBox(width: 6),
-                Text('Wikipedia', style: theme.textTheme.titleSmall),
+                Text(
+                  AppLocalizations.of(context).wikipedia,
+                  style: theme.textTheme.titleSmall,
+                ),
               ],
             ),
             const SizedBox(height: 8),
             ...articles.map((article) => _ArticleCard(article: article)),
             Text(
-              'Inhalte von Wikipedia · CC BY-SA 4.0',
+              AppLocalizations.of(context).wikiAttribution,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -107,6 +112,7 @@ class _ArticleCardState extends State<_ArticleCard> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     final article = widget.article;
     final long = article.extract.length > _collapsedChars;
 
@@ -135,7 +141,7 @@ class _ArticleCardState extends State<_ArticleCard> {
                   padding: EdgeInsets.zero,
                   visualDensity: VisualDensity.compact,
                 ),
-                child: Text(_expanded ? 'weniger' : 'mehr'),
+                child: Text(_expanded ? l10n.less : l10n.more),
               ),
             const Spacer(),
             TextButton.icon(
@@ -144,7 +150,7 @@ class _ArticleCardState extends State<_ArticleCard> {
                 mode: LaunchMode.externalApplication,
               ),
               icon: const Icon(Icons.open_in_new, size: 16),
-              label: const Text('Artikel'),
+              label: Text(l10n.article),
               style: TextButton.styleFrom(
                 visualDensity: VisualDensity.compact,
               ),

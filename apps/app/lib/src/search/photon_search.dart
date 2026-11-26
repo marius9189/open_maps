@@ -41,7 +41,9 @@ class PhotonSearch implements SearchProvider {
         bbox: within,
         tags: tags,
       );
-      return SearchOutcome(results, scopeLabel: 'Kartenausschnitt');
+      // Die Oberfläche beschriftet den Ausschnitt selbst; der Treffer hier
+      // ist kein aufgelöster Ortsname.
+      return SearchOutcome(results);
     }
 
     final scope = await _resolveScope(text, near);

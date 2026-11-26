@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 
+import '../../l10n/generated/app_localizations.dart';
 import '../widgets/stars.dart';
 
 /// Eigene, private Bewertung eines Ortes: Sterne und Notiz, ausdrücklich
@@ -71,12 +72,13 @@ class _OwnReviewSectionState extends State<OwnReviewSection> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     final hint = _dirty
-        ? 'Noch nicht gespeichert'
+        ? l10n.notSavedYet
         : (_place.myRating != null ||
                 (_place.note != null && _place.note!.isNotEmpty))
-            ? 'Gespeichert'
-            : 'Sterne antippen und Notiz schreiben';
+            ? l10n.savedStatus
+            : l10n.tapStarsHint;
 
     return Card(
       margin: EdgeInsets.zero,
@@ -98,10 +100,10 @@ class _OwnReviewSectionState extends State<OwnReviewSection> {
                   color: theme.colorScheme.primary,
                 ),
                 const SizedBox(width: 8),
-                Text('Deine Bewertung', style: theme.textTheme.titleSmall),
+                Text(l10n.yourReview, style: theme.textTheme.titleSmall),
                 const SizedBox(width: 8),
                 Text(
-                  'privat',
+                  l10n.private,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -118,7 +120,7 @@ class _OwnReviewSectionState extends State<OwnReviewSection> {
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    _rating == null ? 'Noch keine Sterne' : '$_rating von 5',
+                    _rating == null ? l10n.noStars : l10n.ratingOfFive(_rating!),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -132,11 +134,11 @@ class _OwnReviewSectionState extends State<OwnReviewSection> {
               minLines: 2,
               maxLines: 5,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Notiz',
-                hintText: 'Was ist dir aufgefallen?',
+              decoration: InputDecoration(
+                labelText: l10n.noteLabel,
+                hintText: l10n.noteHintReview,
                 alignLabelWithHint: true,
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 8),
@@ -154,7 +156,7 @@ class _OwnReviewSectionState extends State<OwnReviewSection> {
                 FilledButton.icon(
                   onPressed: _dirty ? _save : null,
                   icon: const Icon(Icons.save_outlined, size: 18),
-                  label: const Text('Bewertung speichern'),
+                  label: Text(l10n.saveReview),
                 ),
               ],
             ),

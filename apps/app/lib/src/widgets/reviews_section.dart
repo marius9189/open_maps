@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 
+import '../../l10n/generated/app_localizations.dart';
 import '../widgets/stars.dart';
 
 /// Bewertungen zu einem Subjekt, gelesen aus Mangrove.
@@ -39,6 +41,7 @@ class _ReviewsSectionState extends State<ReviewsSection> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     return FutureBuilder<List<Review>>(
       future: _future,
       builder: (context, snapshot) {
@@ -50,7 +53,7 @@ class _ReviewsSectionState extends State<ReviewsSection> {
         }
         if (snapshot.hasError) {
           return Text(
-            'Mangrove ist gerade nicht erreichbar.',
+            l10n.mangroveUnavailable,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -62,12 +65,12 @@ class _ReviewsSectionState extends State<ReviewsSection> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Noch keine Bewertung bei Mangrove.',
+                l10n.noReviews,
                 style: theme.textTheme.bodyMedium,
               ),
               const SizedBox(height: 4),
               Text(
-                'Quelle: Mangrove Reviews, CC BY 4.0',
+                l10n.mangroveSource,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -78,6 +81,10 @@ class _ReviewsSectionState extends State<ReviewsSection> {
 
         final average =
             reviews.fold<int>(0, (sum, r) => sum + r.rating) / reviews.length;
+        final averageText = NumberFormat.decimalPatternDigits(
+          locale: Localizations.localeOf(context).toString(),
+          decimalDigits: 1,
+        ).format(average);
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -87,8 +94,7 @@ class _ReviewsSectionState extends State<ReviewsSection> {
                 Stars(value: average, size: 18),
                 const SizedBox(width: 8),
                 Text(
-                  '${average.toStringAsFixed(1).replaceAll('.', ',')} · ${reviews.length} '
-                  '${reviews.length == 1 ? 'Bewertung' : 'Bewertungen'}',
+                  l10n.reviewsSummary(averageText, reviews.length),
                   style: theme.textTheme.bodyMedium,
                 ),
               ],
@@ -97,7 +103,7 @@ class _ReviewsSectionState extends State<ReviewsSection> {
             ...reviews.take(10).map((r) => _ReviewTile(review: r)),
             const SizedBox(height: 4),
             Text(
-              'Bewertungen von Mangrove Reviews · Lizenz je Eintrag',
+              l10n.reviewsLicense,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -118,8 +124,9 @@ class _ReviewTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final date = review.createdAt.toLocal();
-    final dateText = '${date.day.toString().padLeft(2, '0')}.'
-        '${date.month.toString().padLeft(2, '0')}.${date.year}';
+    final dateText = DateFormat.yMd(
+      Localizations.localeOf(context).toString(),
+    ).format(date);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
