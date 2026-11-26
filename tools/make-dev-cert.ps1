@@ -32,11 +32,16 @@ $pfx = Join-Path $OutDir 'server.pfx'
 $secret = ConvertTo-SecureString -String $Password -Force -AsPlainText
 
 # Stammzertifikat; nur seine öffentliche Hälfte geht auf das iPhone.
+# Ohne `-KeyUsage CertSign` landete in der KeyUsage-Erweiterung nur
+# digitalSignature/keyEncipherment – so wie bei einem Blattzertifikat. iOS
+# nimmt ein solches Zertifikat zwar als Profil an, baut die Kette aber nicht
+# darauf auf: „Verbindung ist nicht privat“.
 $ca = New-SelfSignedCertificate `
   -Subject 'CN=Mangrove Dev CA' `
   -CertStoreLocation Cert:\CurrentUser\My `
   -KeyAlgorithm RSA -KeyLength 3072 -KeyExportPolicy Exportable `
   -NotAfter (Get-Date).AddYears(5) `
+  -KeyUsage CertSign, CRLSign `
   -TextExtension @('2.5.29.19={critical}{text}ca=1')
 
 # Serverzertifikat mit den Heimnetz-Adressen, vom Stamm signiert.
@@ -46,6 +51,7 @@ $server = New-SelfSignedCertificate `
   -Signer $ca `
   -KeyAlgorithm RSA -KeyLength 2048 -KeyExportPolicy Exportable `
   -NotAfter (Get-Date).AddYears(1) `
+  -KeyUsage DigitalSignature, KeyEncipherment `
   -TextExtension @("2.5.29.17={text}$san", '2.5.29.19={critical}{text}ca=0')
 
 Export-Certificate -Cert $ca -FilePath $caCer -Type CERT | Out-Null
