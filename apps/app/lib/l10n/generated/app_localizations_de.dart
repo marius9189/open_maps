@@ -767,6 +767,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get pasteUnavailable => 'Zwischenablage leer oder nicht lesbar.';
 
   @override
+  String get pasteBlocked =>
+      'Der Browser gibt die Zwischenablage nicht heraus. Füge die Passphrase direkt im Feld ein (Strg+V, am iPhone im Feld lange drücken). Damit der Knopf wieder geht, erlaube den Zugriff in den Seiteneinstellungen.';
+
+  @override
   String get unlock => 'Entsperren';
 
   @override
