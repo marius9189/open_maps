@@ -12,6 +12,7 @@ class SearchResult {
     this.sourceRef,
     this.distanceMeters,
     this.kind,
+    this.placeId,
   });
 
   final String label;
@@ -25,6 +26,10 @@ class SearchResult {
   /// Grobe Art des Treffers, z. B. `city`, `district`, `locality`, `house`.
   /// Bestimmt, wie weit ein aufgelöster Ortsname greift.
   final String? kind;
+
+  /// Gesetzt, wenn der Treffer ein bereits gemerkter Ort ist. Dann führt der
+  /// Weg direkt in dessen Details statt in einen neuen Entwurf.
+  final String? placeId;
 }
 
 /// Ergebnis einer Suche. [scopeLabel] sagt, worauf die Suche eingegrenzt

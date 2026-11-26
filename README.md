@@ -67,6 +67,11 @@ implementiert.
   Drücken (Touch) auf der Karte öffnet den Editor genau an dieser Stelle;
   der Plus-Knopf nimmt die Kartenmitte. Die Ereignisse hängen am Dokument,
   weil das Karten-Canvas Flutter-Gesten schluckt (`context_gestures_web.dart`).
+- **Eigene Orte sind Teil der Suche.** Sie erscheinen vor den Netztreffern,
+  mit Amber-Pin und dem Vermerk „Eigener Ort"; ein Klick führt in ihre
+  Details statt in einen neuen Entwurf. Ein gleichnamiger Netztreffer an
+  derselben Stelle wird verdrängt, damit nichts doppelt in der Liste steht.
+  Fällt das Netz aus, bleiben die eigenen Treffer sichtbar.
 - **Suche:** Enthält der Text einen Ortsnamen („Apotheke Linden"), löst der
   Adapter ihn zuerst auf (Stadt, Stadtteil, Quartier, Platz) und sucht den
   Rest in dessen Umkreis – Stadt 10 km, Stadtteil 3 km, Quartier 1,5 km.
