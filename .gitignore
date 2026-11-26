@@ -8,4 +8,3 @@ build/
 *.iml
 node_modules/
 .openchamber/
-tools/.devcert/
