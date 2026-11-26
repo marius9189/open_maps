@@ -47,7 +47,7 @@ void main() {
       final scoped = params.containsKey('bbox');
       final placeOnly = request.url.query.contains('layer=');
 
-      if (placeOnly && q == 'Linden') {
+      if (placeOnly && q == 'linden') {
         return http.Response(
           jsonEncode({
             'features': [
@@ -64,7 +64,7 @@ void main() {
           headers: {'content-type': 'application/json'},
         );
       }
-      if (scoped && q == 'Apotheke') {
+      if (scoped && q == 'apotheke') {
         return http.Response(
           jsonEncode({
             'features': [
@@ -95,9 +95,40 @@ void main() {
     expect(outcome.results.single.distanceMeters, lessThan(4000));
 
     // Erste Abfrage löst den Ort auf, zweite sucht darin.
-    expect(requests.first.queryParameters['q'], 'Linden');
-    expect(requests.last.queryParameters['q'], 'Apotheke');
+    expect(requests.first.queryParameters['q'], 'linden');
+    expect(requests.last.queryParameters['q'], 'apotheke');
     expect(requests.last.queryParameters.containsKey('bbox'), isTrue);
+  });
+
+  test('Sonderzeichen ändern die Anfrage nicht', () async {
+    final queries = <String>[];
+    final client = MockClient((request) async {
+      if (request.url.query.contains('layer=')) {
+        return http.Response('{"features":[]}', 200);
+      }
+      queries.add(request.url.queryParameters['q'] ?? '');
+      return http.Response(
+        jsonEncode({
+          'features': [
+            feature(
+              name: "Bull's Kitchen",
+              type: 'house',
+              lat: 52.37,
+              lon: 9.73,
+            ),
+          ],
+        }),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+
+    final provider = PhotonSearch(client: client);
+    final apostrophe = await provider.search("Bull's");
+    final plain = await provider.search('bulls');
+
+    expect(queries, ['bulls', 'bulls']);
+    expect(apostrophe.results.single.label, plain.results.single.label);
   });
 
   test('exakt passender Name steht oben, auch wenn weiter weg', () async {

@@ -67,7 +67,7 @@ class WikipediaSource implements WikiSource {
           : articles.where((a) => _relevant(name, a.title)).toList();
 
       // Erst was exakt heißt, dann Wortanfang, dann der Rest nach Nähe.
-      final needle = _normalize(name ?? '');
+      final needle = normalizeSearchText(name ?? '');
       relevant.sort((a, b) {
         final rankA = _titleRank(a.title, needle);
         final rankB = _titleRank(b.title, needle);
@@ -118,7 +118,7 @@ class WikipediaSource implements WikiSource {
 
   int _titleRank(String title, String needle) {
     if (needle.isEmpty) return 1;
-    final normalized = _normalize(title);
+    final normalized = normalizeSearchText(title);
     if (normalized == needle) return 0;
     if (normalized.contains(needle)) return 1;
     return 2;
@@ -129,8 +129,8 @@ class WikipediaSource implements WikiSource {
   /// Kitchen" und „Altenburgisches Palais" teilen nichts – der Palais-Artikel
   /// ist nur der Nachbar.
   bool _relevant(String placeName, String title) {
-    final place = _normalize(placeName);
-    final article = _normalize(title);
+    final place = normalizeSearchText(placeName);
+    final article = normalizeSearchText(title);
     if (place.isEmpty) return false;
     if (article.contains(place) || place.contains(article)) return true;
 
@@ -149,12 +149,4 @@ class WikipediaSource implements WikiSource {
       .split(RegExp(r'[^a-z0-9]+'))
       .where((word) => word.length >= 4 && !_stopWords.contains(word))
       .toSet();
-
-  String _normalize(String input) => input
-      .toLowerCase()
-      .replaceAll('ä', 'a')
-      .replaceAll('ö', 'o')
-      .replaceAll('ü', 'u')
-      .replaceAll('ß', 'ss')
-      .trim();
 }

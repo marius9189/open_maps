@@ -133,6 +133,7 @@ implementiert.
 |---|---|---|
 | OpenFreeMap / OpenMapTiles / OpenStreetMap | Karte und POIs | ODbL |
 | Photon | Adress- und POI-Suche | OSM-Daten, ODbL |
+| Overpass API | Kategoriensuche im Umkreis | OSM-Daten, ODbL |
 | Mangrove Reviews | Bewertungen lesen | CC BY 4.0, je Eintrag auch CC BY-SA |
 
 Attribution wird aus dem Provider-Profil bzw. je Bewertung angezeigt.
