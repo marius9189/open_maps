@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'app_state.dart';
 import 'map/map_page.dart';
+import 'map/map_pointer.dart';
 import 'web/page_language_stub.dart'
     if (dart.library.js_interop) 'web/page_language_web.dart';
 
@@ -22,6 +23,9 @@ class OpenMapsApp extends StatelessWidget {
             return AppLocalizations.of(context).appTitle;
           },
           debugShowCheckedModeBanner: false,
+          // Die Karte ist ein HTML-Element unter der Flutter-Ebene: solange ein
+          // Blatt oder Dialog darüber liegt, bekommt sie keine Zeigerereignisse.
+          navigatorObservers: [mapPointerObserver],
           locale: state.locale,
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: AppLocalizations.localizationsDelegates,

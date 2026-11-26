@@ -30,8 +30,10 @@ void installContextGestures({
   document.addEventListener(
     'contextmenu',
     (web.Event event) {
+      // Ein Eingabefeld behält sein eigenes Kontextmenü (Einfügen,
+      // Rechtschreibung) – auch für Passwortmanager.
+      if (_fromEditable(event)) return;
       if (!isActive()) return;
-      if (_isEditable(event.target)) return;
       final mouse = event as web.MouseEvent;
       final x = mouse.clientX.toDouble();
       final y = mouse.clientY.toDouble();
@@ -49,6 +51,12 @@ void installContextGestures({
   document.addEventListener(
     'touchstart',
     (web.Event event) {
+      // Wer ein Feld berührt, will tippen oder einfügen (langes Drücken öffnet
+      // das Einfüge-Menü) – das ist keine Kartengeste.
+      if (_fromEditable(event)) {
+        cancelHold();
+        return;
+      }
       final touches = (event as web.TouchEvent).touches;
       if (touches.length != 1) {
         cancelHold();
@@ -95,6 +103,22 @@ void installContextGestures({
   );
 }
 
+/// Ob das Ereignis aus einem Eingabefeld kommt.
+///
+/// Nicht nur das Ziel prüfen: Flutter-Web legt für die fokussierte Eingabe
+/// eigene DOM-Knoten an und schickt Ereignisse auch auf das Karten-Canvas,
+/// obwohl ein Feld den Fokus hat. Zwei Wege, die zusammen greifen:
+/// der ganze Pfad des Ereignisses und das gerade fokussierte Element.
+bool _fromEditable(web.Event event) {
+  for (final node in event.composedPath().toDart) {
+    if (node.isA<web.Element>() && _isEditable(node as web.Element)) {
+      return true;
+    }
+  }
+  final focused = web.document.activeElement;
+  return focused != null && _isEditable(focused);
+}
+
 /// Eingabefelder behalten ihr eigenes Kontextmenü (Einfügen, Rechtschreibung).
 bool _isEditable(web.EventTarget? target) {
   if (target == null) return false;
@@ -102,7 +126,5 @@ bool _isEditable(web.EventTarget? target) {
   final tag = target.tagName.toUpperCase();
   if (tag == 'INPUT' || tag == 'TEXTAREA' || tag == 'SELECT') return true;
   final editable = target.getAttribute('contenteditable');
-  if (editable != null && editable != 'false') return true;
-  // Flutter-Web rendert Texteingaben in eigene DOM-Knoten.
-  return target.closest('input, textarea, [contenteditable]') != null;
+  return editable != null && editable != 'false';
 }

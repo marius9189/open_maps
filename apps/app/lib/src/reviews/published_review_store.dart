@@ -1,0 +1,109 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:open_maps_core/open_maps_core.dart';
+
+import '../storage/settings_store.dart';
+
+/// Die eigenen veröffentlichten Bewertungen, nach Subjekt geordnet.
+///
+/// Getrennt von der privaten Bewertung am Ort: dort stehen Sterne und Notiz für
+/// einen selbst, hier die Kennung und der zuletzt eingereichte Inhalt bei
+/// Mangrove. Keine der beiden Seiten überschreibt die andere.
+///
+/// Ein `ChangeNotifier`: die App bekommt so mit, wenn sich der Bestand ändert
+/// (veröffentlichen, ändern, löschen, abgleichen), und lädt sichtbare Listen
+/// neu. Wer hier schreibt, muss nichts weiter melden.
+class PublishedReviewStore extends ChangeNotifier {
+  PublishedReviewStore(this._settings);
+
+  static const storageKey = 'mangrove.published';
+
+  final SettingsStore _settings;
+  final Map<String, PublishedReview> _bySubject = {};
+
+  Future<void> load() async {
+    final raw = await _settings.read(storageKey);
+    if (raw == null || raw.isEmpty) return;
+    try {
+      final data = jsonDecode(raw);
+      if (data is! Map) return;
+      for (final entry in data.entries) {
+        final review = PublishedReview.tryFromJson(entry.value);
+        if (review != null) _bySubject[entry.key as String] = review;
+      }
+    } on FormatException {
+      // Beschädigte Ablage: lieber leer starten als die App blockieren.
+    }
+  }
+
+  PublishedReview? forSubject(String subject) => _bySubject[subject];
+
+  /// Alle bekannten Bewertungen, nach Subjekt.
+  Iterable<PublishedReview> get all => _bySubject.values;
+
+  /// Abgeglichener Bestand: was bei Mangrove steht, gewinnt; eigene Zeiten
+  /// bleiben erhalten, wo es dieselbe Bewertung ist (der Server kennt nur die
+  /// jüngste Fassung, nicht die erste Veröffentlichung). [deletions] markiert
+  /// Bewertungen, die dort gelöscht wurden – mehr ist von ihnen nicht zu
+  /// erfahren, weil Mangrove sie aus den Listen nimmt.
+  ///
+  /// Gibt zurück, wie viele Einträge angefasst wurden.
+  Future<int> syncFrom({
+    required Iterable<Review> reviews,
+    required Map<String, DateTime> deletions,
+  }) async {
+    var touched = 0;
+
+    for (final review in reviews) {
+      final existing = _bySubject[review.subject];
+      final same = existing != null && existing.signature == review.id;
+      final record = PublishedReview(
+        subject: review.subject,
+        signature: review.id,
+        rating: review.rating.round(),
+        opinion: review.opinion,
+        publishedAt: same ? existing.publishedAt : review.createdAt,
+        editedAt: same ? existing.editedAt : null,
+      );
+      if (same && existing.differsFrom(
+            rating: record.rating,
+            opinion: record.opinion,
+          )) {
+        // Inhalt geändert, seit wir ihn zuletzt gesehen haben: die Uhr der
+        // Bewertung wandert mit, die der Veröffentlichung bleibt.
+        _bySubject[review.subject] =
+            record.copyWith(editedAt: DateTime.now().toUtc());
+      } else {
+        _bySubject[review.subject] = record;
+      }
+      touched++;
+    }
+
+    for (final entry in deletions.entries) {
+      for (final record in _bySubject.values.toList()) {
+        if (record.signature != entry.key || record.isDeleted) continue;
+        _bySubject[record.subject] = record.copyWith(deletedAt: entry.value);
+        touched++;
+      }
+    }
+
+    if (touched > 0) await _write();
+    return touched;
+  }
+
+  Future<void> save(PublishedReview review) async {
+    _bySubject[review.subject] = review;
+    await _write();
+  }
+
+  Future<void> _write() async {
+    await _settings.write(
+      storageKey,
+      jsonEncode({
+        for (final entry in _bySubject.entries) entry.key: entry.value.toJson(),
+      }),
+    );
+    notifyListeners();
+  }
+}

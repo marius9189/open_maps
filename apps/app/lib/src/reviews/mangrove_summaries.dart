@@ -3,15 +3,27 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:open_maps_core/open_maps_core.dart';
 
+import 'review_events.dart';
+
 /// Holt nur die Kurzfassung (`/subject/...`) – klein genug für jede Zeile
 /// der Trefferliste. Ergebnisse werden für die Sitzung gecacht.
-class MangroveReviewSummarySource implements ReviewSummarySource {
+///
+/// Ein eigenes Schreiben ist bei Mangrove sofort sichtbar (gemessen 2026-11-26:
+/// Liste und Durchschnitt rund eine Sekunde nach dem Einreichen, nach dem
+/// Löschen ebenso). Deshalb genügt es, den Zwischenspeicher zu verwerfen –
+/// danach holt die nächste Ansicht den neuen Stand.
+class MangroveReviewSummarySource implements ReviewSummarySource, ReviewCacheInvalidator {
   MangroveReviewSummarySource({http.Client? client})
       : _client = client ?? http.Client();
 
   static const base = 'https://api.mangrove.reviews';
   final http.Client _client;
   final Map<String, ReviewSummary?> _cache = {};
+
+  /// Nach einem eigenen Schreiben: der zwischengespeicherte Stand dieses
+  /// Subjekts ist überholt.
+  @override
+  void invalidate(String geoUri) => _cache.remove(geoUri);
 
   @override
   Future<ReviewSummary?> forSubject(String geoUri) async {
@@ -37,7 +49,10 @@ class MangroveReviewSummarySource implements ReviewSummarySource {
         _cache[geoUri] = null;
         return null;
       }
-      final summary = ReviewSummary(average: rating / 20, count: count);
+      final summary = ReviewSummary(
+        average: ratingToStars(rating.round()),
+        count: count,
+      );
       _cache[geoUri] = summary;
       return summary;
     } catch (_) {

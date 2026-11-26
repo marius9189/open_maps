@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../reviews/review_events.dart';
 import '../widgets/stars.dart';
 
 /// Bewertungen zu einem Subjekt, gelesen aus Mangrove.
@@ -28,6 +29,22 @@ class _ReviewsSectionState extends State<ReviewsSection> {
   void initState() {
     super.initState();
     _future = widget.source.forSubject(widget.subject);
+    reviewRevision.addListener(_onWritten);
+  }
+
+  @override
+  void dispose() {
+    reviewRevision.removeListener(_onWritten);
+    super.dispose();
+  }
+
+  /// Nach einem eigenen Schreiben neu holen, damit die eigene Bewertung sofort
+  /// in der Liste steht (oder verschwunden ist).
+  void _onWritten() {
+    if (!mounted) return;
+    setState(() {
+      _future = widget.source.forSubject(widget.subject);
+    });
   }
 
   @override
@@ -80,7 +97,7 @@ class _ReviewsSectionState extends State<ReviewsSection> {
         }
 
         final average =
-            reviews.fold<int>(0, (sum, r) => sum + r.rating) / reviews.length;
+            reviews.fold<double>(0, (sum, r) => sum + r.rating) / reviews.length;
         final averageText = NumberFormat.decimalPatternDigits(
           locale: Localizations.localeOf(context).toString(),
           decimalDigits: 1,
@@ -135,7 +152,7 @@ class _ReviewTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              Stars(value: review.rating.toDouble(), size: 14),
+              Stars(value: review.rating, size: 14),
               const Spacer(),
               Text(dateText, style: theme.textTheme.bodySmall),
             ],

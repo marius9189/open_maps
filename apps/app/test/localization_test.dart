@@ -45,7 +45,7 @@ void main() {
     );
 
     expect(find.text('Your review'), findsOneWidget);
-    expect(find.text('Save review'), findsOneWidget);
+    expect(find.text('Save privately'), findsOneWidget);
     expect(find.text('No stars yet'), findsOneWidget);
     expect(find.byTooltip('1 star'), findsOneWidget);
 

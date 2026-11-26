@@ -1,7 +1,8 @@
 {
   "@@locale": "en",
   "appTitle": "Map",
-  "languageToggle": "Switch language",
+  "languageSection": "Language",
+  "languageSystem": "System language",
   "cancel": "Cancel",
   "save": "Save",
   "delete": "Remove",
@@ -24,7 +25,6 @@
   "myPlaces": "My places",
   "locationDenied": "Location not allowed",
   "myLocation": "My location",
-  "addPlaceTooltip": "Save a place (or right-click/long-press the map)",
   "loadMore": "Load more results",
   "loading": "Loading…",
   "ownPlace": "Saved place",
@@ -50,10 +50,13 @@
   "coordsPrivate": "{lat}, {lon} · private, this device only",
   "savedDuplicate": "“{name}” already existed here – updated.",
   "savedToast": "Saved.",
+  "removePlace": "Remove place",
   "deletePlaceTitle": "Remove place?",
   "deletePlaceBody": "“{name}” will be removed from your map.",
   "savedFolder": "Saved",
-  "ratedFolder": "My reviews",
+  "privateFolder": "Private reviews",
+  "publishedFolder": "Published reviews",
+  "emptyPublished": "No review published to Mangrove yet.",
   "folderFallback": "Folder",
   "newFolder": "New folder",
   "create": "Create",
@@ -71,7 +74,7 @@
   "noStars": "No stars yet",
   "ratingOfFive": "{rating} of 5",
   "noteHintReview": "What did you notice?",
-  "saveReview": "Save review",
+  "saveReview": "Save privately",
   "notSavedYet": "Not saved yet",
   "savedStatus": "Saved",
   "tapStarsHint": "Tap stars and write a note",
@@ -192,5 +195,183 @@
   "expandDetails": "Show details",
   "collapseDetails": "Collapse",
   "close": "Close",
-  "categorySearchFallback": "Category search unavailable - searched by name."
+  "categorySearchFallback": "Category search unavailable - searched by name.",
+  "publishReview": "Publish to Mangrove",
+  "publishReviewHint": "Stars and note go public to Mangrove. Your key stays on this device.",
+  "publishSeparate": "Your public review. It sits separately from the private one above and can be changed or deleted here.",
+  "publishOpinionHint": "What should others read?",
+  "publishPreview": "Preview",
+  "publishNoText": "No text",
+  "publishChanges": "Publish changes",
+  "publishEdited": "Change published.",
+  "publishDelete": "Delete",
+  "publishDeleteTitle": "Delete the review at Mangrove?",
+  "publishDeleteBody": "It disappears from the open dataset. Mangrove keeps the note that it was deleted; this cannot be undone. A new review is possible later.",
+  "publishDeleteConfirm": "Delete",
+  "publishDeleteDone": "Deleted at Mangrove.",
+  "publishPublishedAt": "Published on {date}",
+  "@publishPublishedAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "publishEditedAt": "Last changed on {date}",
+  "@publishEditedAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "publishDeletedAt": "Deleted at Mangrove on {date}",
+  "@publishDeletedAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "publishChanged": "Published on {date} – unpublished changes are waiting here.",
+  "@publishChanged": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "publishNeedStars": "Add stars first.",
+  "publishWorking": "Publishing …",
+  "publishDone": "Published to Mangrove.",
+  "publishFailed": "Not published: {reason}",
+  "@publishFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "publishKeyTitleUnlock": "Unlock key",
+  "keyBodyCreate": "The passphrase protects your key and must be at least {count} characters long. Without it the key is unusable – there is no recovery, so back it up right away.",
+  "@keyBodyCreate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "keyBodyUnlock": "Enter your passphrase to sign the review.",
+  "passphrase": "Passphrase",
+  "passphraseRepeat": "Repeat passphrase",
+  "passphraseMismatch": "The passphrases do not match.",
+  "passphraseEmpty": "Please enter a passphrase.",
+  "passphraseTooShort": "At least {count} characters.",
+  "@passphraseTooShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pasteFromClipboard": "Paste",
+  "pasteUnavailable": "Clipboard is empty or unreadable.",
+  "unlock": "Unlock",
+  "publishLock": "Lock key",
+  "backupSaved": "Backup saved as a file.",
+  "settingsTitle": "Settings",
+  "keySection": "Signing key",
+  "keyExplain": "The key signs your reviews when you publish them to Mangrove. It stays on this device; Mangrove only receives the public part.",
+  "keyNone": "No signing key stored.",
+  "keyNeedsBackup": "Fingerprint {fingerprint} – not backed up yet. The backup is required before the first publish.",
+  "@keyNeedsBackup": {
+    "placeholders": {
+      "fingerprint": {
+        "type": "String"
+      }
+    }
+  },
+  "keyStored": "Fingerprint {fingerprint} – backed up.",
+  "@keyStored": {
+    "placeholders": {
+      "fingerprint": {
+        "type": "String"
+      }
+    }
+  },
+  "keyCreate": "Create key",
+  "keyCreated": "Key created.",
+  "keyRestore": "Restore from backup",
+  "keyRestored": "Key restored.",
+  "keyBackupNow": "Back up now",
+  "keyLocked": "Key locked.",
+  "keyReplaceTitle": "Replace the existing key?",
+  "keyReplaceBody": "A key is already stored (fingerprint {fingerprint}). A backup replaces it. Reviews signed with the old key can no longer be edited or deleted afterwards – not even with the new backup. Back up the existing key first if you want to keep it.",
+  "@keyReplaceBody": {
+    "placeholders": {
+      "fingerprint": {
+        "type": "String"
+      }
+    }
+  },
+  "keyReplaceBackupFirst": "Back up first",
+  "keyReplaceConfirm": "Replace and continue",
+  "backupPicking": "Choose a file …",
+  "syncReviews": "Fetch my reviews",
+  "syncReviewsEmpty": "No reviews of yours found at Mangrove.",
+  "syncReviewsDone": "{count, plural, =1{1 review fetched.} other{{count} reviews fetched.}}",
+  "@syncReviewsDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncReviewsFailed": "Fetch failed: {reason}",
+  "@syncReviewsFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "backupImpossibleTitle": "Backup not possible here",
+  "backupImpossibleBody": "This platform has no file dialog, so the key cannot be backed up here. Strongly recommended: back it up in the browser version of the app. Without a backup file the identity is gone as soon as the browser data is cleared – and your reviews can then no longer be edited or deleted.",
+  "licensesTitle": "Licences of bundled packages",
+  "publishNoKeyTitle": "No signing key yet",
+  "publishNoKeyBody": "Nothing can be published without a signing key – it is what signs the review. You can create one in the settings and back it up right there. If you would rather not, save the review privately above.",
+  "publishNoKeySettings": "Open settings",
+  "publishNoKeyShort": "No signing key stored – the review can be saved privately.",
+  "nicknameSection": "Nickname",
+  "nicknameExplain": "The nickname is sent along as the name on your reviews when they are published to Mangrove, where it stands publicly next to your stars. It applies to every review from this app. Without a nickname the app's origin appears instead.",
+  "nicknameLabel": "Nickname",
+  "nicknameHint": "leave empty for no name",
+  "nicknameSaved": "Nickname saved.",
+  "publishConsentNamed": "Will appear as: {nickname}",
+  "@publishConsentNamed": {
+    "placeholders": {
+      "nickname": {
+        "type": "String"
+      }
+    }
+  },
+  "publishConsentUnnamed": "Without a nickname the app's origin appears as the name.",
+  "backupFailed": "Backup failed: {reason}",
+  "@backupFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "publishOpinionTooLong": "The note is longer than 1000 characters – Mangrove accepts at most 1000.",
+  "publishConsentTitle": "Publish to Mangrove?",
+  "publishConsentBody": "What this card holds is signed with your key and submitted publicly. Your private review above stays untouched.\n\nLicence: CC BY 4.0. Others may reuse the review, including commercially, as long as they credit the source. Mangrove allows only CC BY 4.0, CC BY-SA 4.0 and CC BY-SA 3.0.\n\nUnder the same key your further reviews appear as one person. Deleting later removes the review from Mangrove, but not from copies others have already fetched.",
+  "publishConsentAccept": "Agree and publish",
+  "publishLicense": "View licence",
+  "backupRequiredTitle": "Back up your signing key",
+  "backupRequiredBody": "The key lives only in this browser profile. Once it is gone you can no longer edit or delete your reviews – Mangrove requires the same key for that.\n\nDownload the file now and keep it safe.",
+  "backupRequiredDownload": "Download backup",
+  "backupRequiredDone": "Backup downloaded.",
+  "continueLabel": "Continue"
 }

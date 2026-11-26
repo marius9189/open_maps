@@ -1,0 +1,172 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:open_maps_core/open_maps_core.dart';
+
+import '../../l10n/generated/app_localizations.dart';
+
+/// Fragt die Passphrase des Signaturschlüssels ab. Beim Anlegen zweimal, sonst
+/// einmal. Gibt `null` zurück, wenn abgebrochen wurde.
+Future<String?> askPassphrase(
+  BuildContext context, {
+  required String title,
+  required String body,
+  required bool create,
+}) {
+  return showDialog<String>(
+    context: context,
+    builder: (_) =>
+        _PassphraseDialog(title: title, body: body, create: create),
+  );
+}
+
+/// Als eigenes Widget, damit die beiden Felder beim Schließen wieder
+/// freigegeben werden – die Passphrase soll nicht länger im Speicher liegen
+/// als nötig.
+class _PassphraseDialog extends StatefulWidget {
+  const _PassphraseDialog({
+    required this.title,
+    required this.body,
+    required this.create,
+  });
+
+  final String title;
+  final String body;
+  final bool create;
+
+  @override
+  State<_PassphraseDialog> createState() => _PassphraseDialogState();
+}
+
+class _PassphraseDialogState extends State<_PassphraseDialog> {
+  final _first = TextEditingController();
+  final _again = TextEditingController();
+  String? _problem;
+
+  @override
+  void dispose() {
+    _first.dispose();
+    _again.dispose();
+    super.dispose();
+  }
+
+  /// Einfügen aus der Zwischenablage. Der eigene Weg lohnt sich, weil ein
+  /// Passwortmanager hier zuverlässig ankommen soll: Flutter-Web legt seine
+  /// Eingabefelder selbst an, und das Kontextmenü des Browsers ist je nach
+  /// Gerät unzuverlässig. In beiden Feldern, denn eine eingefügte Passphrase
+  /// kann sich nicht vertippen.
+  Future<void> _paste() async {
+    final l10n = AppLocalizations.of(context);
+    ClipboardData? data;
+    try {
+      data = await Clipboard.getData(Clipboard.kTextPlain);
+    } catch (_) {
+      data = null;
+    }
+    if (!mounted) return;
+    final text = data?.text;
+    if (text == null || text.isEmpty) {
+      setState(() => _problem = l10n.pasteUnavailable);
+      return;
+    }
+    setState(() {
+      _first.text = text;
+      if (widget.create) _again.text = text;
+      _problem = null;
+    });
+  }
+
+  void _submit() {
+    final l10n = AppLocalizations.of(context);
+    final value = _first.text;
+    if (value.isEmpty) {
+      setState(() => _problem = l10n.passphraseEmpty);
+      return;
+    }
+    if (widget.create && value.length < IdentityVault.minPassphraseLength) {
+      setState(
+        () => _problem = l10n.passphraseTooShort(IdentityVault.minPassphraseLength),
+      );
+      return;
+    }
+    if (widget.create && value != _again.text) {
+      setState(() => _problem = l10n.passphraseMismatch);
+      return;
+    }
+    Navigator.pop(context, value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(widget.title),
+      content: AutofillGroup(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(widget.body),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _first,
+              autofocus: true,
+              obscureText: true,
+              enableSuggestions: false,
+              autocorrect: false,
+              // Sagt Browsern und Passwortmanagern, was das ist; ohne Hinweis
+              // bleibt das Feld für sie unsichtbar.
+              autofillHints: [
+                widget.create
+                    ? AutofillHints.newPassword
+                    : AutofillHints.password,
+              ],
+              decoration: InputDecoration(
+                labelText: l10n.passphrase,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            if (widget.create) ...[
+              const SizedBox(height: 8),
+              TextField(
+                controller: _again,
+                obscureText: true,
+                enableSuggestions: false,
+                autocorrect: false,
+                autofillHints: const [AutofillHints.newPassword],
+                decoration: InputDecoration(
+                  labelText: l10n.passphraseRepeat,
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+            ],
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: _paste,
+                icon: const Icon(Icons.content_paste, size: 16),
+                label: Text(l10n.pasteFromClipboard),
+              ),
+            ),
+            if (_problem != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _problem!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          child: Text(widget.create ? l10n.keyCreate : l10n.unlock),
+        ),
+      ],
+    );
+  }
+}

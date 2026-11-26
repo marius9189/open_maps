@@ -13,7 +13,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'Map';
 
   @override
-  String get languageToggle => 'Switch language';
+  String get languageSection => 'Language';
+
+  @override
+  String get languageSystem => 'System language';
 
   @override
   String get cancel => 'Cancel';
@@ -89,10 +92,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get myLocation => 'My location';
-
-  @override
-  String get addPlaceTooltip =>
-      'Save a place (or right-click/long-press the map)';
 
   @override
   String get loadMore => 'Load more results';
@@ -180,6 +179,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get savedToast => 'Saved.';
 
   @override
+  String get removePlace => 'Remove place';
+
+  @override
   String get deletePlaceTitle => 'Remove place?';
 
   @override
@@ -191,7 +193,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get savedFolder => 'Saved';
 
   @override
-  String get ratedFolder => 'My reviews';
+  String get privateFolder => 'Private reviews';
+
+  @override
+  String get publishedFolder => 'Published reviews';
+
+  @override
+  String get emptyPublished => 'No review published to Mangrove yet.';
 
   @override
   String get folderFallback => 'Folder';
@@ -257,7 +265,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noteHintReview => 'What did you notice?';
 
   @override
-  String get saveReview => 'Save review';
+  String get saveReview => 'Save privately';
 
   @override
   String get notSavedYet => 'Not saved yet';
@@ -643,4 +651,290 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get categorySearchFallback =>
       'Category search unavailable - searched by name.';
+
+  @override
+  String get publishReview => 'Publish to Mangrove';
+
+  @override
+  String get publishReviewHint =>
+      'Stars and note go public to Mangrove. Your key stays on this device.';
+
+  @override
+  String get publishSeparate =>
+      'Your public review. It sits separately from the private one above and can be changed or deleted here.';
+
+  @override
+  String get publishOpinionHint => 'What should others read?';
+
+  @override
+  String get publishPreview => 'Preview';
+
+  @override
+  String get publishNoText => 'No text';
+
+  @override
+  String get publishChanges => 'Publish changes';
+
+  @override
+  String get publishEdited => 'Change published.';
+
+  @override
+  String get publishDelete => 'Delete';
+
+  @override
+  String get publishDeleteTitle => 'Delete the review at Mangrove?';
+
+  @override
+  String get publishDeleteBody =>
+      'It disappears from the open dataset. Mangrove keeps the note that it was deleted; this cannot be undone. A new review is possible later.';
+
+  @override
+  String get publishDeleteConfirm => 'Delete';
+
+  @override
+  String get publishDeleteDone => 'Deleted at Mangrove.';
+
+  @override
+  String publishPublishedAt(String date) {
+    return 'Published on $date';
+  }
+
+  @override
+  String publishEditedAt(String date) {
+    return 'Last changed on $date';
+  }
+
+  @override
+  String publishDeletedAt(String date) {
+    return 'Deleted at Mangrove on $date';
+  }
+
+  @override
+  String publishChanged(String date) {
+    return 'Published on $date – unpublished changes are waiting here.';
+  }
+
+  @override
+  String get publishNeedStars => 'Add stars first.';
+
+  @override
+  String get publishWorking => 'Publishing …';
+
+  @override
+  String get publishDone => 'Published to Mangrove.';
+
+  @override
+  String publishFailed(String reason) {
+    return 'Not published: $reason';
+  }
+
+  @override
+  String get publishKeyTitleUnlock => 'Unlock key';
+
+  @override
+  String keyBodyCreate(int count) {
+    return 'The passphrase protects your key and must be at least $count characters long. Without it the key is unusable – there is no recovery, so back it up right away.';
+  }
+
+  @override
+  String get keyBodyUnlock => 'Enter your passphrase to sign the review.';
+
+  @override
+  String get passphrase => 'Passphrase';
+
+  @override
+  String get passphraseRepeat => 'Repeat passphrase';
+
+  @override
+  String get passphraseMismatch => 'The passphrases do not match.';
+
+  @override
+  String get passphraseEmpty => 'Please enter a passphrase.';
+
+  @override
+  String passphraseTooShort(int count) {
+    return 'At least $count characters.';
+  }
+
+  @override
+  String get pasteFromClipboard => 'Paste';
+
+  @override
+  String get pasteUnavailable => 'Clipboard is empty or unreadable.';
+
+  @override
+  String get unlock => 'Unlock';
+
+  @override
+  String get publishLock => 'Lock key';
+
+  @override
+  String get backupSaved => 'Backup saved as a file.';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get keySection => 'Signing key';
+
+  @override
+  String get keyExplain =>
+      'The key signs your reviews when you publish them to Mangrove. It stays on this device; Mangrove only receives the public part.';
+
+  @override
+  String get keyNone => 'No signing key stored.';
+
+  @override
+  String keyNeedsBackup(String fingerprint) {
+    return 'Fingerprint $fingerprint – not backed up yet. The backup is required before the first publish.';
+  }
+
+  @override
+  String keyStored(String fingerprint) {
+    return 'Fingerprint $fingerprint – backed up.';
+  }
+
+  @override
+  String get keyCreate => 'Create key';
+
+  @override
+  String get keyCreated => 'Key created.';
+
+  @override
+  String get keyRestore => 'Restore from backup';
+
+  @override
+  String get keyRestored => 'Key restored.';
+
+  @override
+  String get keyBackupNow => 'Back up now';
+
+  @override
+  String get keyLocked => 'Key locked.';
+
+  @override
+  String get keyReplaceTitle => 'Replace the existing key?';
+
+  @override
+  String keyReplaceBody(String fingerprint) {
+    return 'A key is already stored (fingerprint $fingerprint). A backup replaces it. Reviews signed with the old key can no longer be edited or deleted afterwards – not even with the new backup. Back up the existing key first if you want to keep it.';
+  }
+
+  @override
+  String get keyReplaceBackupFirst => 'Back up first';
+
+  @override
+  String get keyReplaceConfirm => 'Replace and continue';
+
+  @override
+  String get backupPicking => 'Choose a file …';
+
+  @override
+  String get syncReviews => 'Fetch my reviews';
+
+  @override
+  String get syncReviewsEmpty => 'No reviews of yours found at Mangrove.';
+
+  @override
+  String syncReviewsDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reviews fetched.',
+      one: '1 review fetched.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncReviewsFailed(String reason) {
+    return 'Fetch failed: $reason';
+  }
+
+  @override
+  String get backupImpossibleTitle => 'Backup not possible here';
+
+  @override
+  String get backupImpossibleBody =>
+      'This platform has no file dialog, so the key cannot be backed up here. Strongly recommended: back it up in the browser version of the app. Without a backup file the identity is gone as soon as the browser data is cleared – and your reviews can then no longer be edited or deleted.';
+
+  @override
+  String get licensesTitle => 'Licences of bundled packages';
+
+  @override
+  String get publishNoKeyTitle => 'No signing key yet';
+
+  @override
+  String get publishNoKeyBody =>
+      'Nothing can be published without a signing key – it is what signs the review. You can create one in the settings and back it up right there. If you would rather not, save the review privately above.';
+
+  @override
+  String get publishNoKeySettings => 'Open settings';
+
+  @override
+  String get publishNoKeyShort =>
+      'No signing key stored – the review can be saved privately.';
+
+  @override
+  String get nicknameSection => 'Nickname';
+
+  @override
+  String get nicknameExplain =>
+      'The nickname is sent along as the name on your reviews when they are published to Mangrove, where it stands publicly next to your stars. It applies to every review from this app. Without a nickname the app\'s origin appears instead.';
+
+  @override
+  String get nicknameLabel => 'Nickname';
+
+  @override
+  String get nicknameHint => 'leave empty for no name';
+
+  @override
+  String get nicknameSaved => 'Nickname saved.';
+
+  @override
+  String publishConsentNamed(String nickname) {
+    return 'Will appear as: $nickname';
+  }
+
+  @override
+  String get publishConsentUnnamed =>
+      'Without a nickname the app\'s origin appears as the name.';
+
+  @override
+  String backupFailed(String reason) {
+    return 'Backup failed: $reason';
+  }
+
+  @override
+  String get publishOpinionTooLong =>
+      'The note is longer than 1000 characters – Mangrove accepts at most 1000.';
+
+  @override
+  String get publishConsentTitle => 'Publish to Mangrove?';
+
+  @override
+  String get publishConsentBody =>
+      'What this card holds is signed with your key and submitted publicly. Your private review above stays untouched.\n\nLicence: CC BY 4.0. Others may reuse the review, including commercially, as long as they credit the source. Mangrove allows only CC BY 4.0, CC BY-SA 4.0 and CC BY-SA 3.0.\n\nUnder the same key your further reviews appear as one person. Deleting later removes the review from Mangrove, but not from copies others have already fetched.';
+
+  @override
+  String get publishConsentAccept => 'Agree and publish';
+
+  @override
+  String get publishLicense => 'View licence';
+
+  @override
+  String get backupRequiredTitle => 'Back up your signing key';
+
+  @override
+  String get backupRequiredBody =>
+      'The key lives only in this browser profile. Once it is gone you can no longer edit or delete your reviews – Mangrove requires the same key for that.\n\nDownload the file now and keep it safe.';
+
+  @override
+  String get backupRequiredDownload => 'Download backup';
+
+  @override
+  String get backupRequiredDone => 'Backup downloaded.';
+
+  @override
+  String get continueLabel => 'Continue';
 }

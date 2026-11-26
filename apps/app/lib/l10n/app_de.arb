@@ -1,7 +1,8 @@
 {
   "@@locale": "de",
   "appTitle": "Karte",
-  "languageToggle": "Sprache wechseln",
+  "languageSection": "Sprache",
+  "languageSystem": "Systemsprache",
   "cancel": "Abbrechen",
   "save": "Speichern",
   "delete": "Entfernen",
@@ -31,7 +32,6 @@
   "myPlaces": "Meine Orte",
   "locationDenied": "Standort nicht erlaubt",
   "myLocation": "Mein Standort",
-  "addPlaceTooltip": "Ort merken (oder Rechtsklick/Langdruck auf der Karte)",
   "loadMore": "Weitere Treffer laden",
   "loading": "Lädt …",
   "ownPlace": "Eigener Ort",
@@ -88,6 +88,7 @@
     }
   },
   "savedToast": "Gespeichert.",
+  "removePlace": "Ort entfernen",
   "deletePlaceTitle": "Ort entfernen?",
   "deletePlaceBody": "„{name}“ wird von deiner Karte genommen.",
   "@deletePlaceBody": {
@@ -98,7 +99,9 @@
     }
   },
   "savedFolder": "Gespeichert",
-  "ratedFolder": "Meine Bewertungen",
+  "privateFolder": "Private Bewertungen",
+  "publishedFolder": "Veröffentlichte Bewertungen",
+  "emptyPublished": "Noch keine Bewertung bei Mangrove veröffentlicht.",
   "folderFallback": "Ordner",
   "newFolder": "Neuer Ordner",
   "create": "Anlegen",
@@ -137,7 +140,7 @@
     }
   },
   "noteHintReview": "Was ist dir aufgefallen?",
-  "saveReview": "Bewertung speichern",
+  "saveReview": "Privat speichern",
   "notSavedYet": "Noch nicht gespeichert",
   "savedStatus": "Gespeichert",
   "tapStarsHint": "Sterne antippen und Notiz schreiben",
@@ -289,5 +292,183 @@
   "expandDetails": "Details einblenden",
   "collapseDetails": "Verkleinern",
   "close": "Schließen",
-  "categorySearchFallback": "Kategoriensuche nicht erreichbar - nach Namen gesucht."
+  "categorySearchFallback": "Kategoriensuche nicht erreichbar - nach Namen gesucht.",
+  "publishReview": "Bei Mangrove veröffentlichen",
+  "publishReviewHint": "Sterne und Notiz gehen öffentlich an Mangrove. Dein Schlüssel bleibt auf diesem Gerät.",
+  "publishSeparate": "Deine öffentliche Bewertung. Sie steht getrennt neben der privaten oben und lässt sich hier ändern oder löschen.",
+  "publishOpinionHint": "Was sollen andere lesen?",
+  "publishPreview": "Vorschau",
+  "publishNoText": "Kein Text",
+  "publishChanges": "Änderungen veröffentlichen",
+  "publishEdited": "Änderung veröffentlicht.",
+  "publishDelete": "Löschen",
+  "publishDeleteTitle": "Bewertung bei Mangrove löschen?",
+  "publishDeleteBody": "Sie verschwindet aus dem offenen Datensatz. Mangrove behält den Vermerk, dass sie gelöscht wurde; rückgängig machen lässt sich das nicht. Eine neue Bewertung ist später möglich.",
+  "publishDeleteConfirm": "Löschen",
+  "publishDeleteDone": "Bei Mangrove gelöscht.",
+  "publishPublishedAt": "Veröffentlicht am {date}",
+  "@publishPublishedAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "publishEditedAt": "Zuletzt geändert am {date}",
+  "@publishEditedAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "publishDeletedAt": "Bei Mangrove gelöscht am {date}",
+  "@publishDeletedAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "publishChanged": "Veröffentlicht am {date} – hier stehen noch nicht veröffentlichte Änderungen.",
+  "@publishChanged": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "publishNeedStars": "Erst Sterne vergeben.",
+  "publishWorking": "Wird veröffentlicht …",
+  "publishDone": "Bei Mangrove veröffentlicht.",
+  "publishFailed": "Nicht veröffentlicht: {reason}",
+  "@publishFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "publishKeyTitleUnlock": "Schlüssel entsperren",
+  "keyBodyCreate": "Die Passphrase schützt deinen Schlüssel und muss mindestens {count} Zeichen haben. Ohne sie ist er nicht mehr zu benutzen – es gibt keine Wiederherstellung, also sichere ihn gleich.",
+  "@keyBodyCreate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "keyBodyUnlock": "Passphrase eingeben, um die Bewertung zu signieren.",
+  "passphrase": "Passphrase",
+  "passphraseRepeat": "Passphrase wiederholen",
+  "passphraseMismatch": "Die Passphrasen stimmen nicht überein.",
+  "passphraseEmpty": "Bitte eine Passphrase eingeben.",
+  "passphraseTooShort": "Mindestens {count} Zeichen.",
+  "@passphraseTooShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pasteFromClipboard": "Einfügen",
+  "pasteUnavailable": "Zwischenablage leer oder nicht lesbar.",
+  "unlock": "Entsperren",
+  "publishLock": "Schlüssel sperren",
+  "backupSaved": "Sicherung als Datei gespeichert.",
+  "settingsTitle": "Einstellungen",
+  "keySection": "Signaturschlüssel",
+  "keyExplain": "Mit dem Schlüssel werden deine Bewertungen signiert, wenn du sie bei Mangrove veröffentlichst. Er bleibt auf diesem Gerät; Mangrove bekommt nur den öffentlichen Teil.",
+  "keyNone": "Kein Signaturschlüssel hinterlegt.",
+  "keyNeedsBackup": "Kennung {fingerprint} – noch nicht gesichert. Die Sicherung wird vor dem ersten Veröffentlichen verlangt.",
+  "@keyNeedsBackup": {
+    "placeholders": {
+      "fingerprint": {
+        "type": "String"
+      }
+    }
+  },
+  "keyStored": "Kennung {fingerprint} – gesichert.",
+  "@keyStored": {
+    "placeholders": {
+      "fingerprint": {
+        "type": "String"
+      }
+    }
+  },
+  "keyCreate": "Schlüssel anlegen",
+  "keyCreated": "Schlüssel angelegt.",
+  "keyRestore": "Aus Sicherung wiederherstellen",
+  "keyRestored": "Schlüssel wiederhergestellt.",
+  "keyBackupNow": "Jetzt sichern",
+  "keyLocked": "Schlüssel gesperrt.",
+  "keyReplaceTitle": "Vorhandenen Schlüssel ersetzen?",
+  "keyReplaceBody": "Es liegt schon ein Schlüssel da (Kennung {fingerprint}). Eine Sicherung ersetzt ihn. Bewertungen, die mit dem alten Schlüssel signiert wurden, lassen sich danach nicht mehr ändern oder löschen – auch nicht mit der neuen Sicherung. Wenn du den vorhandenen behalten willst, sichere ihn zuerst.",
+  "@keyReplaceBody": {
+    "placeholders": {
+      "fingerprint": {
+        "type": "String"
+      }
+    }
+  },
+  "keyReplaceBackupFirst": "Erst sichern",
+  "keyReplaceConfirm": "Ersetzen und fortfahren",
+  "backupPicking": "Datei auswählen …",
+  "syncReviews": "Eigene Bewertungen abrufen",
+  "syncReviewsEmpty": "Keine eigenen Bewertungen bei Mangrove gefunden.",
+  "syncReviewsDone": "{count, plural, =1{1 Bewertung abgerufen.} other{{count} Bewertungen abgerufen.}}",
+  "@syncReviewsDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncReviewsFailed": "Abruf fehlgeschlagen: {reason}",
+  "@syncReviewsFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "backupImpossibleTitle": "Sicherung hier nicht möglich",
+  "backupImpossibleBody": "Diese Plattform hat keinen Dateidialog, deshalb lässt sich der Schlüssel hier nicht sichern. Dringend empfohlen: sichere ihn in der Browser-Fassung der App. Ohne Sicherungsdatei ist die Identität weg, sobald die Browserdaten geräumt werden – und deine Bewertungen lassen sich dann nicht mehr ändern oder löschen.",
+  "licensesTitle": "Lizenzen der verwendeten Pakete",
+  "publishNoKeyTitle": "Noch kein Signaturschlüssel",
+  "publishNoKeyBody": "Ohne Schlüssel kann keine Bewertung veröffentlicht werden – er unterschreibt sie. Du kannst ihn in den Einstellungen anlegen und dort gleich sichern. Wenn du das nicht möchtest, speichere die Bewertung oben privat.",
+  "publishNoKeySettings": "Zum Einstellungsmenü",
+  "publishNoKeyShort": "Kein Signaturschlüssel hinterlegt – die Bewertung lässt sich privat speichern.",
+  "nicknameSection": "Nickname",
+  "nicknameExplain": "Der Nickname wird beim Veröffentlichen als Name an die Bewertungen auf Mangrove mitgeschickt und steht dort öffentlich neben deinen Sternen. Er gilt für alle Bewertungen dieser App. Ohne Nickname erscheint stattdessen die Herkunft der App.",
+  "nicknameLabel": "Nickname",
+  "nicknameHint": "leer lassen für keinen Namen",
+  "nicknameSaved": "Nickname gespeichert.",
+  "publishConsentNamed": "Als Name erscheint: {nickname}",
+  "@publishConsentNamed": {
+    "placeholders": {
+      "nickname": {
+        "type": "String"
+      }
+    }
+  },
+  "publishConsentUnnamed": "Ohne Nickname erscheint als Name die Herkunft dieser App.",
+  "backupFailed": "Sicherung fehlgeschlagen: {reason}",
+  "@backupFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "publishOpinionTooLong": "Die Notiz ist länger als 1000 Zeichen – Mangrove nimmt höchstens 1000.",
+  "publishConsentTitle": "Bei Mangrove veröffentlichen?",
+  "publishConsentBody": "Was in dieser Karte steht, wird mit deinem Schlüssel signiert und öffentlich eingereicht. Deine private Bewertung oben bleibt unberührt.\n\nLizenz: CC BY 4.0. Andere dürfen die Bewertung weiterverwenden, auch kommerziell, wenn sie die Quelle nennen. Mangrove lässt nur CC BY 4.0, CC BY-SA 4.0 und CC BY-SA 3.0 zu.\n\nUnter demselben Schlüssel erscheinen deine weiteren Bewertungen als eine Person. Löschen entfernt sie später bei Mangrove, nicht aber aus Kopien, die andere schon geladen haben.",
+  "publishConsentAccept": "Einverstanden, veröffentlichen",
+  "publishLicense": "Lizenz ansehen",
+  "backupRequiredTitle": "Signaturschlüssel sichern",
+  "backupRequiredBody": "Der Schlüssel liegt nur in diesem Browserprofil. Ist er weg, kannst du deine Bewertungen später nicht mehr ändern oder löschen – Mangrove verlangt dafür denselben Schlüssel.\n\nLade die Datei jetzt herunter und bewahre sie auf.",
+  "backupRequiredDownload": "Sicherung herunterladen",
+  "backupRequiredDone": "Sicherung heruntergeladen.",
+  "continueLabel": "Weiter"
 }

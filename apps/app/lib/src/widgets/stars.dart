@@ -44,6 +44,7 @@ class StarsInput extends StatelessWidget {
     required this.onChanged,
     this.size = 24,
     this.color,
+    this.enabled = true,
   });
 
   final int? value;
@@ -51,9 +52,32 @@ class StarsInput extends StatelessWidget {
   final double size;
   final Color? color;
 
+  /// Aus: die Sterne sind nur zu lesen. Sie zeigen die abgegebene Bewertung in
+  /// Gold, sind aber nicht mehr anzutippen.
+  final bool enabled;
+
   @override
   Widget build(BuildContext context) {
     final paint = color ?? const Color(0xFFF59E0B);
+    // Aus: die Sterne sind nur zu lesen. Sie behalten ihre Farbe, damit die
+    // abgegebene Bewertung erkennbar bleibt; nur tippen lässt sich nicht mehr.
+    if (!enabled) {
+      final empty = Theme.of(context).colorScheme.outline;
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: List.generate(5, (i) {
+          final filled = i < (value ?? 0);
+          return Padding(
+            padding: EdgeInsets.symmetric(horizontal: size * 0.12),
+            child: Icon(
+              filled ? Icons.star : Icons.star_border,
+              color: filled ? paint : empty,
+              size: size,
+            ),
+          );
+        }),
+      );
+    }
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: List.generate(5, (i) {

@@ -13,7 +13,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get appTitle => 'Karte';
 
   @override
-  String get languageToggle => 'Sprache wechseln';
+  String get languageSection => 'Sprache';
+
+  @override
+  String get languageSystem => 'Systemsprache';
 
   @override
   String get cancel => 'Abbrechen';
@@ -90,10 +93,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get myLocation => 'Mein Standort';
-
-  @override
-  String get addPlaceTooltip =>
-      'Ort merken (oder Rechtsklick/Langdruck auf der Karte)';
 
   @override
   String get loadMore => 'Weitere Treffer laden';
@@ -181,6 +180,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get savedToast => 'Gespeichert.';
 
   @override
+  String get removePlace => 'Ort entfernen';
+
+  @override
   String get deletePlaceTitle => 'Ort entfernen?';
 
   @override
@@ -192,7 +194,14 @@ class AppLocalizationsDe extends AppLocalizations {
   String get savedFolder => 'Gespeichert';
 
   @override
-  String get ratedFolder => 'Meine Bewertungen';
+  String get privateFolder => 'Private Bewertungen';
+
+  @override
+  String get publishedFolder => 'Veröffentlichte Bewertungen';
+
+  @override
+  String get emptyPublished =>
+      'Noch keine Bewertung bei Mangrove veröffentlicht.';
 
   @override
   String get folderFallback => 'Ordner';
@@ -259,7 +268,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get noteHintReview => 'Was ist dir aufgefallen?';
 
   @override
-  String get saveReview => 'Bewertung speichern';
+  String get saveReview => 'Privat speichern';
 
   @override
   String get notSavedYet => 'Noch nicht gespeichert';
@@ -645,4 +654,292 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get categorySearchFallback =>
       'Kategoriensuche nicht erreichbar - nach Namen gesucht.';
+
+  @override
+  String get publishReview => 'Bei Mangrove veröffentlichen';
+
+  @override
+  String get publishReviewHint =>
+      'Sterne und Notiz gehen öffentlich an Mangrove. Dein Schlüssel bleibt auf diesem Gerät.';
+
+  @override
+  String get publishSeparate =>
+      'Deine öffentliche Bewertung. Sie steht getrennt neben der privaten oben und lässt sich hier ändern oder löschen.';
+
+  @override
+  String get publishOpinionHint => 'Was sollen andere lesen?';
+
+  @override
+  String get publishPreview => 'Vorschau';
+
+  @override
+  String get publishNoText => 'Kein Text';
+
+  @override
+  String get publishChanges => 'Änderungen veröffentlichen';
+
+  @override
+  String get publishEdited => 'Änderung veröffentlicht.';
+
+  @override
+  String get publishDelete => 'Löschen';
+
+  @override
+  String get publishDeleteTitle => 'Bewertung bei Mangrove löschen?';
+
+  @override
+  String get publishDeleteBody =>
+      'Sie verschwindet aus dem offenen Datensatz. Mangrove behält den Vermerk, dass sie gelöscht wurde; rückgängig machen lässt sich das nicht. Eine neue Bewertung ist später möglich.';
+
+  @override
+  String get publishDeleteConfirm => 'Löschen';
+
+  @override
+  String get publishDeleteDone => 'Bei Mangrove gelöscht.';
+
+  @override
+  String publishPublishedAt(String date) {
+    return 'Veröffentlicht am $date';
+  }
+
+  @override
+  String publishEditedAt(String date) {
+    return 'Zuletzt geändert am $date';
+  }
+
+  @override
+  String publishDeletedAt(String date) {
+    return 'Bei Mangrove gelöscht am $date';
+  }
+
+  @override
+  String publishChanged(String date) {
+    return 'Veröffentlicht am $date – hier stehen noch nicht veröffentlichte Änderungen.';
+  }
+
+  @override
+  String get publishNeedStars => 'Erst Sterne vergeben.';
+
+  @override
+  String get publishWorking => 'Wird veröffentlicht …';
+
+  @override
+  String get publishDone => 'Bei Mangrove veröffentlicht.';
+
+  @override
+  String publishFailed(String reason) {
+    return 'Nicht veröffentlicht: $reason';
+  }
+
+  @override
+  String get publishKeyTitleUnlock => 'Schlüssel entsperren';
+
+  @override
+  String keyBodyCreate(int count) {
+    return 'Die Passphrase schützt deinen Schlüssel und muss mindestens $count Zeichen haben. Ohne sie ist er nicht mehr zu benutzen – es gibt keine Wiederherstellung, also sichere ihn gleich.';
+  }
+
+  @override
+  String get keyBodyUnlock =>
+      'Passphrase eingeben, um die Bewertung zu signieren.';
+
+  @override
+  String get passphrase => 'Passphrase';
+
+  @override
+  String get passphraseRepeat => 'Passphrase wiederholen';
+
+  @override
+  String get passphraseMismatch => 'Die Passphrasen stimmen nicht überein.';
+
+  @override
+  String get passphraseEmpty => 'Bitte eine Passphrase eingeben.';
+
+  @override
+  String passphraseTooShort(int count) {
+    return 'Mindestens $count Zeichen.';
+  }
+
+  @override
+  String get pasteFromClipboard => 'Einfügen';
+
+  @override
+  String get pasteUnavailable => 'Zwischenablage leer oder nicht lesbar.';
+
+  @override
+  String get unlock => 'Entsperren';
+
+  @override
+  String get publishLock => 'Schlüssel sperren';
+
+  @override
+  String get backupSaved => 'Sicherung als Datei gespeichert.';
+
+  @override
+  String get settingsTitle => 'Einstellungen';
+
+  @override
+  String get keySection => 'Signaturschlüssel';
+
+  @override
+  String get keyExplain =>
+      'Mit dem Schlüssel werden deine Bewertungen signiert, wenn du sie bei Mangrove veröffentlichst. Er bleibt auf diesem Gerät; Mangrove bekommt nur den öffentlichen Teil.';
+
+  @override
+  String get keyNone => 'Kein Signaturschlüssel hinterlegt.';
+
+  @override
+  String keyNeedsBackup(String fingerprint) {
+    return 'Kennung $fingerprint – noch nicht gesichert. Die Sicherung wird vor dem ersten Veröffentlichen verlangt.';
+  }
+
+  @override
+  String keyStored(String fingerprint) {
+    return 'Kennung $fingerprint – gesichert.';
+  }
+
+  @override
+  String get keyCreate => 'Schlüssel anlegen';
+
+  @override
+  String get keyCreated => 'Schlüssel angelegt.';
+
+  @override
+  String get keyRestore => 'Aus Sicherung wiederherstellen';
+
+  @override
+  String get keyRestored => 'Schlüssel wiederhergestellt.';
+
+  @override
+  String get keyBackupNow => 'Jetzt sichern';
+
+  @override
+  String get keyLocked => 'Schlüssel gesperrt.';
+
+  @override
+  String get keyReplaceTitle => 'Vorhandenen Schlüssel ersetzen?';
+
+  @override
+  String keyReplaceBody(String fingerprint) {
+    return 'Es liegt schon ein Schlüssel da (Kennung $fingerprint). Eine Sicherung ersetzt ihn. Bewertungen, die mit dem alten Schlüssel signiert wurden, lassen sich danach nicht mehr ändern oder löschen – auch nicht mit der neuen Sicherung. Wenn du den vorhandenen behalten willst, sichere ihn zuerst.';
+  }
+
+  @override
+  String get keyReplaceBackupFirst => 'Erst sichern';
+
+  @override
+  String get keyReplaceConfirm => 'Ersetzen und fortfahren';
+
+  @override
+  String get backupPicking => 'Datei auswählen …';
+
+  @override
+  String get syncReviews => 'Eigene Bewertungen abrufen';
+
+  @override
+  String get syncReviewsEmpty =>
+      'Keine eigenen Bewertungen bei Mangrove gefunden.';
+
+  @override
+  String syncReviewsDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Bewertungen abgerufen.',
+      one: '1 Bewertung abgerufen.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncReviewsFailed(String reason) {
+    return 'Abruf fehlgeschlagen: $reason';
+  }
+
+  @override
+  String get backupImpossibleTitle => 'Sicherung hier nicht möglich';
+
+  @override
+  String get backupImpossibleBody =>
+      'Diese Plattform hat keinen Dateidialog, deshalb lässt sich der Schlüssel hier nicht sichern. Dringend empfohlen: sichere ihn in der Browser-Fassung der App. Ohne Sicherungsdatei ist die Identität weg, sobald die Browserdaten geräumt werden – und deine Bewertungen lassen sich dann nicht mehr ändern oder löschen.';
+
+  @override
+  String get licensesTitle => 'Lizenzen der verwendeten Pakete';
+
+  @override
+  String get publishNoKeyTitle => 'Noch kein Signaturschlüssel';
+
+  @override
+  String get publishNoKeyBody =>
+      'Ohne Schlüssel kann keine Bewertung veröffentlicht werden – er unterschreibt sie. Du kannst ihn in den Einstellungen anlegen und dort gleich sichern. Wenn du das nicht möchtest, speichere die Bewertung oben privat.';
+
+  @override
+  String get publishNoKeySettings => 'Zum Einstellungsmenü';
+
+  @override
+  String get publishNoKeyShort =>
+      'Kein Signaturschlüssel hinterlegt – die Bewertung lässt sich privat speichern.';
+
+  @override
+  String get nicknameSection => 'Nickname';
+
+  @override
+  String get nicknameExplain =>
+      'Der Nickname wird beim Veröffentlichen als Name an die Bewertungen auf Mangrove mitgeschickt und steht dort öffentlich neben deinen Sternen. Er gilt für alle Bewertungen dieser App. Ohne Nickname erscheint stattdessen die Herkunft der App.';
+
+  @override
+  String get nicknameLabel => 'Nickname';
+
+  @override
+  String get nicknameHint => 'leer lassen für keinen Namen';
+
+  @override
+  String get nicknameSaved => 'Nickname gespeichert.';
+
+  @override
+  String publishConsentNamed(String nickname) {
+    return 'Als Name erscheint: $nickname';
+  }
+
+  @override
+  String get publishConsentUnnamed =>
+      'Ohne Nickname erscheint als Name die Herkunft dieser App.';
+
+  @override
+  String backupFailed(String reason) {
+    return 'Sicherung fehlgeschlagen: $reason';
+  }
+
+  @override
+  String get publishOpinionTooLong =>
+      'Die Notiz ist länger als 1000 Zeichen – Mangrove nimmt höchstens 1000.';
+
+  @override
+  String get publishConsentTitle => 'Bei Mangrove veröffentlichen?';
+
+  @override
+  String get publishConsentBody =>
+      'Was in dieser Karte steht, wird mit deinem Schlüssel signiert und öffentlich eingereicht. Deine private Bewertung oben bleibt unberührt.\n\nLizenz: CC BY 4.0. Andere dürfen die Bewertung weiterverwenden, auch kommerziell, wenn sie die Quelle nennen. Mangrove lässt nur CC BY 4.0, CC BY-SA 4.0 und CC BY-SA 3.0 zu.\n\nUnter demselben Schlüssel erscheinen deine weiteren Bewertungen als eine Person. Löschen entfernt sie später bei Mangrove, nicht aber aus Kopien, die andere schon geladen haben.';
+
+  @override
+  String get publishConsentAccept => 'Einverstanden, veröffentlichen';
+
+  @override
+  String get publishLicense => 'Lizenz ansehen';
+
+  @override
+  String get backupRequiredTitle => 'Signaturschlüssel sichern';
+
+  @override
+  String get backupRequiredBody =>
+      'Der Schlüssel liegt nur in diesem Browserprofil. Ist er weg, kannst du deine Bewertungen später nicht mehr ändern oder löschen – Mangrove verlangt dafür denselben Schlüssel.\n\nLade die Datei jetzt herunter und bewahre sie auf.';
+
+  @override
+  String get backupRequiredDownload => 'Sicherung herunterladen';
+
+  @override
+  String get backupRequiredDone => 'Sicherung heruntergeladen.';
+
+  @override
+  String get continueLabel => 'Weiter';
 }
