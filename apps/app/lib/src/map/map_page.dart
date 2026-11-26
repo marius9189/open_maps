@@ -88,10 +88,12 @@ class _MapPageState extends State<MapPage> {
   /// Solange ein Blatt offen ist, gehören Rechtsklick und Langdruck dem Blatt.
   Future<T?> _modal<T>(Future<T?> future) async {
     _modalOpen = true;
+    if (mounted) setState(() {});
     try {
       return await future;
     } finally {
       _modalOpen = false;
+      if (mounted) setState(() {});
     }
   }
 
@@ -784,6 +786,9 @@ class _MapPageState extends State<MapPage> {
               onCameraIdle: _onCameraIdle,
               trackCameraPosition: true,
               myLocationEnabled: false,
+              // Liegt die Trefferliste oder ein Blatt über der Karte, darf
+              // das Mausrad dort nicht zoomen (das Scrollen gilt der Liste).
+              zoomGesturesEnabled: _results.isEmpty && !_modalOpen,
               attributionButtonPosition: AttributionButtonPosition.bottomLeft,
               compassEnabled: false,
               logoEnabled: false,
