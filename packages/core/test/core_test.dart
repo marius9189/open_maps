@@ -33,6 +33,16 @@ void main() {
       expect(normalizeSearchText('Bäckerei-Str. 3'), 'backerei str 3');
       expect(normalizeSearchText('Café'), 'cafe');
     });
+
+    test('Synonyme ergeben eigene Fassungen des Suchtexts', () {
+      final variants = searchVariants('Hochschulsport Göttingen');
+      expect(variants.first, 'hochschulsport gottingen');
+      expect(variants, contains('unisport gottingen'));
+      // Nur ganze Wörter, nichts angehängt.
+      expect(searchVariants('unisportfest Bonn'), ['unisportfest bonn']);
+      // Ohne Synonym bleibt es bei einer Anfrage.
+      expect(searchVariants('Apotheke Linden'), ['apotheke linden']);
+    });
   });
 
   group('Kategorien', () {

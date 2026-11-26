@@ -391,6 +391,115 @@ void main() {
     expect(outcome.results.first.label, 'Apotheke zur Kugel');
   });
 
+  test('Teilname in der Nähe schlägt Namensgleiche weit weg', () async {
+    late Uri last;
+    final client = MockClient((request) async {
+      last = request.url;
+      return http.Response(
+        jsonEncode({
+          'features': [
+            // Exakter Name, aber am anderen Ende der Republik.
+            feature(
+              name: 'Hochschulsport',
+              type: 'house',
+              lat: 53.2276,
+              lon: 10.3987,
+            ),
+            // Teilname, zwei Kilometer weg.
+            feature(
+              name: 'Zentrum für Hochschulsport',
+              type: 'house',
+              lat: 52.3798,
+              lon: 9.7133,
+            ),
+          ],
+        }),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+
+    final outcome = await PhotonSearch(client: client)
+        .search('hochschulsport', near: const GeoPoint(52.3759, 9.7320));
+
+    expect(outcome.results.first.label, 'Zentrum für Hochschulsport');
+    // Größerer Vorrat, damit der Teilname überhaupt in die Antwort kommt.
+    expect(int.parse(last.queryParameters['limit']!), greaterThan(10));
+  });
+
+  test('gleicher Wortstamm zählt als Teilname', () async {
+    final client = MockClient((request) async {
+      return http.Response(
+        jsonEncode({
+          'features': [
+            // Näher, aber ohne Bezug zum Suchwort.
+            feature(
+              name: 'Fitnessstudio Nord',
+              type: 'house',
+              lat: 52.376,
+              lon: 9.733,
+            ),
+            // Gemeinsamer Stamm „hochschul", kein Präfix des ganzen Namens.
+            feature(
+              name: 'Zentrum für Hochschulsport',
+              type: 'house',
+              lat: 52.3798,
+              lon: 9.78,
+            ),
+          ],
+        }),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+
+    final outcome = await PhotonSearch(client: client)
+        .search('hochschule', near: const GeoPoint(52.3759, 9.7320));
+
+    expect(outcome.results.first.label, 'Zentrum für Hochschulsport');
+  });
+
+  test('Synonyme werden in eigenen Anfragen mitgesucht', () async {
+    final queries = <String>[];
+    final client = MockClient((request) async {
+      final q = request.url.queryParameters['q']!;
+      queries.add(q);
+      final features = switch (q) {
+        'hochschulsport' => [
+            feature(
+              name: 'Zentrum für Hochschulsport',
+              type: 'house',
+              lat: 52.3798,
+              lon: 9.7133,
+            ),
+          ],
+        'unisport' => [
+            feature(
+              name: 'Parkplatz Unisport',
+              type: 'house',
+              lat: 52.3790,
+              lon: 9.7140,
+            ),
+          ],
+        _ => <Map<String, dynamic>>[],
+      };
+      return http.Response(
+        jsonEncode({'features': features}),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+
+    final outcome = await PhotonSearch(client: client)
+        .search('unisport', near: const GeoPoint(52.3759, 9.7320));
+
+    expect(queries, containsAll(['unisport', 'hochschulsport']));
+    expect(
+      outcome.results.map((r) => r.label),
+      containsAll(['Zentrum für Hochschulsport', 'Parkplatz Unisport']),
+    );
+  });
+
   test('ohne Ortsnamen bleibt die Suche unverändert', () async {
     final client = MockClient((request) async {
       if (request.url.query.contains('layer=')) {
