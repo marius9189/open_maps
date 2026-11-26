@@ -54,5 +54,16 @@ void main() {
       expect(again?.source, PlaceSource.osm);
       expect(again?.geo.build(), contains('q=Testort'));
     });
+
+    test('Ordnerzuordnung lässt sich setzen und wieder aufheben', () {
+      final place = Place.create(lat: 52.3759, lon: 9.732, name: 'Testort');
+      expect(place.listId, isNull);
+
+      final moved = place.copyWith(listId: 'folder-1');
+      expect(moved.listId, 'folder-1');
+
+      // null heißt zurück nach „Gespeichert".
+      expect(moved.copyWith(listId: null).listId, isNull);
+    });
   });
 }

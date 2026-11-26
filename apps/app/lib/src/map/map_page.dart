@@ -92,6 +92,13 @@ class _MapPageState extends State<MapPage> {
       isActive: () => _styleReady && !_modalOpen,
       onPoint: _onContextPoint,
     );
+    // Prüfpunkt: ?places=1 öffnet „Meine Orte" direkt, etwa zum Testen der
+    // Ordner ohne Klick auf der Karte.
+    if (Uri.base.queryParameters['places'] == '1') {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showPlaces();
+      });
+    }
   }
 
   /// Rechtsklick (Desktop) oder langes Drücken (Touch) auf der Karte:
