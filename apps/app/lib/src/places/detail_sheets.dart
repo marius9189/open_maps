@@ -17,6 +17,18 @@ import 'wiki_section.dart';
 /// Schließt das gerade offene Detail-Blatt, falls es eines gibt.
 VoidCallback? _closeOpenPanel;
 
+/// Klappt das gerade offene Detail-Blatt auf seine Kopfzeile zusammen,
+/// falls es eines gibt.
+VoidCallback? _collapseOpenPanel;
+
+/// Schließt das offene Detail-Blatt. Der darüber eingeblendete Editor liegt
+/// sonst hinter dem Blatt und ist nicht bedienbar.
+void closeOpenDetailPanel() => _closeOpenPanel?.call();
+
+/// Minimiert das offene Detail-Blatt auf seine Kopfzeile. Name und Adresse
+/// bleiben sichtbar, ohne die halbe Karte zu verdecken.
+void collapseOpenDetailPanel() => _collapseOpenPanel?.call();
+
 /// Punkt des gerade geöffneten Ortes/POI; `null`, solange kein Blatt offen
 /// ist. Die Karte markiert ihn, damit sichtbar bleibt, wozu das Blatt gehört.
 final openDetailPoint = ValueNotifier<GeoPoint?>(null);
@@ -100,6 +112,9 @@ Future<void> _showDetailPanel({
 
   final completer = Completer<void>();
   late final OverlayEntry entry;
+  final hostKey = GlobalKey<_DetailPanelHostState>();
+
+  void collapse() => hostKey.currentState?.collapse();
 
   void close() {
     if (completer.isCompleted) return;
@@ -107,6 +122,7 @@ Future<void> _showDetailPanel({
       _closeOpenPanel = null;
       openDetailPoint.value = null;
     }
+    if (_collapseOpenPanel == collapse) _collapseOpenPanel = null;
     entry.remove();
     entry.dispose();
     completer.complete();
@@ -114,6 +130,7 @@ Future<void> _showDetailPanel({
 
   entry = OverlayEntry(
     builder: (_) => _DetailPanelHost(
+      key: hostKey,
       title: title,
       address: address,
       refresh: refresh,
@@ -123,6 +140,7 @@ Future<void> _showDetailPanel({
     ),
   );
   _closeOpenPanel = close;
+  _collapseOpenPanel = collapse;
   openDetailPoint.value = point;
   target.insert(entry);
   return completer.future;
@@ -152,6 +170,7 @@ void closeDetailPanel(BuildContext context) =>
 
 class _DetailPanelHost extends StatefulWidget {
   const _DetailPanelHost({
+    super.key,
     required this.title,
     required this.builder,
     required this.onClose,
@@ -229,6 +248,13 @@ class _DetailPanelHostState extends State<_DetailPanelHost> {
   }
 
   void _toggle() => setState(() => _collapsed = !_collapsed);
+
+  /// Minimieren von außen, etwa wenn eine neue Suche startet. Nicht bei einer
+  /// bereits minimierten Kopfzeile, die soll ihren Adresstext behalten.
+  void collapse() {
+    if (!mounted || _collapsed) return;
+    setState(() => _collapsed = true);
+  }
 
   @override
   Widget build(BuildContext context) {
