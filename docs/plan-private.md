@@ -69,7 +69,7 @@ Klein, aber mit den Feldern, die Plan 1 braucht.
 |---|---|---|
 | `id` | ULID | stabil, nie wiederverwendet; GERS später als `source_ref` |
 | `lat`, `lon` | real | |
-| `name`, `category` | text | Kategorie aus fester Liste (~40 statt 120) |
+| `name`, `category` | text | Kategorie aus fester Liste (~80 statt 120) |
 | `note` | text | private Notiz |
 | `my_rating` | int 1–5, nullable | eigener Stern, **privat** |
 | `tags` | text[] | |
@@ -132,7 +132,7 @@ Drei getrennte Aufgaben – und keine eigene POI-Datenbank in der Vorstufe.
 **Ehrliche Einschränkungen:**
 
 - Ohne Netz keine POIs – nur eigene Orte. Bewusst: Offline-POI-Pakete sind Plan 1 (PMTiles-Extrakt), nicht Vorstufe.
-- Die POI-Auswahl ist die des Styles, nicht unsere Taxonomie. Die 40 eigene Kategorien gelten nur für gemerkte Orte.
+- Die POI-Auswahl ist die des Styles, nicht unsere Taxonomie. Die eigenen Kategorien gelten nur für gemerkte Orte.
 - `osm_id` im Kachel-Layer sagt nicht, ob Node oder Way – für Herkunft genügt das, für OSM-Edits nicht.
 - FTS5 ist im sqlite3-WASM-Build nicht garantiert. Bis ~5.000 eigene Orte reicht Filtern im Speicher (Namensmatch + Trigramm-Ähnlichkeit). FTS5 erst, wenn die Menge es verlangt.
 
@@ -208,5 +208,8 @@ Nicht übernommen: Routing, Navigation, eigener POI-Bestand, Moderation, Konten,
 | CORS-Verhalten von Mangrove-API und Photon | entscheidet, ob P2 ohne Proxy geht |
 | Anzeigename der App | Bundle-/Domain-neutral wählen, Brand bleibt Konfiguration |
 | Mangrove-Endpunkte und Rate-Limits | vor P2 gegen die echte API prüfen |
-| Kategorie-Liste (40 Einträge) | Vorstufe der 120er-Taxonomie aus Plan 1 |
+| Kategorie-Liste (~80 Einträge) | Vorstufe der 120er-Taxonomie aus Plan 1 |
+| Lokaler Suchindex für Kategorien | Live-Suche über Photon/Overpass ist langsam und unzuverlässig. CoMaps-Niveau braucht einen vorab gebauten Index: regionaler Cache (10–50 MB je Region) vs. Deutschland-Paket (150–400 MB kompakt) vs. eigener Generator/Offline-Extrakt. |
+| Regionale Cache-Pakete | Bundesland oder ~100-km-Umkreis, binär in IndexedDB, alte Pakete verwerfen – Abdeckung, Updatepfad und Eviction-Regeln festlegen. |
+| Overpass als Laufzeitquelle | Öffentliche Instanzen sind überlastet; nur als Fallback oder zum Füllen des lokalen Caches nutzen. |
 | Android-Zeitpunkt | hängt davon ab, ob Web im Alltag reicht |

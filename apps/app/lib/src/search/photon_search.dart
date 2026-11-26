@@ -26,7 +26,9 @@ class PhotonSearch implements SearchProvider {
     GeoBounds? within,
     List<String>? tags,
   }) async {
-    final text = query.trim();
+    // Schon hier vereinheitlichen: Photon behandelt „Bull's“ und „bulls“
+    // sonst verschieden.
+    final text = normalizeSearchText(query);
     if (text.length < 2) return const SearchOutcome([]);
 
     // Ausdrücklich auf den Kartenausschnitt begrenzt: keine Ortsnamen-
@@ -67,20 +69,9 @@ class PhotonSearch implements SearchProvider {
     );
     if (results.isNotEmpty || tags != null) return SearchOutcome(results);
 
-    // Nichts gefunden: erst Umlaute vereinfachen, dann mit einem kürzeren
-    // Wortanfang suchen und lokal nach Ähnlichkeit filtern. Das fängt
-    // Tippfehler ab, ohne einen eigenen Index zu brauchen.
-    final folded = _fold(text);
-    if (folded != text) {
-      final retry = await _request(
-        query: folded,
-        near: near,
-        limit: limit,
-        rank: true,
-      );
-      if (retry.isNotEmpty) return SearchOutcome(retry);
-    }
-
+    // Nichts gefunden: mit einem kürzeren Wortanfang suchen und lokal nach
+    // Ähnlichkeit filtern. Das fängt Tippfehler ab, ohne einen eigenen Index
+    // zu brauchen.
     if (text.length >= 4) {
       final prefix = text.substring(0, math.max(3, text.length - 1));
       final pool = await _request(
@@ -89,9 +80,9 @@ class PhotonSearch implements SearchProvider {
         limit: 20,
         rank: true,
       );
-      final needle = _normalize(text);
+      final needle = normalizeSearchText(text);
       final fuzzy = pool
-          .where((result) => _closeEnough(_normalize(result.label), needle))
+          .where((result) => _closeEnough(normalizeSearchText(result.label), needle))
           .take(limit)
           .toList();
       if (fuzzy.isNotEmpty) return SearchOutcome(fuzzy);
@@ -221,7 +212,7 @@ class PhotonSearch implements SearchProvider {
         .whereType<SearchResult>()
         .toList();
 
-    final needle = _normalize(query);
+    final needle = normalizeSearchText(query);
     results.sort((a, b) {
       if (rank) {
         final rankA = _nameRank(a, needle);
@@ -247,10 +238,10 @@ class PhotonSearch implements SearchProvider {
   List<SearchResult> _dedupe(List<SearchResult> sorted) {
     final kept = <SearchResult>[];
     for (final result in sorted) {
-      final name = _normalize(result.label);
+      final name = normalizeSearchText(result.label);
       final duplicate = kept.any(
         (other) =>
-            _normalize(other.label) == name &&
+            normalizeSearchText(other.label) == name &&
             distanceMeters(other.point, result.point) < 150,
       );
       if (!duplicate) kept.add(result);
@@ -263,7 +254,7 @@ class PhotonSearch implements SearchProvider {
   /// soll die nächste Fundstelle nicht verdrängen.
   int _nameRank(SearchResult result, String needle) {
     if (needle.isEmpty) return 3;
-    final name = _normalize(result.label);
+    final name = normalizeSearchText(result.label);
     final distance = result.distanceMeters;
     if (name == needle &&
         (_isPlace(result.kind) || distance == null || distance <= 25000)) {
@@ -307,35 +298,6 @@ class PhotonSearch implements SearchProvider {
       _ => false,
     };
   }
-  /// Kleinschreibung und Umlaute vereinheitlichen, damit „Bäckerei" und
-  /// „Baeckerei" gleich behandelt werden.
-  static String _normalize(String input) => _fold(input).trim();
-
-  static String _fold(String input) {
-    final buffer = StringBuffer();
-    for (final rune in input.toLowerCase().runes) {
-      switch (String.fromCharCode(rune)) {
-        case 'ä':
-          buffer.write('a');
-        case 'ö':
-          buffer.write('o');
-        case 'ü':
-          buffer.write('u');
-        case 'ß':
-          buffer.write('ss');
-        case 'é' || 'è' || 'ê':
-          buffer.write('e');
-        case 'á' || 'à' || 'â':
-          buffer.write('a');
-        case 'ó' || 'ò' || 'ô':
-          buffer.write('o');
-        default:
-          buffer.writeCharCode(rune);
-      }
-    }
-    return buffer.toString();
-  }
-
   /// Grobe Ähnlichkeit: höchstens zwei Buchstaben Unterschied, damit ein
   /// Tippfehler nicht die ganze Suche killt.
   bool _closeEnough(String candidate, String needle) {
