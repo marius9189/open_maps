@@ -589,7 +589,7 @@ class _MapPageState extends State<MapPage> {
     return [...own, ...kept];
   }
 
-  void _selectResult(int index) {
+  Future<void> _selectResult(int index) async {
     final result = _results[index];
     setState(() => _selectedResult = index);
     _syncResults();
@@ -602,6 +602,8 @@ class _MapPageState extends State<MapPage> {
       ),
       duration: const Duration(milliseconds: 500),
     );
+    // Derselbe Weg wie beim Pin: Details samt Bewertungen zeigen.
+    await _openResultAt(index);
   }
 
   /// Klick auf den Pin: Eintrag in der Liste markieren und – wie beim
