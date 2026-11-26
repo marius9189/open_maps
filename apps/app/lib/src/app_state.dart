@@ -25,12 +25,14 @@ class AppState extends ChangeNotifier {
   });
 
   List<Place> places = const [];
+  List<PlaceList> lists = const [];
   bool ready = false;
 
   StreamSubscription<List<Place>>? _sub;
 
   Future<void> init() async {
     places = await store.all();
+    lists = await store.lists();
     ready = true;
     notifyListeners();
     _sub = store.watch().listen((next) {
@@ -40,6 +42,34 @@ class AppState extends ChangeNotifier {
   }
 
   List<Place> get active => places.where((p) => !p.isDeleted).toList();
+
+  /// Der Ordner „Gespeichert": alles ohne eigene Zuordnung.
+  List<Place> get saved => active.where((p) => p.listId == null).toList();
+
+  /// Automatischer Ordner, unabhängig von der manuellen Zuordnung.
+  List<Place> get visited => active.where((p) => p.visited).toList();
+
+  /// Automatischer Ordner: Orte mit eigenem Stern (private Bewertung).
+  List<Place> get rated => active.where((p) => p.myRating != null).toList();
+
+  List<Place> inList(String listId) =>
+      active.where((p) => p.listId == listId).toList();
+
+  Future<PlaceList> createList(String name) async {
+    int sort = 0;
+    for (final list in lists) {
+      if (list.sort > sort) sort = list.sort;
+    }
+    final created = PlaceList.create(name, sort: sort + 1);
+    await store.saveList(created);
+    lists = await store.lists();
+    notifyListeners();
+    return created;
+  }
+
+  /// `null` verschiebt zurück nach „Gespeichert".
+  Future<void> moveToFolder(Place place, String? listId) =>
+      save(place.copyWith(listId: listId));
 
   Place? byId(String id) {
     for (final p in places) {
