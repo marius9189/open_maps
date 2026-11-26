@@ -117,8 +117,11 @@ class PhotonSearch implements SearchProvider {
   double _radiusFor(String? kind) {
     return switch (kind) {
       'city' => 10000,
+      'town' => 8000,
+      'village' => 4000,
+      'hamlet' => 1500,
       'county' || 'state' || 'country' => 30000,
-      'district' => 3000,
+      'district' || 'suburb' || 'borough' => 3000,
       'locality' => 1500,
       _ => 2000,
     };
@@ -172,23 +175,70 @@ class PhotonSearch implements SearchProvider {
 
     final needle = _normalize(query);
     results.sort((a, b) {
-      final rankA = _nameRank(a.label, needle, a.distanceMeters);
-      final rankB = _nameRank(b.label, needle, b.distanceMeters);
+      final rankA = _nameRank(a, needle);
+      final rankB = _nameRank(b, needle);
       if (rankA != rankB) return rankA.compareTo(rankB);
-      // Innerhalb gleicher Namensgüte entscheidet die Nähe.
+      // Gleicher Name: die Stadt steht vor dem Dorf, dann entscheidet die
+      // Nähe.
+      if (rankA == 0) {
+        final placeA = _placeRank(a.kind);
+        final placeB = _placeRank(b.kind);
+        if (placeA != placeB) return placeA.compareTo(placeB);
+      }
       return (a.distanceMeters ?? double.infinity)
           .compareTo(b.distanceMeters ?? double.infinity);
     });
     return results;
   }
 
-  /// 0 = exakt derselbe Name in der Nähe („Burgdorf"), 1 = alles andere.
-  /// Ein exakter Treffer 30 km weit weg soll die nächsten Treffer nicht
-  /// verdrängen.
-  int _nameRank(String label, String needle, double? distance) {
-    if (_normalize(label) != needle) return 1;
-    if (distance != null && distance > 25000) return 1;
-    return 0;
+  /// 0 = derselbe Name in der Nähe („Burgdorf") oder ein Ortsname, der mit
+  /// dem Suchwort beginnt („frankfurt" → „Frankfurt am Main"). Ortsnamen
+  /// zählen auch weit weg; ein exakter Treffer eines Ladens 30 km entfernt
+  /// soll die nächsten Treffer nicht verdrängen.
+  int _nameRank(SearchResult result, String needle) {
+    final name = _normalize(result.label);
+    if (name == needle) {
+      if (_isPlace(result.kind)) return 0;
+      if (result.distanceMeters != null && result.distanceMeters! > 25000) {
+        return 1;
+      }
+      return 0;
+    }
+    if (_isPlace(result.kind) && name.startsWith('$needle ')) return 0;
+    return 1;
+  }
+
+  /// Rang innerhalb der Orte: Stadt vor Dorf, Siedlung vor Verwaltung.
+  static int _placeRank(String? kind) {
+    return switch (kind) {
+      'city' => 0,
+      'town' => 1,
+      'village' || 'hamlet' => 2,
+      'district' || 'borough' || 'suburb' => 3,
+      'locality' => 4,
+      'county' => 5,
+      'state' => 6,
+      'country' => 7,
+      _ => 8,
+    };
+  }
+
+  /// Ebenen, die einen ganzen Ort bezeichnen statt einen einzelnen Punkt.
+  static bool _isPlace(String? kind) {
+    return switch (kind) {
+      'country' ||
+      'state' ||
+      'county' ||
+      'city' ||
+      'town' ||
+      'village' ||
+      'hamlet' ||
+      'district' ||
+      'locality' ||
+      'borough' ||
+      'suburb' => true,
+      _ => false,
+    };
   }
 
   /// Kleinschreibung und Umlaute vereinheitlichen, damit „Bäckerei" und
@@ -245,18 +295,23 @@ class PhotonSearch implements SearchProvider {
 
     final osmType = _osmType(props['osm_type']);
     final osmId = props['osm_id'];
+    final osmKey = props['osm_key'] as String?;
+    final osmValue = props['osm_value'] as String?;
     final point = GeoPoint(lat, lon);
 
     return SearchResult(
       label: label,
       subtitle: subtitleParts.isEmpty ? null : subtitleParts.join(' · '),
       point: point,
-      categoryId:
-          categoryFromOsm(props['osm_key'] as String?, props['osm_value'] as String?),
+      categoryId: categoryFromOsm(osmKey, osmValue),
       source: 'photon',
       sourceRef: osmType != null && osmId != null ? 'osm:$osmType/$osmId' : null,
       distanceMeters: near == null ? null : distanceMeters(near, point),
-      kind: props['type'] as String?,
+      // Photon nennt Stadt und Dorf beide `city`; erst `osm_value`
+      // unterscheidet sie.
+      kind: osmKey == 'place' && osmValue != null
+          ? osmValue
+          : props['type'] as String?,
     );
   }
 
