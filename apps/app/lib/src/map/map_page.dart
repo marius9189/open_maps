@@ -60,6 +60,15 @@ class _MapPageState extends State<MapPage> {
   bool _searching = false;
   String? _searchError;
 
+  /// Nachladen: angeforderte Menge (Photon max. 50), gelieferte Menge, Stand.
+  int _searchLimit = 10;
+  int _remoteCount = 0;
+  bool _loadingMore = false;
+
+  /// Bewertungs-Kurzfassung je Geo-URI; `null` heißt: keine Bewertungen.
+  final Map<String, ReviewSummary?> _summaries = {};
+  int _summaryGeneration = 0;
+
   AppState get _state => widget.state;
 
   @override
@@ -512,59 +521,142 @@ class _MapPageState extends State<MapPage> {
     _debounce = Timer(const Duration(milliseconds: 350), _runSearch);
   }
 
-  Future<void> _runSearch() async {
+  Future<void> _runSearch({bool more = false}) async {
     final query = _searchField.text.trim();
     if (!mounted) return;
     if (query.length < 2) {
-      setState(() {
-        _results = const [];
-        _selectedResult = null;
-        _scopeLabel = null;
-        _searching = false;
-        _searchError = null;
-      });
+      _resetResults();
       await _syncResults();
       return;
     }
 
-    setState(() {
-      _searching = true;
-      _searchError = null;
-      _selectedResult = null;
-    });
+    if (more) {
+      if (_loadingMore || !_canLoadMore) return;
+      _searchLimit = (_searchLimit + 10).clamp(10, 50);
+      setState(() => _loadingMore = true);
+    } else {
+      _searchLimit = 10;
+      _summaryGeneration++;
+      _summaries.clear();
+      setState(() {
+        _searching = true;
+        _searchError = null;
+        _selectedResult = null;
+      });
+    }
 
     final center = _center();
     final within = await _visibleBounds();
     final own = _ownResults(query, center, within);
 
     try {
-      final outcome = await _state.search.search(
+      var outcome = await _state.search.search(
         query,
         near: center,
         within: within,
+        limit: _searchLimit,
       );
       if (!mounted || _searchField.text.trim() != query) return;
+
+      var merged = _mergeOwn(own, outcome.results);
+      var filterDropped = false;
+
+      // Nichts im Ausschnitt: der Filter hat sich erledigt, also ohne ihn
+      // weitersuchen statt eine leere Liste zu zeigen.
+      if (within != null && merged.isEmpty) {
+        filterDropped = true;
+        _withinViewport = false;
+        outcome = await _state.search.search(
+          query,
+          near: center,
+          limit: _searchLimit,
+        );
+        if (!mounted || _searchField.text.trim() != query) return;
+        merged = _mergeOwn(_ownResults(query, center, null), outcome.results);
+      }
+
       setState(() {
-        _results = _mergeOwn(own, outcome.results);
+        _results = merged;
+        _remoteCount = outcome.results.length;
         _scopeLabel = outcome.scopeLabel;
-        _selectedResult = null;
+        if (!more) _selectedResult = null;
         _searching = false;
+        _loadingMore = false;
       });
       await _syncResults();
+
+      if (filterDropped) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Im Kartenbereich nichts gefunden – Filter aufgehoben.',
+            ),
+            duration: Duration(seconds: 3),
+          ),
+        );
+      }
+
       // Die Treffer sollen sichtbar sein, ohne dass man nachhilft. Bei
-      // „im Kartenbereich" bleibt der Ausschnitt, wie er ist.
-      if (within == null && _results.isNotEmpty) _fitResults();
+      // „im Kartenbereich" bleibt der Ausschnitt, wie er ist; beim Nachladen
+      // erst recht.
+      if (!more && (within == null || filterDropped) && _results.isNotEmpty) {
+        _fitResults();
+      }
+      _loadSummaries();
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _results = own;
+        _remoteCount = 0;
         _scopeLabel = null;
         _searching = false;
+        _loadingMore = false;
         _searchError =
             own.isEmpty ? 'Suche gerade nicht erreichbar.' : null;
       });
       await _syncResults();
     }
+  }
+
+  /// Weitere Treffer sind möglich, solange die letzte Anfrage die Grenze
+  /// ausgeschöpft hat und Photon noch Luft hat (max. 50).
+  bool get _canLoadMore => _remoteCount >= _searchLimit && _searchLimit < 50;
+
+  /// Schlüssel für die Bewertungs-Kurzfassung: dieselbe Geo-URI, die auch
+  /// Mangrove als Subjekt benutzt.
+  String _summaryKey(SearchResult result) => GeoUri(
+        lat: result.point.lat,
+        lon: result.point.lon,
+        radius: 25,
+        query: result.label,
+      ).build();
+
+  /// Holt die Bewertungen nach und nach; bricht ab, wenn eine neue Suche
+  /// dazwischenkommt.
+  Future<void> _loadSummaries() async {
+    final generation = _summaryGeneration;
+    for (final result in List<SearchResult>.of(_results)) {
+      final key = _summaryKey(result);
+      if (_summaries.containsKey(key)) continue;
+      final summary = await _state.summaries.forSubject(key);
+      if (!mounted || generation != _summaryGeneration) return;
+      setState(() => _summaries[key] = summary);
+    }
+  }
+
+  void _resetResults() {
+    _summaryGeneration++;
+    _summaries.clear();
+    _remoteCount = 0;
+    _searchLimit = 10;
+    setState(() {
+      _results = const [];
+      _selectedResult = null;
+      _scopeLabel = null;
+      _searching = false;
+      _loadingMore = false;
+      _searchError = null;
+    });
   }
 
   /// Eigene Orte, die zum Suchtext passen. Sie stehen vor den Netztreffern.
@@ -697,12 +789,8 @@ class _MapPageState extends State<MapPage> {
   }
 
   void _clearResults() {
-    setState(() {
-      _results = const [];
-      _selectedResult = null;
-      _scopeLabel = null;
-      _overPanel = false;
-    });
+    _resetResults();
+    if (_overPanel) setState(() => _overPanel = false);
     _syncResults();
   }
 
@@ -926,12 +1014,19 @@ class _MapPageState extends State<MapPage> {
                               child: ListView.separated(
                                 shrinkWrap: true,
                                 padding: EdgeInsets.zero,
-                                itemCount: _results.length,
+                                itemCount: _results.length + (_canLoadMore ? 1 : 0),
                                 separatorBuilder: (_, _) =>
                                     const Divider(height: 1),
                                 itemBuilder: (context, index) {
+                                  if (index >= _results.length) {
+                                    return _LoadMoreTile(
+                                      loading: _loadingMore,
+                                      onPressed: () => _runSearch(more: true),
+                                    );
+                                  }
                                   final result = _results[index];
                                   final selected = index == _selectedResult;
+                                  final summary = _summaries[_summaryKey(result)];
                                   return ListTile(
                                     dense: true,
                                     selected: selected,
@@ -953,12 +1048,44 @@ class _MapPageState extends State<MapPage> {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                     ),
-                                    subtitle: result.subtitle == null
+                                    subtitle: (result.subtitle == null &&
+                                            summary == null)
                                         ? null
-                                        : Text(
-                                            result.subtitle!,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
+                                        : Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              if (result.subtitle != null)
+                                                Text(
+                                                  result.subtitle!,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                              if (summary != null)
+                                                Padding(
+                                                  padding: const EdgeInsets
+                                                      .only(top: 2),
+                                                  child: Row(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      Stars(
+                                                        value: summary.average,
+                                                        size: 12,
+                                                      ),
+                                                      const SizedBox(width: 4),
+                                                      Text(
+                                                        '${summary.average.toStringAsFixed(1).replaceAll('.', ',')}'
+                                                        ' · ${summary.count}',
+                                                        style: theme.textTheme
+                                                            .bodySmall,
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                            ],
                                           ),
                                     trailing: Row(
                                       mainAxisSize: MainAxisSize.min,
@@ -1108,6 +1235,31 @@ class _Panel extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         clipBehavior: Clip.antiAlias,
         child: child,
+      ),
+    );
+  }
+}
+
+class _LoadMoreTile extends StatelessWidget {
+  const _LoadMoreTile({required this.loading, required this.onPressed});
+
+  final bool loading;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+      child: TextButton.icon(
+        onPressed: loading ? null : onPressed,
+        icon: loading
+            ? const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.expand_more),
+        label: Text(loading ? 'L�dt �' : 'Weitere Treffer laden'),
       ),
     );
   }

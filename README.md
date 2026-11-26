@@ -72,6 +72,10 @@ implementiert.
   Details statt in einen neuen Entwurf. Ein gleichnamiger Netztreffer an
   derselben Stelle wird verdrängt, damit nichts doppelt in der Liste steht.
   Fällt das Netz aus, bleiben die eigenen Treffer sichtbar.
+- **Trefferliste:** zeigt Bewertung (Sterne + Anzahl) je Eintrag, sobald
+  Mangrove eine hat; die Kurzfassung kommt aus `/subject/...` und wird pro
+  Geo-URI gecacht. Am Ende der Liste lädt „Weitere Treffer laden" jeweils
+  zehn mehr (Photon bis 50); die Kamera bleibt dabei stehen.
 - **POI-Details aus OSM:** Adresse, Öffnungszeiten, Website, Telefon,
   Barrierefreiheit und Betreiber kommen über Nominatim (`lookup` bei bekannter
   OSM-ID, sonst `reverse`, sonst Namenssuche im Umkreis). Jede Zeile hat einen

@@ -11,6 +11,7 @@ class AppState extends ChangeNotifier {
   final SearchProvider search;
   final ReviewSource reviews;
   final PoiDetailsSource details;
+  final ReviewSummarySource summaries;
 
   AppState({
     required this.store,
@@ -18,6 +19,7 @@ class AppState extends ChangeNotifier {
     required this.search,
     required this.reviews,
     required this.details,
+    required this.summaries,
   });
 
   List<Place> places = const [];
