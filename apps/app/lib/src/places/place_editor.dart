@@ -5,6 +5,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../app_state.dart';
 import '../categories.dart';
 import '../widgets/stars.dart';
+import 'detail_sheets.dart';
 
 Future<void> showPlaceEditor({
   required BuildContext context,
@@ -16,6 +17,9 @@ Future<void> showPlaceEditor({
   PlaceSource initialSource = PlaceSource.self,
   String? initialSourceRef,
 }) {
+  // Das Detail-Blatt schwebt über der Karte und läge sonst über dem Editor:
+  // es schließt, damit der Editor frei liegt.
+  closeOpenDetailPanel();
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
