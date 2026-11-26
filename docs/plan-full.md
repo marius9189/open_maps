@@ -722,5 +722,6 @@ Die folgenden Punkte sind inzwischen im Plan umgesetzt; die Liste bleibt als Pr�
 | Übersetzungs-Workflow | Weblate-Anbindung und wer die deutschen Texte pflegt. |
 | Store-Konten und Fördertermine | F-Droid, Play, Apple; nächste Runde Prototype Fund/NLnet im Kalender. |
 | Vertretung im Betrieb | Bus-Faktor 1 ist das größte Risiko des Projekts. |
+| iPhone vertraut dem Dev-Zertifikat nicht | Trotz installiertem Stammzertifikat (KeyUsage `keyCertSign` nachgezogen, Kette mit OpenSSL geprüft) meldet Safari auf dem iPhone weiter „Verbindung ist nicht privat“. Ungeklärt, ob Profilvertrauen, Safari-Zertifikatsspeicher oder eine iOS-Policy. Solange ungelöst: Test über einen Tunnel mit echtem Zertifikat oder am Desktop; die iPhone-Eigenheiten (u. a. `crypto.subtle`, Zwischenablage) brauchen ohnehin eine sichere Herkunft. |
 
 **Bewusst später:** CarPlay/Android Auto, Offline-Regionspakete, iCloud/Drive-Sync, gemeinsam bearbeitbare Listen, Inhaber-Antworten.
