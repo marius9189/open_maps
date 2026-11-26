@@ -85,6 +85,12 @@ class _Body extends StatelessWidget {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
     final rows = <Widget>[
+      if (details.description != null)
+        _Row(
+          icon: Icons.info_outline,
+          label: l10n.description,
+          value: details.description!,
+        ),
       if (details.addressLine != null)
         _Row(
           icon: Icons.place_outlined,
@@ -151,7 +157,7 @@ class _Body extends StatelessWidget {
   }
 }
 
-class _Row extends StatelessWidget {
+class _Row extends StatefulWidget {
   const _Row({
     required this.icon,
     required this.label,
@@ -164,66 +170,108 @@ class _Row extends StatelessWidget {
   final String value;
   final String? link;
 
-  Future<void> _copy(BuildContext context) async {
-    await Clipboard.setData(ClipboardData(text: value));
-    if (!context.mounted) return;
+  @override
+  State<_Row> createState() => _RowState();
+}
+
+class _RowState extends State<_Row> {
+  final _menu = MenuController();
+
+  Future<void> _copy() async {
+    await Clipboard.setData(ClipboardData(text: widget.value));
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppLocalizations.of(context).copied(label))),
+      SnackBar(content: Text(AppLocalizations.of(context).copied(widget.label))),
     );
   }
 
   Future<void> _open() async {
-    final target = link;
+    final target = widget.link;
     if (target == null) return;
     final uri = Uri.tryParse(target);
     if (uri == null) return;
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
+  /// Langes Drücken (Touch) oder Rechtsklick (Desktop) öffnet „Feld
+  /// kopieren". Kein Knopf in der Zeile: der nahm das Feld selbst in Beschlag.
+  /// `MenuAnchor` statt `showMenu`: sein Menü landet im Overlay hinter dem
+  /// Detail-Blatt, das selbst ein Overlay-Eintrag ist – mit `showMenu` wäre es
+  /// unsichtbar darüber.
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Icon(icon, size: 18, color: theme.colorScheme.onSurfaceVariant),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                InkWell(
-                  onTap: link == null ? null : _open,
-                  child: Text(
-                    value,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: link == null ? null : theme.colorScheme.primary,
-                      decoration: link == null ? null : TextDecoration.underline,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            tooltip: AppLocalizations.of(context).copyLabel(label),
-            visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.copy, size: 18),
-            onPressed: () => _copy(context),
+      child: MenuAnchor(
+        controller: _menu,
+        menuChildren: [
+          MenuItemButton(
+            onPressed: _copy,
+            child: Text(AppLocalizations.of(context).copyLabel(widget.label)),
           ),
         ],
+        builder: (context, controller, child) => GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onLongPressStart: (details) =>
+              _openMenuAt(context, controller, details.globalPosition),
+          onSecondaryTapDown: (details) =>
+              _openMenuAt(context, controller, details.globalPosition),
+          child: child!,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Icon(
+                widget.icon,
+                size: 18,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.label,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  InkWell(
+                    onTap: widget.link == null ? null : _open,
+                    child: Text(
+                      widget.value,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: widget.link == null
+                            ? null
+                            : theme.colorScheme.primary,
+                        decoration: widget.link == null
+                            ? null
+                            : TextDecoration.underline,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
+    );
+  }
+
+  void _openMenuAt(
+    BuildContext context,
+    MenuController controller,
+    Offset globalPosition,
+  ) {
+    final box = context.findRenderObject() as RenderBox?;
+    controller.open(
+      position: box == null ? null : box.globalToLocal(globalPosition),
     );
   }
 }

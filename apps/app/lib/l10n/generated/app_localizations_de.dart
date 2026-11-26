@@ -271,6 +271,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get tapStarsHint => 'Sterne antippen und Notiz schreiben';
 
   @override
+  String get description => 'Beschreibung';
+
+  @override
   String get address => 'Adresse';
 
   @override

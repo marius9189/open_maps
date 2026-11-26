@@ -6,6 +6,7 @@ enum WheelchairAccess { yes, limited, no }
 class PoiDetails {
   const PoiDetails({
     this.name,
+    this.description,
     this.street,
     this.houseNumber,
     this.postcode,
@@ -20,6 +21,11 @@ class PoiDetails {
   });
 
   final String? name;
+
+  /// Freitext aus dem OSM-Tag `description` – der einzige kurze Abriss zum
+  /// Ort, den OSM selbst mitliefert. Kein Ersatz für einen Wikipedia-Artikel,
+  /// steht also unabhängig davon im Info-Block.
+  final String? description;
   final String? street;
   final String? houseNumber;
   final String? postcode;
@@ -47,6 +53,7 @@ class PoiDetails {
   }
 
   bool get isEmpty =>
+      description == null &&
       addressLine == null &&
       website == null &&
       phone == null &&
