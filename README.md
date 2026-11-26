@@ -72,6 +72,12 @@ implementiert.
   Details statt in einen neuen Entwurf. Ein gleichnamiger Netztreffer an
   derselben Stelle wird verdrängt, damit nichts doppelt in der Liste steht.
   Fällt das Netz aus, bleiben die eigenen Treffer sichtbar.
+- **POI-Details aus OSM:** Adresse, Öffnungszeiten, Website, Telefon,
+  Barrierefreiheit und Betreiber kommen über Nominatim (`lookup` bei bekannter
+  OSM-ID, sonst `reverse`, sonst Namenssuche im Umkreis). Jede Zeile hat einen
+  Kopierknopf, Website und Telefon sind antippbar. Ein Aufruf pro Sekunde,
+  Ergebnis im Speicher gecacht. Eigene Orte zeigen den Block, wenn sie eine
+  OSM-Herkunft haben.
 - **Suche:** Enthält der Text einen Ortsnamen („Apotheke Linden"), löst der
   Adapter ihn zuerst auf (Stadt, Stadtteil, Quartier, Platz) und sucht den
   Rest in dessen Umkreis – Stadt 10 km, Stadtteil 3 km, Quartier 1,5 km.
@@ -102,3 +108,5 @@ cd apps/app && dart analyze && flutter test
 
 `?demo=1` legt beim Start einen Beispielort an, damit sich die eigene Ebene
 ohne Klick prüfen lässt. `?demo=1` bei leerer Datenbank, sonst passiert nichts.
+`?at=52.37,9.73` setzt den Kartenausschnitt, `?q=Apotheke%20Linden` startet
+eine Suche.

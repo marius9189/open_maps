@@ -716,11 +716,27 @@ class _MapPageState extends State<MapPage> {
 
   bool _initialQueryDone = false;
 
-  /// `?q=Apotheke` startet eine Suche direkt beim Laden – praktisch für
-  /// Lesezeichen und zum Prüfen.
+  /// `?q=Apotheke` startet eine Suche direkt beim Laden, `?at=52.37,9.73`
+  /// setzt den Ausschnitt – praktisch für Lesezeichen und zum Prüfen.
   void _maybeRunInitialQuery() {
     if (_initialQueryDone) return;
     _initialQueryDone = true;
+
+    final at = Uri.base.queryParameters['at'];
+    if (at != null) {
+      final parts = at.split(',');
+      if (parts.length == 2) {
+        final lat = double.tryParse(parts[0]);
+        final lon = double.tryParse(parts[1]);
+        if (lat != null && lon != null) {
+          _controller?.easeCamera(
+            CameraUpdate.newLatLngZoom(LatLng(lat, lon), 16),
+            duration: Duration.zero,
+          );
+        }
+      }
+    }
+
     final query = Uri.base.queryParameters['q'];
     if (query == null || query.trim().length < 2) return;
     if (_searchField.text.isNotEmpty) return;

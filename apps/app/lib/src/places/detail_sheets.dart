@@ -5,6 +5,7 @@ import '../app_state.dart';
 import '../widgets/reviews_section.dart';
 import '../widgets/stars.dart';
 import 'place_editor.dart';
+import 'poi_info.dart';
 
 /// Ein gemerkter Ort: private Angaben plus öffentliche Bewertungen, klar
 /// getrennt.
@@ -123,6 +124,15 @@ class _PlaceDetailsBody extends StatelessWidget {
               ],
             ),
             const Divider(height: 32),
+            if (place.sourceRef != null) ...[
+              PoiInfoSection(
+                source: state.details,
+                point: point,
+                name: place.name,
+                sourceRef: place.sourceRef,
+              ),
+              const Divider(height: 32),
+            ],
             Text('Bewertungen', style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
             ReviewsSection(subject: place.geo.build(), source: state.reviews),
@@ -243,6 +253,13 @@ class _PoiDetails extends StatelessWidget {
               onPressed: () => _save(context),
               icon: const Icon(Icons.bookmark_add_outlined),
               label: const Text('Merken'),
+            ),
+            const SizedBox(height: 8),
+            PoiInfoSection(
+              source: state.details,
+              point: point,
+              name: name,
+              sourceRef: sourceRef,
             ),
             const Divider(height: 32),
             Text('Bewertungen', style: theme.textTheme.titleMedium),
