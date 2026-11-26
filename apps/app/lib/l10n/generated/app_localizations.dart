@@ -206,6 +206,18 @@ abstract class AppLocalizations {
   /// **'Trefferliste ausblenden'**
   String get hideResults;
 
+  /// No description provided for @expandResults.
+  ///
+  /// In de, this message translates to:
+  /// **'Trefferliste einblenden'**
+  String get expandResults;
+
+  /// No description provided for @collapseResults.
+  ///
+  /// In de, this message translates to:
+  /// **'Trefferliste verkleinern'**
+  String get collapseResults;
+
   /// No description provided for @savePlace.
   ///
   /// In de, this message translates to:

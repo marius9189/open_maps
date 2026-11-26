@@ -18,6 +18,8 @@
   "viewportScope": "Map area",
   "resultsCount": "{count, plural, =1{1 result} other{{count} results}}",
   "hideResults": "Hide results",
+  "expandResults": "Show results",
+  "collapseResults": "Minimise results",
   "savePlace": "Save place",
   "myPlaces": "My places",
   "locationDenied": "Location not allowed",
