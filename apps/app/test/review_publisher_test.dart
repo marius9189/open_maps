@@ -1347,6 +1347,45 @@ void main() {
       expect(store.hasIdentity, isFalse);
     });
 
+    testWidgets('unterscheidet verweigerten Zugriff von leer', (tester) async {
+      // Was Flutter-Web bei fehlender Berechtigung liefert: keine Daten,
+      // sondern ein Fehler des Plattformkanals.
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.getData') {
+          throw PlatformException(
+            code: 'paste_fail',
+            message: 'Clipboard is not available in the context.',
+          );
+        }
+        return null;
+      });
+      addTearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null);
+      });
+
+      final store = ReviewIdentityStore(_MemorySettings(),
+          iterations: IdentityVault.minIterations);
+      await pumpSheet(tester, identity: store);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Schlüssel anlegen'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Einfügen'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining('gibt die Zwischenablage nicht heraus'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Zwischenablage leer oder nicht lesbar.'),
+        findsNothing,
+        reason: 'ein Berechtigungsproblem ist keine leere Zwischenablage',
+      );
+      expect(store.hasIdentity, isFalse);
+    });
+
     testWidgets('stellt die Sprache in den Einstellungen ein', (tester) async {
       // Höhere Fläche, sonst liegen die Sprach-Chips unter dem Rand.
       tester.view.physicalSize = const Size(1200, 2400);
