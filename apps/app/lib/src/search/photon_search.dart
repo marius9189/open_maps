@@ -7,8 +7,8 @@ import 'package:open_maps_core/open_maps_core.dart';
 /// Photon: öffentliche Adress- und POI-Suche, kein Key.
 ///
 /// Enthält der Suchtext einen Ortsnamen („Apotheke Linden"), wird der Ort
-/// zuerst aufgelöst und der Rest in seinem Umkreis gesucht. Innerhalb eines
-/// Gebiets entscheidet die Nähe; ohne Gebiet zählt zuerst der Name.
+/// zuerst aufgelöst und der Rest in seinem Umkreis gesucht. Sonst entscheidet
+/// in der Region die Namensgüte und außerhalb nur noch exakt oder nicht.
 /// Später ersetzt ein Meilisearch-Adapter dieselbe Schnittstelle.
 class PhotonSearch implements SearchProvider {
   PhotonSearch({http.Client? client}) : _client = client ?? http.Client();
@@ -164,6 +164,9 @@ class PhotonSearch implements SearchProvider {
     };
   }
 
+  /// Eine Anfrage je Schreibvariante, ein gemeinsames Ranking. Photon kennt
+  /// keine Synonyme: „hochschulsport göttingen" findet dort nichts, weil die
+  /// Einrichtung „Uni-Sportzentrum" heißt.
   Future<List<SearchResult>> _request({
     required String query,
     GeoPoint? near,
@@ -172,6 +175,77 @@ class PhotonSearch implements SearchProvider {
     List<String>? tags,
     bool placeOnly = false,
     bool rank = true,
+  }) {
+    final variants = searchVariants(query);
+    return _requestAll(
+      queries: variants.isEmpty ? [normalizeSearchText(query)] : variants,
+      near: near,
+      limit: limit,
+      bbox: bbox,
+      tags: tags,
+      placeOnly: placeOnly,
+      rank: rank,
+    );
+  }
+
+  Future<List<SearchResult>> _requestAll({
+    required List<String> queries,
+    GeoPoint? near,
+    required int limit,
+    GeoBounds? bbox,
+    List<String>? tags,
+    bool placeOnly = false,
+    bool rank = true,
+  }) async {
+    // Photon setzt globale Namensgleiche nach oben; ein Teilname in der Nähe
+    // steht dort weit hinten („Zentrum für Hochschulsport" auf Platz 15 für
+    // „hochschulsport"). Deshalb einen größeren Vorrat holen und selbst auf
+    // `limit` kürzen.
+    final pool = rank ? math.min(limit * 3, 50) : limit;
+    final batches = await Future.wait([
+      for (final query in queries)
+        _fetch(
+          query: query,
+          near: near,
+          limit: pool,
+          bbox: bbox,
+          tags: tags,
+          placeOnly: placeOnly,
+        ),
+    ]);
+
+    final results = [for (final batch in batches) ...batch];
+    final needles = [
+      for (final query in queries) normalizeSearchText(query),
+    ];
+
+    results.sort((a, b) {
+      if (rank) {
+        final rankA = _rank(a, needles);
+        final rankB = _rank(b, needles);
+        if (rankA != rankB) return rankA.compareTo(rankB);
+        // Gleicher Name: die Stadt steht vor dem Dorf.
+        if (rankA == 0) {
+          final placeA = _placeRank(a.kind);
+          final placeB = _placeRank(b.kind);
+          if (placeA != placeB) return placeA.compareTo(placeB);
+        }
+      }
+      // Innerhalb gleicher Rangstufe entscheidet die Nähe.
+      return (a.distanceMeters ?? double.infinity)
+          .compareTo(b.distanceMeters ?? double.infinity);
+    });
+
+    return _dedupe(results).take(limit).toList();
+  }
+
+  Future<List<SearchResult>> _fetch({
+    required String query,
+    GeoPoint? near,
+    required int limit,
+    GeoBounds? bbox,
+    List<String>? tags,
+    bool placeOnly = false,
   }) async {
     final params = <String, String>{
       'q': query,
@@ -214,25 +288,7 @@ class PhotonSearch implements SearchProvider {
         .whereType<SearchResult>()
         .toList();
 
-    final needle = normalizeSearchText(query);
-    results.sort((a, b) {
-      if (rank) {
-        final rankA = _nameRank(a, needle);
-        final rankB = _nameRank(b, needle);
-        if (rankA != rankB) return rankA.compareTo(rankB);
-        // Gleicher Name: die Stadt steht vor dem Dorf.
-        if (rankA == 0) {
-          final placeA = _placeRank(a.kind);
-          final placeB = _placeRank(b.kind);
-          if (placeA != placeB) return placeA.compareTo(placeB);
-        }
-      }
-      // Innerhalb gleicher Namensgüte entscheidet die Nähe.
-      return (a.distanceMeters ?? double.infinity)
-          .compareTo(b.distanceMeters ?? double.infinity);
-    });
-
-    return _dedupe(results);
+    return results;
   }
 
   /// Dieselbe Stelle, derselbe Name: nur einmal zeigen. Photon liefert Ort
@@ -251,21 +307,67 @@ class PhotonSearch implements SearchProvider {
     return kept;
   }
 
-  /// 0 = exakt (Orte auch weit weg), 1 = beginnt mit dem Suchwort,
-  /// 2 = enthält es, 3 = Rest. Ein exakter Name eines Ladens 30 km weit weg
-  /// soll die nächste Fundstelle nicht verdrängen.
-  int _nameRank(SearchResult result, String needle) {
-    if (needle.isEmpty) return 3;
+  /// Wie weit „in der Nähe" reicht. Innerhalb davon schlägt ein Teilname den
+  /// gleich guten Namen weiter weg – ein „Zentrum für Hochschulsport" vor der
+  /// Haustür also ein „Hochschulsport" am anderen Ende der Republik.
+  static const _regionMeters = 25000.0;
+
+  /// Rang für die Trefferliste: in der Region zählt zuerst die Namensgüte,
+  /// außerhalb nur noch exakt oder nicht. Ein Ortsname steht immer oben, auch
+  /// weit weg – sonst verdrängt eine Straße die gesuchte Stadt.
+  /// 0 = exakter Name (Ort oder in der Region), 1 = Wortanfang in der Region,
+  /// 2 = Teilname in der Region, 3 = exakt/Wortanfang weiter weg,
+  /// 4 = Teilname weiter weg, 5 = kein Namenstreffer.
+  /// Geprüft wird gegen alle Varianten; die beste zählt.
+  int _rank(SearchResult result, List<String> needles) {
+    var best = 5;
+    for (final needle in needles) {
+      final rank = _rankOne(result, needle);
+      if (rank < best) best = rank;
+      if (best == 0) break;
+    }
+    return best;
+  }
+
+  int _rankOne(SearchResult result, String needle) {
+    if (needle.isEmpty) return 5;
     final name = normalizeSearchText(result.label);
     final distance = result.distanceMeters;
-    if (name == needle &&
-        (_isPlace(result.kind) || distance == null || distance <= 25000)) {
-      return 0;
+    final near = distance == null || distance <= _regionMeters;
+    if (name == needle) {
+      return near || _isPlace(result.kind) ? 0 : 3;
     }
     if (_isPlace(result.kind) && name.startsWith('$needle ')) return 0;
-    if (name.startsWith(needle)) return 1;
-    if (name.contains(needle)) return 2;
-    return 3;
+    if (name.startsWith(needle)) return near ? 1 : 3;
+    if (name.contains(needle)) return near ? 2 : 4;
+    // Gleicher Wortstamm zählt als Teilname: „hochschule" findet
+    // „Hochschulsport", „garten" das „Gartenhaus".
+    if (_sharesWordPart(name, needle)) return near ? 2 : 4;
+    return 5;
+  }
+
+  /// Zwei Wörter teilen sich einen Stamm, wenn sie mindestens sechs Zeichen
+  /// gleich beginnen. Kürzere Stämme sind zu unscharf – „sport" steckt in
+  /// halb Hannover. Eine echte Silbentrennung bräuchte ein Wörterbuch und
+  /// würde mehr falsch als richtig trennen.
+  static bool _sharesWordPart(String name, String needle) {
+    for (final left in name.split(' ')) {
+      if (left.length < 6) continue;
+      for (final right in needle.split(' ')) {
+        if (right.length < 6) continue;
+        if (_commonPrefix(left, right) >= 6) return true;
+      }
+    }
+    return false;
+  }
+
+  static int _commonPrefix(String a, String b) {
+    final max = a.length < b.length ? a.length : b.length;
+    var index = 0;
+    while (index < max && a.codeUnitAt(index) == b.codeUnitAt(index)) {
+      index++;
+    }
+    return index;
   }
 
   /// Rang innerhalb der Orte: Stadt vor Dorf, Siedlung vor Verwaltung.

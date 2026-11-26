@@ -108,9 +108,15 @@ implementiert.
 - **Suche:** Kategorie-Chips (Apotheke, Café, Restaurant, Bäckerei,
   Supermarkt, Tankstelle) setzen ein Photon-`osm_tag`; „Im Kartenbereich
   suchen" begrenzt auf den sichtbaren Ausschnitt, also auf die Kartenmitte.
-  Ranking: exakter Name zuerst, solange er in der Region liegt (25 km),
-  dann Wortanfang, dann Treffer, dann Nähe. Gleicher Name an derselben
-  Stelle (unter 150 m) erscheint nur einmal. Findet Photon nichts, wird
+  Ranking: in der Region (25 km) zählt die Namensgüte – exakt, dann
+  Wortanfang, dann Teilname –, außerhalb nur noch „exakt oder nicht"; ein
+  Ortsname steht auch weit weg oben, damit eine Straße nicht die gesuchte
+  Stadt verdrängt. Ein Teilname vor der Haustür schlägt also einen
+  Namensgleichen am anderen Ende der Republik („hochschulsport" findet das
+  Zentrum für Hochschulsport in Hannover). Dafür holt der Adapter dreimal so
+  viele Kandidaten wie angezeigt, weil Photon globale Namensgleiche zuerst
+  liefert. Gleicher Name an derselben Stelle (unter 150 m) erscheint nur
+  einmal. Findet Photon nichts, wird
   ohne Umlaute und mit einem kürzeren Wortanfang plus Ähnlichkeitsprüfung
   nachgesucht (Tippfehler).
 - **Suche:** Enthält der Text einen Ortsnamen („Apotheke Linden"), löst der
@@ -118,6 +124,13 @@ implementiert.
   Rest in dessen Umkreis – Stadt 10 km, Stadtteil 3 km, Quartier 1,5 km.
   Die Karte fährt automatisch auf die Treffer, der Kopf zeigt den Bezug.
   Sortiert wird nach Namensgleichheit (exakt zuerst), dann nach Distanz.
+- **Suche: Synonyme.** `searchSynonyms` in `packages/core` listet Wörter, die
+  dasselbe meinen (heute Hochschulsport, Unisport, Universitätssport). Der
+  Adapter fragt je Fassung einmal an (höchstens vier, parallel) und rankt alle
+  Treffer gemeinsam gegen alle Fassungen – „hochschulsport göttingen" findet so
+  das „Uni-Sportzentrum" in Göttingen, das bei Photon unter diesem Namen gar
+  nicht auftaucht. Ersetzt wird nur ein ganzes Wort; ohne Treffer in der
+  Tabelle bleibt es bei einer Anfrage.
 - **Im Kartenbereich suchen:** Ein Chip unter dem Suchfeld setzt den
   sichtbaren Ausschnitt als harte Grenze (kein Ortsname, keine Kamera­fahrt,
   eigene Orte außerhalb fallen weg). Nochmal tippen hebt die Grenze auf.
