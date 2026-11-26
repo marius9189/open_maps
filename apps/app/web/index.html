@@ -20,6 +20,18 @@
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
+  <script>
+    // Start-Cache (web/sw.js): Die App öffnet ohne Netz, die Karte nicht.
+    // Fehlt precache_manifest.json – etwa bei `flutter run` –, meldet sich der
+    // Worker selbst ab; die Meldung im Log ist dann erwartet.
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker
+          .register('sw.js', { scope: './', updateViaCache: 'none' })
+          .catch((error) => console.warn('Service Worker nicht registriert:', error));
+      });
+    }
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
