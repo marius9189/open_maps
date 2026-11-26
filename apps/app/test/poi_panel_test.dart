@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:open_maps/l10n/generated/app_localizations.dart';
 import 'package:open_maps/src/app_state.dart';
 import 'package:open_maps/src/places/detail_sheets.dart';
+import 'package:open_maps/src/places/place_editor.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 
 /// Das POI-Blatt ist kein modales Sheet: keine Barriere, die Karte bleibt
@@ -103,6 +104,100 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Merken'), findsNothing);
     expect(openDetailPoint.value, isNull);
+  });
+
+  // Rechtsklick auf der Karte öffnet den Editor; der liegt im Overlay unter
+  // dem Detail-Blatt. Das Blatt muss deshalb schließen, sonst verdeckt es den
+  // Editor.
+  testWidgets('Ort anlegen schließt das offene POI-Blatt', (tester) async {
+    final state = _state();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('de'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Column(
+            children: [
+              Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => showPoiDetails(
+                    context: context,
+                    state: state,
+                    point: const GeoPoint(52.37, 9.73),
+                    name: 'Café',
+                    categoryId: 'cafe',
+                  ),
+                  child: const Text('öffnen'),
+                ),
+              ),
+              Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => showPlaceEditor(
+                    context: context,
+                    state: state,
+                    point: const GeoPoint(52.37, 9.73),
+                  ),
+                  child: const Text('anlegen'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('öffnen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Merken').hitTestable(), findsOneWidget);
+
+    await tester.tap(find.text('anlegen'));
+    await tester.pumpAndSettle();
+    // Detail-Blatt geschlossen ...
+    expect(find.text('Merken'), findsNothing);
+    expect(find.byTooltip('Details einblenden'), findsNothing);
+    expect(openDetailPoint.value, isNull);
+    // ... und der Editor ist geöffnet.
+    expect(find.text('Ort merken'), findsOneWidget);
+  });
+
+  // Eine neue Suche blendet die Trefferliste oben ein; das offene Blatt
+  // minimiert sich, damit es ihr nicht im Weg steht.
+  testWidgets('Minimieren klappt das offene POI-Blatt zusammen', (tester) async {
+    final state = _state();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('de'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showPoiDetails(
+                context: context,
+                state: state,
+                point: const GeoPoint(52.37, 9.73),
+                name: 'Café',
+                categoryId: 'cafe',
+              ),
+              child: const Text('öffnen'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('öffnen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Merken').hitTestable(), findsOneWidget);
+
+    collapseOpenDetailPanel();
+    await tester.pumpAndSettle();
+    expect(find.text('Merken').hitTestable(), findsNothing);
+    expect(find.byTooltip('Details einblenden'), findsOneWidget);
+    expect(find.text('Café').hitTestable(), findsOneWidget);
   });
 }
 
