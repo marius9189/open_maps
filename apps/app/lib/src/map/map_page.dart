@@ -641,6 +641,9 @@ class _MapPageState extends State<MapPage> {
       _searchLimit = 10;
       _summaryGeneration++;
       _summaries.clear();
+      // Neue Suche: das offene Detail-Blatt klappt auf seine Kopfzeile
+      // zusammen, damit die Trefferliste den Blick bekommt.
+      collapseOpenDetailPanel();
       setState(() {
         _searching = true;
         _searchFailed = false;
@@ -1231,27 +1234,37 @@ class _MapPageState extends State<MapPage> {
                               child: Row(
                                 children: [
                                   Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          '${l10n.resultsCount(_results.length)}'
-                                          '${_scopeLabel == null ? '' : ' · $_scopeLabel'}',
-                                          style: theme.textTheme.labelLarge,
-                                        ),
-                                        if (_resultsCollapsed &&
-                                            _selectedResult != null &&
-                                            _selectedResult! <
-                                                _results.length)
+                                    // Eingeklappt klappt auch ein Tipp auf
+                                    // den Banner die Liste wieder auf, nicht
+                                    // nur der Pfeil.
+                                    child: InkWell(
+                                      onTap: _resultsCollapsed
+                                          ? () => setState(
+                                                () => _resultsCollapsed = false,
+                                              )
+                                          : null,
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
                                           Text(
-                                            _results[_selectedResult!].label,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: theme.textTheme.bodySmall,
+                                            '${l10n.resultsCount(_results.length)}'
+                                            '${_scopeLabel == null ? '' : ' · $_scopeLabel'}',
+                                            style: theme.textTheme.labelLarge,
                                           ),
-                                      ],
+                                          if (_resultsCollapsed &&
+                                              _selectedResult != null &&
+                                              _selectedResult! <
+                                                  _results.length)
+                                            Text(
+                                              _results[_selectedResult!].label,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: theme.textTheme.bodySmall,
+                                            ),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                   IconButton(
