@@ -47,6 +47,7 @@ class _MapPageState extends State<MapPage> {
   List<SearchResult> _results = const [];
   int? _selectedResult;
   String? _scopeLabel;
+  bool _withinViewport = false;
   bool _searching = false;
   String? _searchError;
 
@@ -524,10 +525,15 @@ class _MapPageState extends State<MapPage> {
     });
 
     final center = _center();
-    final own = _ownResults(query, center);
+    final within = await _visibleBounds();
+    final own = _ownResults(query, center, within);
 
     try {
-      final outcome = await _state.search.search(query, near: center);
+      final outcome = await _state.search.search(
+        query,
+        near: center,
+        within: within,
+      );
       if (!mounted || _searchField.text.trim() != query) return;
       setState(() {
         _results = _mergeOwn(own, outcome.results);
@@ -536,8 +542,9 @@ class _MapPageState extends State<MapPage> {
         _searching = false;
       });
       await _syncResults();
-      // Die Treffer sollen sichtbar sein, ohne dass man nachhilft.
-      if (_results.isNotEmpty) _fitResults();
+      // Die Treffer sollen sichtbar sein, ohne dass man nachhilft. Bei
+      // „im Kartenbereich" bleibt der Ausschnitt, wie er ist.
+      if (within == null && _results.isNotEmpty) _fitResults();
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -552,9 +559,16 @@ class _MapPageState extends State<MapPage> {
   }
 
   /// Eigene Orte, die zum Suchtext passen. Sie stehen vor den Netztreffern.
-  List<SearchResult> _ownResults(String query, GeoPoint center) {
+  List<SearchResult> _ownResults(
+    String query,
+    GeoPoint center,
+    GeoBounds? within,
+  ) {
     return _state
         .localMatches(query)
+        .where((place) =>
+            within == null ||
+            within.contains(GeoPoint(place.lat, place.lon)))
         .take(5)
         .map(
           (place) => SearchResult(
@@ -682,10 +696,32 @@ class _MapPageState extends State<MapPage> {
     _syncResults();
   }
 
+  /// Sichtbarer Kartenausschnitt als Suchgrenze, nur wenn der Umschalter an
+  /// ist. Ohne lesbaren Ausschnitt bleibt die Suche offen.
+  Future<GeoBounds?> _visibleBounds() async {
+    if (!_withinViewport) return null;
+    final controller = _controller;
+    if (controller == null) return null;
+    try {
+      final region = await controller.getVisibleRegion();
+      return GeoBounds(
+        region.southwest.latitude,
+        region.southwest.longitude,
+        region.northeast.latitude,
+        region.northeast.longitude,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   void _fitResults() {
     if (_results.isEmpty) return;
-    final lat = _results.map((r) => r.point.lat);
-    final lon = _results.map((r) => r.point.lon);
+    // Nur die nächsten Treffer einrahmen: ein Ausreißer 40 km weiter würde
+    // sonst die ganze Stadt auf Briefmarkengröße schrumpfen.
+    final framed = _results.take(8).toList();
+    final lat = framed.map((r) => r.point.lat);
+    final lon = framed.map((r) => r.point.lon);
     final south = lat.reduce((a, b) => a < b ? a : b);
     final north = lat.reduce((a, b) => a > b ? a : b);
     final west = lon.reduce((a, b) => a < b ? a : b);
@@ -811,6 +847,32 @@ class _MapPageState extends State<MapPage> {
                       _onSearchChanged('');
                     },
                   ),
+                  if (_searchField.text.trim().length >= 2)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: FilterChip(
+                          avatar: Icon(
+                            _withinViewport
+                                ? Icons.crop_free
+                                : Icons.fullscreen_exit,
+                            size: 16,
+                          ),
+                          label: Text(
+                            _withinViewport
+                                ? 'Nur im Kartenbereich'
+                                : 'Im Kartenbereich suchen',
+                          ),
+                          selected: _withinViewport,
+                          showCheckmark: false,
+                          onSelected: (value) {
+                            setState(() => _withinViewport = value);
+                            _runSearch();
+                          },
+                        ),
+                      ),
+                    ),
                   if (_searchError != null)
                     _Panel(
                       child: Padding(

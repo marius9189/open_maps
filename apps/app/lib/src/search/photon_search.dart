@@ -22,9 +22,22 @@ class PhotonSearch implements SearchProvider {
     String query, {
     GeoPoint? near,
     int limit = 10,
+    GeoBounds? within,
   }) async {
     final text = query.trim();
     if (text.length < 2) return const SearchOutcome([]);
+
+    // Ausdrücklich auf den Kartenausschnitt begrenzt: keine Ortsnamen-
+    // auflösung, die Box ist die Einschränkung.
+    if (within != null) {
+      final results = await _request(
+        query: text,
+        near: near,
+        limit: limit,
+        bbox: within,
+      );
+      return SearchOutcome(results, scopeLabel: 'Kartenausschnitt');
+    }
 
     final scope = await _resolveScope(text, near);
     if (scope != null) {
@@ -159,8 +172,8 @@ class PhotonSearch implements SearchProvider {
 
     final needle = _normalize(query);
     results.sort((a, b) {
-      final rankA = _nameRank(a.label, needle);
-      final rankB = _nameRank(b.label, needle);
+      final rankA = _nameRank(a.label, needle, a.distanceMeters);
+      final rankB = _nameRank(b.label, needle, b.distanceMeters);
       if (rankA != rankB) return rankA.compareTo(rankB);
       // Innerhalb gleicher Namensgüte entscheidet die Nähe.
       return (a.distanceMeters ?? double.infinity)
@@ -169,11 +182,13 @@ class PhotonSearch implements SearchProvider {
     return results;
   }
 
-  /// 0 = exakt derselbe Name („Burgdorf"), 1 = alles andere. Innerhalb
-  /// einer Stufe entscheidet die Nähe; Namensähnlichkeit wie „Burgdorfer
-  /// Damm" soll eine eingegrenzte Suche nicht umsortieren.
-  int _nameRank(String label, String needle) {
-    return _normalize(label) == needle ? 0 : 1;
+  /// 0 = exakt derselbe Name in der Nähe („Burgdorf"), 1 = alles andere.
+  /// Ein exakter Treffer 30 km weit weg soll die nächsten Treffer nicht
+  /// verdrängen.
+  int _nameRank(String label, String needle, double? distance) {
+    if (_normalize(label) != needle) return 1;
+    if (distance != null && distance > 25000) return 1;
+    return 0;
   }
 
   /// Kleinschreibung und Umlaute vereinheitlichen, damit „Bäckerei" und
