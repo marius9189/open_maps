@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:open_maps_core/open_maps_core.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../app_state.dart';
@@ -1116,10 +1117,15 @@ class _MapPageState extends State<MapPage> {
           MouseRegion(
             onEnter: (_) => _setOverPanel(true),
             onExit: (_) => _setOverPanel(false),
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                child: Column(
+            // Die Karte ist ein HTML-Element (Platform View) unter der
+            // Flutter-Ebene: Ohne diesen Riegel erreichen Wischgesten der
+            // Bedienfelder auch die Karte, und sie bewegt sich beim Scrollen
+            // der Trefferliste mit.
+            child: PointerInterceptor(
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                  child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _SearchBar(
@@ -1346,8 +1352,9 @@ class _MapPageState extends State<MapPage> {
                       ),
                     ),
                 ],
+                  ),
+                ),
               ),
-            ),
             ),
           ),
           if (!_styleReady)

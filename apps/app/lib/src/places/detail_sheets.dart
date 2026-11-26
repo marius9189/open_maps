@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:open_maps_core/open_maps_core.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../app_state.dart';
@@ -246,48 +247,54 @@ class _DetailPanelHostState extends State<_DetailPanelHost> {
               child: MouseRegion(
                 onEnter: (_) => detailPanelHovered.value = true,
                 onExit: (_) => detailPanelHovered.value = false,
-                child: Material(
-                  elevation: 6,
-                  borderRadius: BorderRadius.circular(18),
-                  clipBehavior: Clip.antiAlias,
-                  color: theme.colorScheme.surfaceContainerHigh,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (_collapsed)
-                        InkWell(onTap: _toggle, child: header)
-                      else
-                        header,
-                      Flexible(
-                        child: TweenAnimationBuilder<double>(
-                          tween: Tween<double>(end: _collapsed ? 0 : 1),
-                          duration: const Duration(milliseconds: 280),
-                          curve: Curves.easeInOutCubic,
-                          builder: (context, factor, child) => ClipRect(
-                            child: Align(
-                              alignment: Alignment.topCenter,
-                              heightFactor: factor,
-                              child: Opacity(opacity: factor, child: child),
+                // Die Karte ist ein HTML-Element (Platform View) unter der
+                // Flutter-Ebene: Ohne diesen Riegel erreichen Wisch- und
+                // Mausrad-Gesten des Blattes auch die Karte, und sie bewegt
+                // sich beim Scrollen der Informationen mit.
+                child: PointerInterceptor(
+                  child: Material(
+                    elevation: 6,
+                    borderRadius: BorderRadius.circular(18),
+                    clipBehavior: Clip.antiAlias,
+                    color: theme.colorScheme.surfaceContainerHigh,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (_collapsed)
+                          InkWell(onTap: _toggle, child: header)
+                        else
+                          header,
+                        Flexible(
+                          child: TweenAnimationBuilder<double>(
+                            tween: Tween<double>(end: _collapsed ? 0 : 1),
+                            duration: const Duration(milliseconds: 280),
+                            curve: Curves.easeInOutCubic,
+                            builder: (context, factor, child) => ClipRect(
+                              child: Align(
+                                alignment: Alignment.topCenter,
+                                heightFactor: factor,
+                                child: Opacity(opacity: factor, child: child),
+                              ),
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Divider(height: 1),
+                                Flexible(
+                                  child: ListView(
+                                    shrinkWrap: true,
+                                    padding:
+                                        const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                                    children: [widget.builder(context)],
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Divider(height: 1),
-                              Flexible(
-                                child: ListView(
-                                  shrinkWrap: true,
-                                  padding:
-                                      const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                                  children: [widget.builder(context)],
-                                ),
-                              ),
-                            ],
-                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
