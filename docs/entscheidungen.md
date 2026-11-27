@@ -219,11 +219,13 @@ stehen im [README](../README.md).
   den SPKI in Vierergruppen (etwa `4F5F 398F 2E8F A7B4`). Sie ist auch bei
   gesperrtem Schlüssel lesbar, weil sie aus dem `kid` im Umschlag kommt, und
   macht zwei Identitäten unterscheidbar.
-- **Die Lizenz ist CC BY 4.0, nicht CC0.** Der Standard lässt genau
-  `CC-BY-4.0`, `CC-BY-SA-4.0` und `CC-BY-SA-3.0` zu; ohne Angabe gilt
-  CC-BY-4.0. CC0 ist also nicht möglich. Der Zustimmungsdialog nennt das
-  vor dem Signieren, und die Bewertung trägt dieselbe Lizenz im Feld
-  `metadata.license` – was zugestimmt wurde, steht auch im Datensatz.
+- **Die Lizenz ist CC BY-SA 4.0, nicht CC0.** Der Standard lässt genau
+  `CC-BY-4.0`, `CC-BY-SA-4.0` und `CC-BY-SA-3.0` zu; CC0 ist also nicht
+  möglich. Gewählt ist CC BY-SA 4.0, damit Bearbeitungen unter derselben
+  Lizenz bleiben und die Inhalte zur zweiten Quelle lib.reviews passen (dort
+  ebenfalls CC BY-SA 4.0). Der Zustimmungsdialog nennt das vor dem Signieren,
+  und die Bewertung trägt dieselbe Lizenz im Feld `metadata.license` – was
+  zugestimmt wurde, steht auch im Datensatz.
 - **Der Header braucht `jwk`:** Der Standard verlangt neben `kid` ein `jwk`
   mit `key_ops: ["verify"]` (MUST). Ohne das nahm der Originalserver es
   trotzdem an; ein anderer Mangrove-Server müsste es nicht.

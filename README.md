@@ -116,7 +116,7 @@ die signierte Bewertung.
 | Nominatim | `https://nominatim.openstreetmap.org` | Details zum POI: Adresse, Website, Telefon, Öffnungszeiten, Betreiber, Barrierefreiheit | Info-Block bleibt leer | OSM-Daten, ODbL; eine Anfrage pro Sekunde |
 | Overpass API | kein Standard-Endpunkt (bewusst offen); siehe `docs/plan-private.md` | Kategoriensuche als Rückfall, wenn keine vorberechnete Region passt oder noch keine geladen ist | Kategoriensuche entfällt | OSM-Daten, ODbL |
 | Wikipedia | `https://<sprache>.wikipedia.org/w/api.php`, Bilder von `upload.wikimedia.org` | Slideshow der drei besten Artikel (Einleitung, Bild), per „Weitere laden" bis zehn; Geosuche mit wachsendem Umkreis (bis 10 km) plus Namenssuche für Ketten (beide in den Einstellungen schaltbar); Sprache folgt der Oberfläche (de/en) | Abschnitt entfällt | CC BY-SA |
-| Mangrove Reviews | `https://api.mangrove.reviews` | Bewertungen lesen, Kurzfassung für Pins, eigene Bewertung signiert veröffentlichen, ändern, löschen | Bewertungen fehlen; Veröffentlichen nicht möglich | CC BY 4.0, je Eintrag auch CC BY-SA 4.0 oder 3.0 |
+| Mangrove Reviews | `https://api.mangrove.reviews` | Bewertungen lesen, Kurzfassung für Pins, eigene Bewertung signiert veröffentlichen, ändern, löschen | Bewertungen fehlen; Veröffentlichen nicht möglich | je Eintrag CC BY 4.0, CC BY-SA 4.0 oder 3.0; eigene Bewertungen CC BY-SA 4.0 |
 | OpenStreetMap | `https://www.openstreetmap.org` | nur der Link im Info-Block, keine Anfrage | – | ODbL |
 
 Nicht extern: App-Shell und Kategoriedateien liegen auf demselben Host

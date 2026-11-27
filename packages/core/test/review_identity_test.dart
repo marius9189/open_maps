@@ -106,7 +106,7 @@ void main() {
       expect(payload['opinion'], 'Guter Kaffee');
       expect(payload['iat'], 1700000000);
       expect(payload['metadata'], {
-        'license': 'CC-BY-4.0',
+        'license': 'CC-BY-SA-4.0',
         'client_id': 'https://example.org',
       });
 

@@ -100,7 +100,7 @@ POIs werden **nicht vorab importiert**. Die Tabelle `places` enthält ausschlie�
 **Lesen (jetzt, wichtigster Netzanteil):**
 
 - Zwei Abfragen: sichtbarer Kartenausschnitt (bbox) für die Kartenebene, `geo:`-URI mit Radius für das POI-Detail.
-- Anzeige mit Attribution „Bewertungen von Mangrove Reviews, CC BY 4.0" plus Link, pro Review Quelle.
+- Anzeige mit Attribution „Bewertungen von Mangrove Reviews, CC BY-SA 4.0" plus Link, pro Review Quelle.
 - Cache: 24 h im Speicher, 7 Tage persistent; offline den letzten Stand mit Zeitstempel zeigen.
 - Leerer Zustand ist normal, nicht peinlich: „Noch keine Bewertung bei Mangrove."
 - Endpunkte und Rate-Limits vor P2 gegen die echte API verifizieren, nicht aus dem Gedächtnis bauen.
@@ -217,4 +217,6 @@ Nicht übernommen: Routing, Navigation, eigener POI-Bestand, Moderation, Konten,
 | Lokaler Suchindex für Kategorien | Live-Suche über Photon/Overpass ist langsam und unzuverlässig. CoMaps-Niveau braucht einen vorab gebauten Index: regionaler Cache (10–50 MB je Region) vs. Deutschland-Paket (150–400 MB kompakt) vs. eigener Generator/Offline-Extrakt. |
 | Regionale Cache-Pakete | Bundesland oder ~100-km-Umkreis, binär in IndexedDB, alte Pakete verwerfen – Abdeckung, Updatepfad und Eviction-Regeln festlegen. |
 | Overpass als Laufzeitquelle | Öffentliche Instanzen sind überlastet und werden nicht als Standard eingetragen. **To do:** vertrauenswürdigen Overpass-Server/API festlegen und in `OverpassCategorySearch` eintragen; bis dahin nutzt die Suche nur vorberechnete Regionen bzw. Photon. |
+| Öffentliche POIs anlegen | Die Vorstufe legt Orte nur privat ab (`visibility = private`). Später soll ein POI auch in den **öffentlichen Datenbestand** wandern (Plan 1, M2): `source = app`, `created_by`, `created_at`, `confirmed_by[]`, Lizenz CC0 beim Veröffentlichen. **To do:** Anlege-Flow mit Dublettenprüfung (50 m), ehrlicher Wahl „Veröffentlichen / Nur für mich" und Übergabe an den kanonischen Bestand festlegen. |
+| Änderungen melden | Zu bestehenden POIs soll man **Korrekturen melden** können – geschlossen, umgezogen, Öffnungszeiten, Name, Adresse, Dublette – ohne den Datensatz direkt zu überschreiben (Plan 1, M2: append-only `place_edits` mit Feld-Patch, Beleg und Risikostufe). **To do:** Melde-Einstieg im POI-Detail, Beleg (Foto/GPS) und Bestätigungsstufen samt Anbindung an `place_edits` festlegen. |
 | Android-Zeitpunkt | hängt davon ab, ob Web im Alltag reicht |

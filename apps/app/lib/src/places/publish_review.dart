@@ -86,7 +86,7 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
   bool _editing = false;
 
   static final _licenseUrl =
-      Uri.parse('https://creativecommons.org/licenses/by/4.0/');
+      Uri.parse('https://creativecommons.org/licenses/by-sa/4.0/');
 
   /// Ein Client für alle Schreibwege dieses Blatts. Sonst entsteht bei jedem
   /// Veröffentlichen einer, der nie geschlossen wird.

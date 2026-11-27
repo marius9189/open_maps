@@ -142,7 +142,7 @@ void main() {
       expect(payload['opinion'], 'Guter Kaffee');
       expect(payload['iat'], 1700000000);
       expect(payload['metadata'], {
-        'license': 'CC-BY-4.0',
+        'license': 'CC-BY-SA-4.0',
         'client_id': 'https://karte.example',
       });
       expect(sent!.body.split('.'), hasLength(3));
@@ -420,7 +420,7 @@ void main() {
       final payload = _payloadOf(submitted!);
       expect(payload['rating'], 75);
       // Ohne Browser-Herkunft (im Test `file://`) bleibt nur die Lizenz.
-      expect(payload['metadata'], {'license': 'CC-BY-4.0'});
+      expect(payload['metadata'], {'license': 'CC-BY-SA-4.0'});
       expect(find.text('Bei Mangrove veröffentlicht.'), findsOneWidget);
     });
 
@@ -448,7 +448,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(_payloadOf(submitted!)['metadata'], {
-        'license': 'CC-BY-4.0',
+        'license': 'CC-BY-SA-4.0',
         'nickname': 'Ada',
       });
     });
@@ -487,7 +487,7 @@ void main() {
       await tapPublish(tester);
       expect(find.text('Bei Mangrove veröffentlichen?'), findsOneWidget);
       expect(
-        find.textContaining('CC BY 4.0'),
+        find.textContaining('CC BY-SA 4.0'),
         findsOneWidget,
         reason: 'der Dialog nennt die Lizenz',
       );

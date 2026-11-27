@@ -32,7 +32,7 @@ Fazit: Streaming + eigene Review-Erfassung existiert nirgends als fertiges Open-
 
 | Quelle | Inhalt | Lizenz/Zugang | Größe | Nutzbar |
 |---|---|---|---|---|
-| **Mangrove Reviews** (Open Reviews Association, Zug) | Reviews, Fotos, signierte Identitäten | CC BY 4.0, offene REST-API, föderierbar | Messung 2026-11-25: Berlin 292, München 182, Hannover 93 | ja, sofort |
+| **Mangrove Reviews** (Open Reviews Association, Zug) | Reviews, Fotos, signierte Identitäten | je Eintrag CC BY 4.0, CC BY-SA 4.0 oder 3.0; eigene Reviews CC BY-SA 4.0, offene REST-API, föderierbar | Messung 2026-11-25: Berlin 292, München 182, Hannover 93 | ja, sofort |
 | lib.reviews | Reviews zu allem mit URL, OSM-Label-Sync | Reviews CC BY-SA 4.0, Metadaten CC0, täglicher Dump, API | Dump 5 MB (11/2026), wenig aktiv | ergänzend, SA-Lizenz beachten |
 | Google Takeout → Mangrove | eigene Google-Reviews | Nutzer-Einwilligung | pro Nutzer | ja, M4 |
 | Foursquare OS Places | 100 Mio. POIs | Apache 2.0 | riesig | POIs, keine Ratings |
@@ -58,7 +58,7 @@ Fazit: Streaming + eigene Review-Erfassung existiert nirgends als fertiges Open-
 | Takeout-Import | M4, nicht v1 |
 | Verkehr | öffentliche Quellen (Autobahn GmbH, DATEX II); eigene Probes später |
 | Sync | WebDAV auf dem Server der Nutzenden, clientseitig verschlüsselt |
-| Datenbank-Lizenz | kanonischer POI-Bestand unter ODbL, Beiträge CC0, Reviews CC BY 4.0 |
+| Datenbank-Lizenz | kanonischer POI-Bestand unter ODbL, Beiträge CC0, Reviews CC BY-SA 4.0 |
 | Offline | Kartenstreaming zuerst; Regionspakete erst nach v1 |
 | Sprachen | Deutsch und Englisch ab v1, weitere über Übersetzungsdateien |
 | Fehlerberichte | opt-in, selbst gehostet, als „Hilf mit, die App zu verbessern" |
@@ -193,7 +193,7 @@ Im Formular steht deshalb eine ehrliche Wahl, kein verstecktes Häkchen:
 - „**Veröffentlichen** – dieser Ort wird Teil der offenen Datenbank (CC0), andere und OSM können ihn nutzen."
 - „**Nur für mich speichern** – bleibt privat, synchronisiert nur über mein Gerät, keine Veröffentlichung."
 
-Reviews bleiben davon getrennt (Mangrove, CC BY 4.0).
+Reviews bleiben davon getrennt (Mangrove, CC BY-SA 4.0).
 
 **Darstellung:** eigene POIs als Overlay mit Herkunftskennzeichnung; sobald OSM den Ort ebenfalls führt, greift das Matching und die Quelle wird ergänzt, nicht dupliziert.
 
@@ -353,7 +353,7 @@ docs                      Architektur, Lizenzen, Betrieb, Moderation
 - Review = signiertes JWT nach Mangrove-Standard (MaReSt), Subjekt = Geo-URI oder OSM-Objekt.
 - Identität = Mangrove-Keypair (ES256/P-256) im Secure Storage des Geräts. Kein eigenes Konto nötig; optionale Bindung an eine DID (z. B. Bluesky) später.
 - Aggregat (Mittelwert, Anzahl, Verteilung) serverseitig gecacht, Rohdaten von Mangrove.
-- Attribution: „Bewertungen von Mangrove Reviews, CC BY 4.0" mit Link, pro Review Quelle und Lizenz.
+- Attribution: „Bewertungen von Mangrove Reviews, CC BY-SA 4.0" mit Link, pro Review Quelle und Lizenz.
 
 ### Identität ohne Konto
 
@@ -509,7 +509,7 @@ Die Moderierbarkeit ist Teil des Produkts, nicht nur eine Policy.
 ### lib.reviews als Zweitquelle
 
 - Subjekt ist eine URL, keine Geo-URI → POI-Matching nur über URL/OSM-Label.
-- Reviews CC BY-SA 4.0: Anzeige mit Attribution und SA-Hinweis erlaubt, Einschmelzen in CC BY 4.0 nicht.
+- Reviews CC BY-SA 4.0: Anzeige mit Attribution und SA-Hinweis; da die eigenen Reviews ebenfalls unter CC BY-SA 4.0 stehen, ist die Übernahme SA-konform.
 - Zugang: täglicher Dump (`/static/downloads/dumps/latest.tgz`) und API; Mangrove hat einen Bootstrap-Importer dafür.
 - Entscheidung: optionale Ergänzung, kein Fundament. Erst messen, wie viele DACH-POIs dadurch ≥ 3 Reviews bekommen.
 
