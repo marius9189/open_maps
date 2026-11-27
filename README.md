@@ -111,6 +111,7 @@ die signierte Bewertung.
 | Dienst | Adresse | Zweck in der App | Ohne Netz oder bei Ausfall | Lizenz/Bedingung |
 |---|---|---|---|---|
 | OpenFreeMap (Style und Vektorkacheln) | `https://tiles.openfreemap.org/styles/liberty` | Basiskarte, Straßen, Gebäude, POI-Ebene, Beschriftung | keine Karte; gespeicherte Orte und der eigene Standort bleiben als Flutter-Ebene sichtbar | frei, ohne Key; Daten ODbL |
+| MapLibre GL JS | `https://unpkg.com/maplibre-gl@6.16.0/…` | Kartenbibliothek für das Web-Plugin (wird beim Start nachgeladen) | keine Karte | BSD-3; CDN von unpkg |
 | Photon | `https://photon.komoot.io/api/` | Adress- und POI-Suche, Ortsauflösung („Apotheke Linden"), Tippfehler-Varianten | Suche nicht verfügbar; lokale Orte und Kategorien bleiben | OSM-Daten, ODbL; öffentlich, ohne Key |
 | Nominatim | `https://nominatim.openstreetmap.org` | Details zum POI: Adresse, Website, Telefon, Öffnungszeiten, Betreiber, Barrierefreiheit | Info-Block bleibt leer | OSM-Daten, ODbL; eine Anfrage pro Sekunde |
 | Overpass API | `https://overpass-api.de/api/interpreter`, `https://overpass.kumi.systems/api/interpreter`, `https://overpass.private.coffee/api/interpreter`, `https://maps.mail.ru/osm/tools/overpass/api/interpreter` | Kategoriensuche als Rückfall, wenn keine vorberechnete Region passt oder noch keine geladen ist | Kategoriensuche entfällt | OSM-Daten, ODbL |
