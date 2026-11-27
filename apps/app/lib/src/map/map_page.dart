@@ -39,6 +39,12 @@ class _MapPageState extends State<MapPage> {
 
   MapLibreMapController? _controller;
   bool _styleReady = false;
+  /// Der Stil kam nach [styleLoadTimeout] nicht: statt ewig zu drehen, wird
+  /// ein erneuter Versuch angeboten.
+  bool _styleSlow = false;
+  Timer? _styleTimer;
+  int _mapAttempt = 0;
+  static const styleLoadTimeout = Duration(seconds: 20);
   List<String> _poiLayers = const [];
 
   final _tracker = const GeolocatorLocationTracker();
@@ -130,6 +136,7 @@ class _MapPageState extends State<MapPage> {
     _state.addListener(_onStateChanged);
     openDetailPoint.addListener(_syncDetailPoint);
     detailPanelHovered.addListener(_onDetailPanelHovered);
+    _watchStyleLoad();
     _startLocation(askPermission: false);
     installContextGestures(
       // Auch ohne Blatt: solange eine Route über der Karte liegt, gehören
@@ -183,6 +190,7 @@ class _MapPageState extends State<MapPage> {
 
   @override
   void dispose() {
+    _styleTimer?.cancel();
     _state.removeListener(_onStateChanged);
     openDetailPoint.removeListener(_syncDetailPoint);
     detailPanelHovered.removeListener(_onDetailPanelHovered);
@@ -194,7 +202,27 @@ class _MapPageState extends State<MapPage> {
     super.dispose();
   }
 
-  Future<void> _startLocation({required bool askPermission}) async {    if (!askPermission) {
+  /// Meldet sich, wenn der Stil in [styleLoadTimeout] nicht angekommen ist.
+  /// Ohne das bleibt die App bei fehlender Verbindung im Ladekreis stehen.
+  void _watchStyleLoad() {
+    _styleTimer?.cancel();
+    _styleTimer = Timer(styleLoadTimeout, () {
+      if (!mounted || _styleReady) return;
+      setState(() => _styleSlow = true);
+    });
+  }
+
+  void _reloadStyle() {
+    setState(() {
+      _styleReady = false;
+      _styleSlow = false;
+      _mapAttempt++;
+    });
+    _watchStyleLoad();
+  }
+
+  Future<void> _startLocation({required bool askPermission}) async {
+    if (!askPermission) {
       final granted = await locationAlreadyGranted();
       if (!granted) return;
     }
@@ -237,6 +265,8 @@ class _MapPageState extends State<MapPage> {
   }
 
   Future<void> _onStyleLoaded() async {
+    _styleTimer?.cancel();
+    _styleSlow = false;
     final controller = _controller;
     if (controller == null) return;
     try {
@@ -721,7 +751,12 @@ class _MapPageState extends State<MapPage> {
 
     try {
       var outcome = await request(scoped: true);
-      if (!mounted || _searchField.text.trim() != query) return;
+      if (!mounted) return;
+      if (_searchField.text.trim() != query) {
+        // Abgelöste Anfrage: den Nachlade-Knopf nicht im Ladezustand lassen.
+        if (more) setState(() => _loadingMore = false);
+        return;
+      }
 
       var merged = _mergeOwn(own, outcome.results);
       var filterDropped = false;
@@ -732,7 +767,11 @@ class _MapPageState extends State<MapPage> {
         filterDropped = true;
         _withinViewport = false;
         outcome = await request(scoped: false);
-        if (!mounted || _searchField.text.trim() != query) return;
+        if (!mounted) return;
+        if (_searchField.text.trim() != query) {
+          if (more) setState(() => _loadingMore = false);
+          return;
+        }
         merged = _mergeOwn(_ownResults(query, center, null), outcome.results);
       }
 
@@ -775,14 +814,26 @@ class _MapPageState extends State<MapPage> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _results = own;
-        _remoteCount = 0;
-        _scopeLabel = null;
+        // Beim Nachladen bleibt die bisherige Seite stehen: ein Fehler beim
+        // Weitersuchen darf die Treffer nicht wegwischen.
+        if (!more) {
+          _results = own;
+          _remoteCount = 0;
+          _scopeLabel = null;
+          _searchFailed = own.isEmpty;
+        }
         _searching = false;
         _loadingMore = false;
-        _searchFailed = own.isEmpty;
       });
       await _syncResults();
+      if (more && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.searchUnavailable),
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
     }
   }
 
@@ -1150,6 +1201,7 @@ class _MapPageState extends State<MapPage> {
           SizedBox.expand(
             key: _mapKey,
             child: MapLibreMap(
+              key: ValueKey(_mapAttempt),
               styleString: _state.profile.style,
               initialCameraPosition: const CameraPosition(
                 target: LatLng(52.3759, 9.7320),
@@ -1466,12 +1518,29 @@ class _MapPageState extends State<MapPage> {
           if (!_styleReady)
             ColoredBox(
               color: theme.colorScheme.surface,
-              child: const Center(child: CircularProgressIndicator()),
+              child: Center(
+                child: _styleSlow
+                    ? Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(l10n.mapLoadingSlow),
+                          const SizedBox(height: 12),
+                          FilledButton(
+                            onPressed: _reloadStyle,
+                            child: Text(l10n.mapReload),
+                          ),
+                        ],
+                      )
+                    : const CircularProgressIndicator(),
+              ),
             ),
           Positioned(
             right: 16,
             bottom: 24,
-            child: Column(
+            // Auch diese Knöpfe liegen über der HTML-Karte: ohne den Riegel
+            // geht der Tap zusätzlich an die Karte und verschiebt sie.
+            child: PointerInterceptor(
+              child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 FloatingActionButton.small(
@@ -1501,6 +1570,7 @@ class _MapPageState extends State<MapPage> {
                   ),
                 ),
               ],
+              ),
             ),
           ),
           // Eigenes Overlay für das Detail-Blatt: es schwebt über der Karte,

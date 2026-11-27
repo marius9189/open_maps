@@ -19,21 +19,35 @@ class PublishedReviewStore extends ChangeNotifier {
 
   static const storageKey = 'mangrove.published';
 
+  /// Beschädigte Ablage: sie bleibt hier liegen, statt beim nächsten Schreiben
+  /// überschrieben zu werden.
+  static const brokenKey = 'mangrove.published.broken';
+
   final SettingsStore _settings;
   final Map<String, PublishedReview> _bySubject = {};
 
   Future<void> load() async {
     final raw = await _settings.read(storageKey);
     if (raw == null || raw.isEmpty) return;
+    final Object? data;
     try {
-      final data = jsonDecode(raw);
-      if (data is! Map) return;
-      for (final entry in data.entries) {
-        final review = PublishedReview.tryFromJson(entry.value);
-        if (review != null) _bySubject[entry.key as String] = review;
-      }
+      data = jsonDecode(raw);
     } on FormatException {
-      // Beschädigte Ablage: lieber leer starten als die App blockieren.
+      // Beschädigte Ablage: lieber leer starten als die App blockieren – aber
+      // die Rohdaten zur Seite legen, sonst überschreibt der nächste Schreibweg
+      // sie mit einer leeren Map.
+      await _settings.write(brokenKey, raw);
+      return;
+    }
+    if (data is! Map) return;
+    for (final entry in data.entries) {
+      try {
+        final review = PublishedReview.tryFromJson(entry.value);
+        if (review != null) _bySubject[entry.key.toString()] = review;
+      } on TypeError {
+        // Eine falsch typisierte Zeile kostet diese Bewertung, nicht den
+        // ganzen Bestand.
+      }
     }
   }
 
@@ -90,6 +104,15 @@ class PublishedReviewStore extends ChangeNotifier {
 
     if (touched > 0) await _write();
     return touched;
+  }
+
+  /// Alles vergessen. Nach einem Schlüsselwechsel sind die alten Signaturen
+  /// wertlos: Mangrove ordnet sie einem anderen Schlüssel zu, Ändern und
+  /// Löschen würde abgelehnt.
+  Future<void> clear() async {
+    _bySubject.clear();
+    await _settings.write(storageKey, '');
+    notifyListeners();
   }
 
   Future<void> save(PublishedReview review) async {

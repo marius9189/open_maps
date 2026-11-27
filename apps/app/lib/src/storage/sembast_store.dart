@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 // honey: web-only — die Vorstufe läuft im Browser; für Android/iOS wird hier
 // später databaseFactoryIo eingesetzt, die Schnittstelle bleibt gleich.
@@ -47,8 +48,18 @@ class SembastPlaceStore implements PlaceStore, SettingsStore {
       _db,
       finder: Finder(sortOrders: [SortOrder('updatedAt', false)]),
     );
-    final places =
-        rows.map((r) => Place.tryFromJson(r.value)).whereType<Place>().toList();
+    final places = <Place>[];
+    for (final row in rows) {
+      try {
+        final place = Place.tryFromJson(row.value);
+        if (place != null) places.add(place);
+      } on TypeError {
+        // Eine unlesbare Zeile bleibt liegen; sie darf den Start nicht
+        // verhindern. Sonst fehlt der App bei einem falsch typisierten Feld
+        // die ganze Liste, und sie bleibt im Ladezustand stehen.
+        debugPrint('Unlesbarer Ort in der Ablage: ${row.key}');
+      }
+    }
     if (includeDeleted) return places;
     return places.where((p) => !p.isDeleted).toList();
   }
@@ -67,9 +78,17 @@ class SembastPlaceStore implements PlaceStore, SettingsStore {
 
   @override
   Future<void> remove(String id) async {
-    final current = await byId(id);
-    if (current == null) return;
-    await save(current.copyWith(deletedAt: DateTime.now().toUtc()));
+    // Lesen und Schreiben in einer Transaktion: sonst überschreibt der
+    // Löschvermerk einen Bearbeitungsstand, der dazwischen gespeichert wurde.
+    await _db.transaction((txn) async {
+      final current = Place.tryFromJson(await _places.record(id).get(txn));
+      if (current == null) return;
+      await _places.record(id).put(
+        txn,
+        current.copyWith(deletedAt: DateTime.now().toUtc()).toJson(),
+      );
+    });
+    await _emit();
   }
 
   @override
@@ -78,10 +97,16 @@ class SembastPlaceStore implements PlaceStore, SettingsStore {
       _db,
       finder: Finder(sortOrders: [SortOrder('sort')]),
     );
-    return rows
-        .map((r) => PlaceList.tryFromJson(r.value))
-        .whereType<PlaceList>()
-        .toList();
+    final lists = <PlaceList>[];
+    for (final row in rows) {
+      try {
+        final list = PlaceList.tryFromJson(row.value);
+        if (list != null) lists.add(list);
+      } on TypeError {
+        debugPrint('Unlesbare Liste in der Ablage: ${row.key}');
+      }
+    }
+    return lists;
   }
 
   @override

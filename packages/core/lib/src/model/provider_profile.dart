@@ -1,3 +1,5 @@
+import 'json_value.dart';
+
 /// Eine Kartenquelle ist Konfiguration, kein Code. Das Profil beschreibt
 /// alles, was zum Wechseln nötig ist – später VersaTiles/PMTiles ohne Umbau.
 class ProviderProfile {
@@ -39,17 +41,17 @@ class ProviderProfile {
     }
     return ProviderProfile(
       id: id,
-      label: json['label'] as String? ?? id,
+      label: stringValue(json['label']) ?? id,
       style: style,
-      schema: json['schema'] as String? ?? 'openmaptiles',
-      attribution: json['attribution'] as String? ?? '',
-      minZoom: (json['minZoom'] as num?)?.toInt() ?? 0,
-      maxZoom: (json['maxZoom'] as num?)?.toInt() ?? 20,
-      capabilities: (json['capabilities'] as List?)
+      schema: stringValue(json['schema']) ?? 'openmaptiles',
+      attribution: stringValue(json['attribution']) ?? '',
+      minZoom: intValue(json['minZoom']) ?? 0,
+      maxZoom: intValue(json['maxZoom']) ?? 20,
+      capabilities: listValue(json['capabilities'])
               ?.whereType<String>()
               .toSet() ??
           const {},
-      tiles: json['tiles'] as String?,
+      tiles: stringValue(json['tiles']),
     );
   }
 

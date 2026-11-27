@@ -135,7 +135,10 @@ async function networkFirst(request, cache) {
 /// Cache zuerst. Adressen mit Inhalts-Hash und CanvasKit ändern sich unter
 /// demselben Namen nicht.
 async function cacheFirst(request, cache) {
-  const cached = await cache.match(request);
+  // Auch die vorige Fassung fragen: eine offene alte Seite lädt noch Dateien
+  // aus ihrem Bau nach, die im aktuellen Cache nicht liegen.
+  const cached =
+    (await cache.match(request)) || (await caches.match(request));
   if (cached) return cached;
   const response = await fetch(request);
   if (response.ok) await store(cache, request, response);
@@ -145,7 +148,8 @@ async function cacheFirst(request, cache) {
 /// Aus dem Cache antworten und im Hintergrund erneuern. Für alles, was sich
 /// unter gleichem Namen ändern kann (POI-Daten, Icons, Manifest).
 async function revalidate(event, request, cache) {
-  const cached = await cache.match(request);
+  const cached =
+    (await cache.match(request)) || (await caches.match(request));
   const network = fetch(request)
     .then(async (response) => {
       if (response.ok) await store(cache, request, response);
@@ -194,10 +198,8 @@ async function boot() {
 
 /// Ein neuer Bau liegt bereit? Höchstens alle paar Minuten nachsehen.
 async function refresh() {
-  const now = Date.now();
-  if (now - checkedAt < CHECK_EVERY) return;
-  checkedAt = now;
   if (checking) return checking;
+  if (Date.now() - checkedAt < CHECK_EVERY) return;
 
   checking = (async () => {
     let entries;
@@ -218,6 +220,9 @@ async function refresh() {
     }
   })().finally(() => {
     checking = null;
+    // Erst nach dem Lauf: brach die Prüfung ab, wird beim nächsten Mal wieder
+    // nachgesehen statt fünf Minuten lang am alten Bau festzuhalten.
+    checkedAt = Date.now();
   });
 
   return checking;
@@ -227,12 +232,18 @@ async function install(entries) {
   const version = (await fingerprintOf(entries)).slice(0, 16);
   const shell = SHELL_PREFIX + version;
   const runtime = RUNTIME_PREFIX + version;
+  const files = entries
+    .filter((entry) => precached(entry.url))
+    .map((entry) => new URL(entry.url, scope).href);
 
-  if (!(await caches.has(shell))) {
+  // Ein unterbrochener Lauf kann einen halben Cache hinterlassen; `caches.has`
+  // allein hielte ihn für fertig und der Start bliebe offline kaputt.
+  const stored = (await caches.has(shell))
+    ? await (await caches.open(shell)).keys()
+    : null;
+  if (stored == null || stored.length < files.length) {
+    if (stored != null) await caches.delete(shell);
     const cache = await caches.open(shell);
-    const files = entries
-      .filter((entry) => precached(entry.url))
-      .map((entry) => new URL(entry.url, scope).href);
     try {
       // Alles oder nichts: ein halber Start-Cache wäre schlimmer als keiner.
       await cache.addAll(files);
@@ -329,7 +340,12 @@ function withSet(data) {
 }
 
 async function fingerprintOf(entries) {
-  const text = entries.map((entry) => `${entry.url}|${entry.hash}`).join('\n');
+  // Nur, was im Start-Cache landet: ein neuer POI-Stand darf nicht die ganze
+  // App-Shell umbenennen und bei allen Clients neu laden.
+  const text = entries
+    .filter((entry) => precached(entry.url))
+    .map((entry) => `${entry.url}|${entry.hash}`)
+    .join('\n');
   const hash = await crypto.subtle.digest(
     'SHA-256',
     new TextEncoder().encode(text),

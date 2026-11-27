@@ -101,13 +101,10 @@ class Collector(osmium.SimpleHandler):
 
 def data_bbox(entries, fallback):
     """Bbox aus den Daten, damit die Abdeckung stimmt, ohne Handarbeit."""
-    if not entries:
+    lats = [point[1] for values in entries.values() for point in values.values()]
+    lons = [point[2] for values in entries.values() for point in values.values()]
+    if not lats:
         return fallback
-    first = next(iter(entries.values()))
-    if not first:
-        return fallback
-    lats = [point[1] for point in first]
-    lons = [point[2] for point in first]
     return [min(lons), min(lats), max(lons), max(lats)]
 
 
@@ -159,10 +156,14 @@ def main():
         total_entries += len(values)
         total_bytes += size
         written.append((category, len(values), size))
-        # Alte Datei einer früheren Kategorie nicht liegen lassen.
+        # Alte Datei einer Kategorie, die diesmal leer blieb, verschwindet mit:
+    # sonst liefert ein späterer Bau weiter Punkte, die es nicht mehr gibt.
+    written_names = {f'{category}.json' for category, _, _ in written}
     known = {f'{category}.json' for category in category_tags}
     for stale in os.listdir(out_dir):
-        if stale.endswith('.json') and stale not in known:
+        if not stale.endswith('.json'):
+            continue
+        if stale not in known or stale not in written_names:
             os.remove(os.path.join(out_dir, stale))
 
     index_path = os.path.join(args.out, 'index.json')

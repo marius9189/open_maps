@@ -7,11 +7,19 @@ const _alphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 /// Monoton sortierbar, kollisionsfrei genug für private Daten und ohne
 /// Abhängigkeit. Wird später durch GERS ergänzt, nicht ersetzt.
 String newId({DateTime? now, Random? random}) {
-  final millis = (now ?? DateTime.now()).toUtc().millisecondsSinceEpoch;
+  var millis = (now ?? DateTime.now()).toUtc().millisecondsSinceEpoch;
   final rnd = random ?? Random.secure();
   final buffer = StringBuffer();
+  // Keine Bitverschiebung: dart2js rechnet auf 32 Bit, `millis >> 35` wäre
+  // dort `millis >> 3` – auf dem Web trüge jede ID dann eine falsche Zeit.
+  // Division durch 32 ist auf VM und Web dasselbe.
+  final time = List<int>.filled(10, 0);
   for (var i = 9; i >= 0; i--) {
-    buffer.write(_alphabet[(millis >> (i * 5)) & 31]);
+    time[i] = millis % 32;
+    millis ~/= 32;
+  }
+  for (final digit in time) {
+    buffer.write(_alphabet[digit]);
   }
   for (var i = 0; i < 16; i++) {
     buffer.write(_alphabet[rnd.nextInt(32)]);

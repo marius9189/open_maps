@@ -44,7 +44,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get locationUnavailable =>
-      'Location unavailable – allow it in the browser?';
+      'Location unavailable - allow it in the browser?';
+
+  @override
+  String get mapLoadingSlow =>
+      'The map is still loading. The connection may be missing.';
+
+  @override
+  String get mapReload => 'Reload';
 
   @override
   String get searchUnavailable => 'Search is currently unavailable.';
@@ -729,6 +736,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String publishNotRemembered(String reason) {
+    return 'Published, but not remembered locally ($reason). Do not send again, or the review will be listed twice at Mangrove.';
+  }
+
+  @override
+  String publishDeleteNotRemembered(String reason) {
+    return 'Deleted at Mangrove, but not remembered locally ($reason). Do not delete again.';
+  }
+
+  @override
   String get publishKeyTitleUnlock => 'Unlock key';
 
   @override
@@ -821,7 +838,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String keyReplaceBody(String fingerprint) {
-    return 'A key is already stored (fingerprint $fingerprint). A backup replaces it. Reviews signed with the old key can no longer be edited or deleted afterwards – not even with the new backup. Back up the existing key first if you want to keep it.';
+    return 'A key is already stored (fingerprint $fingerprint). A backup replaces it. Reviews signed with the old key can no longer be edited or deleted afterwards - not even with the new backup. The list of published reviews here is cleared as well. Back up the existing key first if you want to keep it.';
   }
 
   @override

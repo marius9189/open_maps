@@ -176,11 +176,13 @@ Future<void> _showDetailPanel({
 }) {
   final target = overlay ?? Overlay.of(context, rootOverlay: true);
 
+  // Das vorige Blatt ist abgelöst; wer darauf wartet, soll weiterlaufen. Vor
+  // dem Schließen lesen: `_closePanel` setzt `_panel` auf null.
+  final previous = _panel;
+
   // Ein Blatt in einem anderen Overlay wäre ein zweites Blatt.
   if (_panelEntry != null && _panelOverlay != target) _closePanel();
 
-  // Das vorige Blatt ist abgelöst; wer darauf wartet, soll weiterlaufen.
-  final previous = _panel;
   if (previous != null && !previous.completer.isCompleted) {
     previous.completer.complete();
   }
@@ -697,6 +699,11 @@ class _PoiDetailsState extends State<_PoiDetails> {
   Place? _ownPlace;
   bool _ownSaved = false;
 
+  /// Zählt „Ort entfernt": der Bewertungsblock bekommt damit einen neuen
+  /// Schlüssel und startet leer, statt die Sterne des gelöschten Ortes zu
+  /// behalten (er hängt sonst an derselben Kennung wie der Entwurf).
+  int _reviewGeneration = 0;
+
   /// Der gespeicherte Ort zu diesem POI, sofern es einen gibt. Über
   /// `sourceRef`, sonst über die Duplikatregel (25 m, gleicher Name).
   Place? _existing;
@@ -769,6 +776,7 @@ class _PoiDetailsState extends State<_PoiDetails> {
       _existing = null;
       _ownPlace = null;
       _ownSaved = false;
+      _reviewGeneration++;
     });
   }
 
@@ -843,7 +851,11 @@ class _PoiDetailsState extends State<_PoiDetails> {
         const Divider(height: 32),
         Text(l10n.reviews, style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
-        OwnReviewSection(place: _ownPlace ?? _draft, onSave: _saveOwnReview),
+        OwnReviewSection(
+          key: ValueKey(_reviewGeneration),
+          place: _ownPlace ?? _draft,
+          onSave: _saveOwnReview,
+        ),
         if (widget.state.identity != null && widget.state.published != null) ...[
           const SizedBox(height: 8),
           PublishReviewSection(

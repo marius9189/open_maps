@@ -92,7 +92,7 @@ void main() {
       expect(header['typ'], 'JWT');
       expect(header['kid'], _fixturePem);
       // `jwk` ist laut Standard Pflicht, neben `kid`.
-      final jwk = jsonDecode(header['jwk'] as String) as Map;
+      final jwk = header['jwk'] as Map;
       expect(jwk['kty'], 'EC');
       expect(jwk['crv'], 'P-256');
       expect(jwk['key_ops'], ['verify']);

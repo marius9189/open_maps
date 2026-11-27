@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:test/test.dart';
 import 'package:open_maps_core/open_maps_core.dart';
@@ -22,6 +23,84 @@ void main() {
       expect(a?.query, 'Peter Pane');
       expect(b?.radius, 50);
       expect(b?.query, 'Peter Pane');
+    });
+
+    test('ein kaputtes Prozent-Escape wird nicht zum Absturz', () {
+      expect(GeoUri.tryParse('geo:52.37,9.73?q=100%')?.query, '100%');
+      expect(GeoUri.tryParse('geo:52.37,9.73?q=%ZZ&u=50')?.query, '%ZZ');
+      expect(GeoUri.tryParse('geo:52.37,9.73?q=%ZZ&u=50')?.radius, 50);
+    });
+  });
+
+  group('IDs', () {
+    const alphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+
+    test('tragen die Zeit in den ersten zehn Zeichen', () {
+      final at = DateTime.utc(2026, 11, 27, 9, 38, 12, 345);
+      final id = newId(now: at, random: Random(7));
+      expect(id.length, 26);
+      expect(isValidId(id), isTrue);
+      var millis = 0;
+      for (final char in id.substring(0, 10).split('')) {
+        millis = millis * 32 + alphabet.indexOf(char);
+      }
+      expect(millis, at.millisecondsSinceEpoch);
+    });
+
+    test('sind ohne Uhr monoton', () {
+      final a = newId(random: Random(1));
+      final b = newId(random: Random(1));
+      expect(a.substring(0, 10), b.substring(0, 10));
+      expect(a.compareTo(b), lessThanOrEqualTo(0));
+    });
+  });
+
+  group('Fremde Daten', () {
+    test('ein falsch typisiertes Feld wird zu null statt zu einem Absturz', () {
+      final place = Place.tryFromJson({
+        'id': '01ARZ3NDEKTSV4RRFFQ69G5FAV',
+        'name': 'Bäckerei',
+        'lat': 52.37,
+        'lon': 9.73,
+        'note': 3,
+        'myRating': 'vier',
+        'tags': 'kein Liste',
+      });
+      expect(place, isNotNull);
+      expect(place!.note, isNull);
+      expect(place.myRating, isNull);
+      expect(place.tags, isEmpty);
+
+      // Alte Datei ohne Datum: fest auf die Epoche, nicht auf „jetzt" – sonst
+      // wandert die Zeile bei jedem Laden.
+      expect(place.createdAt.millisecondsSinceEpoch, 0);
+    });
+
+    test('ReviewDraft weist eine Bewertung außerhalb der Skala zurück', () {
+      Map<String, Object?> draft(Object? rating) => {
+            'subject': 'geo:52.37,9.73',
+            'rating': rating,
+          };
+      expect(ReviewDraft.tryFromJson(draft(3)), isNotNull);
+      expect(ReviewDraft.tryFromJson(draft(0)), isNull);
+      expect(ReviewDraft.tryFromJson(draft(6)), isNull);
+    });
+
+    test('seal nimmt keine Rundenzahl an, die open später ablehnt', () {
+      final vault = IdentityVault.seal(
+        identity: ReviewIdentity.generate(),
+        passphrase: 'ein sehr langes Passwort',
+        iterations: IdentityVault.minIterations,
+      );
+      expect(vault['iter'], IdentityVault.minIterations);
+      expect(
+        () => IdentityVault.seal(
+          identity: ReviewIdentity.generate(),
+          passphrase: 'ein sehr langes Passwort',
+          iterations: 1,
+        ),
+        throwsA(isA<VaultException>()),
+      );
     });
   });
 
@@ -49,7 +128,8 @@ void main() {
     test('Kiosk und Fahrradladen werden richtig getrennt', () {
       expect(categoryFromOsm('shop', 'kiosk'), 'convenience');
       expect(categoryFromOsm('shop', 'bicycle'), 'bicycle');
-      expect(categoryFromOsm('shop', 'bicycle_repair_station'), 'bicycle_repair');
+      expect(
+          categoryFromOsm('shop', 'bicycle_repair_station'), 'bicycle_repair');
     });
 
     test('neue Alltagskategorien werden gemappt', () {
@@ -57,7 +137,8 @@ void main() {
       expect(categoryFromOsm('shop', 'mobile_phone'), 'electronics');
       expect(categoryFromOsm('shop', 'furniture'), 'furniture');
       expect(categoryFromOsm('shop', 'doityourself'), 'hardware');
-      expect(categoryFromOsm('amenity', 'place_of_worship'), 'place_of_worship');
+      expect(
+          categoryFromOsm('amenity', 'place_of_worship'), 'place_of_worship');
       expect(categoryFromOsm('amenity', 'townhall'), 'townhall');
       expect(categoryFromOsm('tourism', 'attraction'), 'attraction');
       expect(categoryFromOsm('tourism', 'camp_site'), 'camp_site');
@@ -106,7 +187,8 @@ void main() {
 
     test('jede Kategorie hat OSM-Tags außer Sonstiges', () {
       for (final category in placeCategories.where((c) => c.id != 'other')) {
-        expect(osmTagsForCategory(category.id), isNotEmpty, reason: category.id);
+        expect(osmTagsForCategory(category.id), isNotEmpty,
+            reason: category.id);
       }
     });
 

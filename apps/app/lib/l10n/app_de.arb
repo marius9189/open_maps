@@ -11,7 +11,9 @@
   "noteLabel": "Notiz",
   "searchHint": "Ort, Adresse oder POI suchen",
   "clearSearch": "Suche leeren",
-  "locationUnavailable": "Standort nicht verfügbar – im Browser erlauben?",
+  "locationUnavailable": "Standort nicht verfügbar - im Browser erlauben?",
+  "mapLoadingSlow": "Die Karte lädt noch. Vielleicht fehlt die Verbindung.",
+  "mapReload": "Erneut laden",
   "searchUnavailable": "Suche gerade nicht erreichbar.",
   "filterDropped": "Im Kartenbereich nichts gefunden – Filter aufgehoben.",
   "viewportOnly": "Nur im Kartenbereich",
@@ -349,6 +351,22 @@
       }
     }
   },
+  "publishNotRemembered": "Veröffentlicht, aber nicht lokal gemerkt ({reason}). Nicht noch einmal senden, sonst steht die Bewertung doppelt bei Mangrove.",
+  "@publishNotRemembered": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "publishDeleteNotRemembered": "Bei Mangrove gelöscht, aber nicht lokal gemerkt ({reason}). Nicht noch einmal löschen.",
+  "@publishDeleteNotRemembered": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "publishKeyTitleUnlock": "Schlüssel entsperren",
   "keyBodyCreate": "Die Passphrase schützt deinen Schlüssel und muss mindestens {count} Zeichen haben. Ohne sie ist er nicht mehr zu benutzen – es gibt keine Wiederherstellung, also sichere ihn gleich.",
   "@keyBodyCreate": {
@@ -404,7 +422,7 @@
   "keyBackupNow": "Jetzt sichern",
   "keyLocked": "Schlüssel gesperrt.",
   "keyReplaceTitle": "Vorhandenen Schlüssel ersetzen?",
-  "keyReplaceBody": "Es liegt schon ein Schlüssel da (Kennung {fingerprint}). Eine Sicherung ersetzt ihn. Bewertungen, die mit dem alten Schlüssel signiert wurden, lassen sich danach nicht mehr ändern oder löschen – auch nicht mit der neuen Sicherung. Wenn du den vorhandenen behalten willst, sichere ihn zuerst.",
+  "keyReplaceBody": "Es liegt schon ein Schlüssel da (Kennung {fingerprint}). Eine Sicherung ersetzt ihn. Bewertungen, die mit dem alten Schlüssel signiert wurden, lassen sich danach nicht mehr ändern oder löschen - auch nicht mit der neuen Sicherung. Die Liste der veröffentlichten Bewertungen hier wird dabei geleert. Wenn du den vorhandenen behalten willst, sichere ihn zuerst.",
   "@keyReplaceBody": {
     "placeholders": {
       "fingerprint": {

@@ -49,6 +49,14 @@ class IdentityVault {
         'Die Passphrase muss mindestens $minPassphraseLength Zeichen haben.',
       );
     }
+    // Dieselbe Grenze wie beim Öffnen: sonst entsteht eine Sicherung, die
+    // sich nie wieder öffnen lässt.
+    if (iterations < minIterations || iterations > maxIterations) {
+      throw VaultException(
+        'Ungültige Rundenzahl $iterations: erlaubt sind '
+        '$minIterations bis $maxIterations.',
+      );
+    }
     final salt = _randomBytes(16);
     final iv = _randomBytes(12);
     final key = _deriveKey(passphrase, salt, iterations);
@@ -95,6 +103,11 @@ class IdentityVault {
     final sealed = _decode(blob['key']);
     if (salt == null || iv == null || sealed == null) {
       throw VaultException('Der Umschlag ist unvollständig.');
+    }
+    // Feste Längen: sonst wirft der GCM-Initialisierer einen ArgumentError,
+    // der nirgends als VaultException ankommt.
+    if (salt.length != 16 || iv.length != 12) {
+      throw VaultException('Der Umschlag ist beschädigt.');
     }
 
     final key = _deriveKey(passphrase, salt, iterations);
@@ -148,7 +161,10 @@ class IdentityVault {
 
   /// Der öffentliche Schlüssel aus dem Umschlag – ohne Passphrase lesbar,
   /// damit die App die Identität zeigen kann, bevor sie entsperrt ist.
-  static String? kidOf(Map<String, dynamic> blob) => blob['kid'] as String?;
+  static String? kidOf(Map<String, dynamic> blob) {
+    final kid = blob['kid'];
+    return kid is String ? kid : null;
+  }
 
   /// Das Entstehungsdatum aus einem Umschlag, für das Neuumschließen.
   static DateTime? createdAtOf(Map<String, dynamic> blob) {

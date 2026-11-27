@@ -136,14 +136,47 @@ class MangroveReviewSource implements ReviewSource, ReviewCacheInvalidator, OwnR
   List<Review> _parseReviews(Map<dynamic, dynamic> data) {
     final items = data['reviews'];
     if (items is! List) return const [];
-    return items.map(_toReview).whereType<Review>().toList();
+    final records = items.whereType<Map>().toList()
+      // Die jüngste Fassung gewinnt: Änderungen hängen als eigene Datensätze
+      // an derselben Kennung.
+      ..sort((a, b) => _iatOf(a).compareTo(_iatOf(b)));
+    // Kennung der ursprünglichen Bewertung → Geo-Subjekt. Eine Änderung nennt
+    // ihr Ziel nur als `urn:maresi:<kennung>`, nicht als Ort.
+    final subjects = <String, String>{};
+    for (final item in records) {
+      final payload = item['payload'];
+      if (payload is! Map) continue;
+      final sub = payload['sub'];
+      final signature = item['signature'];
+      if (sub is String &&
+          signature is String &&
+          !sub.startsWith('urn:maresi:')) {
+        subjects[signature] = sub;
+      }
+    }
+    return records
+        .map((item) => _toReview(item, subjects))
+        .whereType<Review>()
+        .toList();
   }
 
-  Review? _toReview(dynamic item) {
-    if (item is! Map) return null;
+  static int _iatOf(Map item) {
+    final payload = item['payload'];
+    return payload is Map ? ((payload['iat'] as num?)?.toInt() ?? 0) : 0;
+  }
+
+  Review? _toReview(Map item, Map<String, String> subjects) {
     final payload = item['payload'];
     if (payload is! Map) return null;
-    final subject = payload['sub'];
+    // Löschvermerke stehen in `deletionsByKey`; als Bewertung sind sie keine.
+    if (payload['action'] == 'delete') return null;
+    var subject = payload['sub'];
+    var signature = item['signature'];
+    if (subject is String && subject.startsWith('urn:maresi:')) {
+      final original = subject.substring('urn:maresi:'.length);
+      subject = subjects[original];
+      signature = original;
+    }
     final rating = (payload['rating'] as num?)?.toInt();
     if (subject is! String || rating == null) return null;
     final meta = payload['metadata'] is Map ? payload['metadata'] as Map : const {};
@@ -151,7 +184,7 @@ class MangroveReviewSource implements ReviewSource, ReviewCacheInvalidator, OwnR
     final iat = (payload['iat'] as num?)?.toInt();
 
     return Review(
-      id: item['signature'] as String? ?? '$subject-$iat',
+      id: signature is String ? signature : '$subject-$iat',
       subject: subject,
       rating: ratingToStars(rating),
       opinion: (payload['opinion'] as String?)?.trim(),

@@ -1,4 +1,5 @@
 import '../ids.dart';
+import 'json_value.dart';
 
 /// Benannte Sammlung von Orten.
 class PlaceList {
@@ -36,9 +37,9 @@ class PlaceList {
     return PlaceList(
       id: id,
       name: name,
-      sort: (json['sort'] as num?)?.toInt() ?? 0,
-      createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ??
-          DateTime.now().toUtc(),
+      sort: intValue(json['sort']) ?? 0,
+      createdAt: DateTime.tryParse(stringValue(json['createdAt']) ?? '') ??
+          epoch,
     );
   }
 }

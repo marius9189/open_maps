@@ -1,6 +1,7 @@
 import '../geouri.dart';
 import '../ids.dart';
 import 'category.dart';
+import 'json_value.dart';
 
 /// Woher ein gemerkter Ort stammt. Nur Herkunft, nie Identität.
 enum PlaceSource { self, osm, photon, import }
@@ -130,17 +131,17 @@ class Place {
       lat: lat.toDouble(),
       lon: lon.toDouble(),
       name: name,
-      categoryId: json['category'] as String? ?? 'other',
-      note: json['note'] as String?,
-      myRating: (json['myRating'] as num?)?.toInt(),
-      tags: (json['tags'] as List?)?.whereType<String>().toList() ?? const [],
-      listId: json['listId'] as String?,
-      visited: json['visited'] as bool? ?? false,
-      source: placeSourceFromName(json['source'] as String?),
-      sourceRef: json['sourceRef'] as String?,
-      visibility: json['visibility'] as String? ?? 'private',
-      createdAt: _date(json['createdAt']) ?? DateTime.now().toUtc(),
-      updatedAt: _date(json['updatedAt']) ?? DateTime.now().toUtc(),
+      categoryId: stringValue(json['category']) ?? 'other',
+      note: stringValue(json['note']),
+      myRating: intValue(json['myRating']),
+      tags: listValue(json['tags'])?.whereType<String>().toList() ?? const [],
+      listId: stringValue(json['listId']),
+      visited: boolValue(json['visited']) ?? false,
+      source: placeSourceFromName(stringValue(json['source'])),
+      sourceRef: stringValue(json['sourceRef']),
+      visibility: stringValue(json['visibility']) ?? 'private',
+      createdAt: _date(json['createdAt']) ?? epoch,
+      updatedAt: _date(json['updatedAt']) ?? epoch,
       deletedAt: _date(json['deletedAt']),
     );
   }
