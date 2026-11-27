@@ -333,10 +333,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get wheelchairNo => 'nein';
 
   @override
-  String get wikipedia => 'Wikipedia';
+  String get wikipedia => 'Wikipedia in der Nähe';
 
   @override
   String get wikiAttribution => 'Inhalte von Wikipedia · CC BY-SA 4.0';
+
+  @override
+  String get wikiLoadMore => 'Weitere laden';
 
   @override
   String get less => 'weniger';

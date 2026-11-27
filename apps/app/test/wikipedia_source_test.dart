@@ -6,8 +6,9 @@ import 'package:http/testing.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 import 'package:open_maps/src/wiki/wikipedia_source.dart';
 
-/// Prüft, dass nur Artikel durchkommen, die zum Ortsnamen passen – die reine
-/// Geosuche liefert sonst das Nachbargebäude.
+/// Prüft, dass Artikel zum Ortsnamen zuerst kommen und Nachbarn nur
+/// gekennzeichnet angehängt werden – die reine Geosuche liefert sonst das
+/// Nachbargebäude.
 void main() {
   Map<String, dynamic> page({
     required int id,
@@ -39,7 +40,7 @@ void main() {
     });
   }
 
-  test('fremder Artikel im Umkreis wird ausgefiltert', () async {
+  test('fremder Artikel im Umkreis zählt nur als Nachbar', () async {
     final source = WikipediaSource(
       client: client([
         page(id: 1, title: 'Altenburgisches Palais', lat: 52.3758, lon: 9.7321),
@@ -51,10 +52,10 @@ void main() {
       name: "Bull's Kitchen",
     );
 
-    expect(articles, isEmpty);
+    expect(articles.single.nameMatch, isFalse);
   });
 
-  test('passender Artikel bleibt', () async {
+  test('passender Artikel steht vor dem Nachbarn', () async {
     final source = WikipediaSource(
       client: client([
         page(id: 1, title: 'Altenburgisches Palais', lat: 52.3758, lon: 9.7321),
@@ -67,7 +68,28 @@ void main() {
       name: 'Steintor',
     );
 
-    expect(articles.map((a) => a.title), ['Am Steintor (Hannover)']);
+    expect(articles.map((a) => a.title), [
+      'Am Steintor (Hannover)',
+      'Altenburgisches Palais',
+    ]);
+    expect(articles.first.nameMatch, isTrue);
+    expect(articles.last.nameMatch, isFalse);
+  });
+
+  test('Namensbezug schlägt Nähe', () async {
+    final source = WikipediaSource(
+      client: client([
+        page(id: 1, title: 'Nachbargebäude', lat: 52.375900, lon: 9.732000),
+        page(id: 2, title: 'Neues Rathaus (Hannover)', lat: 52.380, lon: 9.740),
+      ]),
+    );
+
+    final articles = await source.near(
+      const GeoPoint(52.3759, 9.7320),
+      name: 'Rathaus',
+    );
+
+    expect(articles.first.title, 'Neues Rathaus (Hannover)');
   });
 
   test('gemeinsames Wort reicht, auch ohne exakten Titel', () async {
@@ -83,5 +105,6 @@ void main() {
     );
 
     expect(articles.single.title, 'Neues Rathaus (Hannover)');
+    expect(articles.single.nameMatch, isTrue);
   });
 }

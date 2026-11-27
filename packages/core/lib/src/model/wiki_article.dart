@@ -9,6 +9,7 @@ class WikiArticle {
     this.thumbnailUrl,
     this.point,
     this.distanceMeters,
+    this.nameMatch = true,
   });
 
   final String title;
@@ -19,4 +20,8 @@ class WikiArticle {
   final String? thumbnailUrl;
   final GeoPoint? point;
   final double? distanceMeters;
+
+  /// Trägt der Titel den Ortsnamen (oder ein aussagekräftiges Wort davon)?
+  /// Falsch heißt: nur ein Artikel in der Nähe, kein Treffer zum Ort.
+  final bool nameMatch;
 }
