@@ -1,3 +1,5 @@
+import 'json_value.dart';
+
 /// Längste Notiz, die diese App schreibt. Es ist zugleich Mangroves Grenze
 /// für `opinion`: die Notiz ist derselbe Text, der beim Veröffentlichen dort
 /// landet. Deshalb gilt die Grenze überall – im Editor, im Bewertungsfeld und
@@ -89,15 +91,16 @@ class ReviewDraft {
     if (json is! Map) return null;
     final subject = json['subject'];
     final rating = json['rating'];
+    // Auch die Skala prüfen: eine 0 oder 6 überlebt sonst bis zum Signieren.
     if (subject is! String || rating is! num) return null;
+    if (rating < 1 || rating > 5) return null;
     return ReviewDraft(
       subject: subject,
       rating: rating.toInt(),
-      opinion: json['opinion'] as String?,
-      createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ??
-          DateTime.now().toUtc(),
-      images: (json['images'] as List?)?.whereType<String>().toList() ?? const [],
-      state: json['state'] as String? ?? 'draft',
+      opinion: stringValue(json['opinion']),
+      createdAt: DateTime.tryParse(stringValue(json['createdAt']) ?? '') ?? epoch,
+      images: listValue(json['images'])?.whereType<String>().toList() ?? const [],
+      state: stringValue(json['state']) ?? 'draft',
     );
   }
 }

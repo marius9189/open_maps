@@ -270,7 +270,9 @@ class ReviewIdentity {
       'alg': 'ES256',
       'typ': 'JWT',
       'kid': publicKeyPem,
-      'jwk': jwkJson,
+      // RFC 7515 verlangt hier ein Objekt; als String scheitern Standard-
+      // Prüfer (jose, JWKS-Import) an der Kopfzeile.
+      'jwk': jsonDecode(jwkJson),
     };
 
     final signingInput =

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:open_maps_core/open_maps_core.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/generated/app_localizations.dart';
@@ -206,9 +207,12 @@ class _RowState extends State<_Row> {
       child: MenuAnchor(
         controller: _menu,
         menuChildren: [
-          MenuItemButton(
-            onPressed: _copy,
-            child: Text(AppLocalizations.of(context).copyLabel(widget.label)),
+          // Das Menü ist ein eigener Overlay-Eintrag über der HTML-Karte.
+          PointerInterceptor(
+            child: MenuItemButton(
+              onPressed: _copy,
+              child: Text(AppLocalizations.of(context).copyLabel(widget.label)),
+            ),
           ),
         ],
         builder: (context, controller, child) => GestureDetector(

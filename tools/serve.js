@@ -24,10 +24,25 @@ const types = {
 
 http
   .createServer((req, res) => {
-    let rel = decodeURIComponent((req.url || '/').split('?')[0]);
+    let rel;
+    try {
+      rel = decodeURIComponent((req.url || '/').split('?')[0]);
+    } catch {
+      res.writeHead(400, { 'Content-Type': 'text/plain' });
+      return res.end('bad request');
+    }
+    // NUL und Steuerzeichen bringen `fs` zum Werfen, bevor der Callback läuft.
+    if (rel.includes('\0')) {
+      res.writeHead(400, { 'Content-Type': 'text/plain' });
+      return res.end('bad request');
+    }
+    if (!rel.startsWith('/')) rel = '/' + rel;
     if (rel.endsWith('/')) rel += 'index.html';
     const file = path.join(root, rel);
-    if (!file.startsWith(root)) {
+    // `startsWith(root)` allein lässt `../web-anderes` durch: es beginnt
+    // ebenfalls mit dem Pfad. `path.relative` entscheidet sauber.
+    const inside = path.relative(root, file);
+    if (inside.startsWith('..') || path.isAbsolute(inside)) {
       res.writeHead(403);
       return res.end();
     }
@@ -43,4 +58,7 @@ http
       res.end(data);
     });
   })
-  .listen(port, () => console.log(`http://localhost:${port}/  ->  ${root}`));
+  // Nur lokal: der Entwicklungsserver soll nicht im ganzen Netz stehen.
+  .listen(port, '127.0.0.1', () =>
+    console.log(`http://localhost:${port}/  ->  ${root}`),
+  );

@@ -1,3 +1,5 @@
+import 'json_value.dart';
+
 /// Was von einer eigenen Bewertung bei Mangrove steht.
 ///
 /// Die Bewertung selbst lebt bei Mangrove; hier steht nur, was die App
@@ -75,8 +77,8 @@ class PublishedReview {
       subject: subject,
       signature: signature,
       rating: rating.toInt(),
-      opinion: json['opinion'] as String?,
-      publishedAt: _date(json['publishedAt']) ?? DateTime.now().toUtc(),
+      opinion: stringValue(json['opinion']),
+      publishedAt: _date(json['publishedAt']) ?? epoch,
       editedAt: _date(json['editedAt']),
       deletedAt: _date(json['deletedAt']),
     );

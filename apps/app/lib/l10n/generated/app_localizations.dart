@@ -167,8 +167,20 @@ abstract class AppLocalizations {
   /// No description provided for @locationUnavailable.
   ///
   /// In de, this message translates to:
-  /// **'Standort nicht verfügbar – im Browser erlauben?'**
+  /// **'Standort nicht verfügbar - im Browser erlauben?'**
   String get locationUnavailable;
+
+  /// No description provided for @mapLoadingSlow.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Karte lädt noch. Vielleicht fehlt die Verbindung.'**
+  String get mapLoadingSlow;
+
+  /// No description provided for @mapReload.
+  ///
+  /// In de, this message translates to:
+  /// **'Erneut laden'**
+  String get mapReload;
 
   /// No description provided for @searchUnavailable.
   ///
@@ -1400,6 +1412,18 @@ abstract class AppLocalizations {
   /// **'Nicht veröffentlicht: {reason}'**
   String publishFailed(String reason);
 
+  /// No description provided for @publishNotRemembered.
+  ///
+  /// In de, this message translates to:
+  /// **'Veröffentlicht, aber nicht lokal gemerkt ({reason}). Nicht noch einmal senden, sonst steht die Bewertung doppelt bei Mangrove.'**
+  String publishNotRemembered(String reason);
+
+  /// No description provided for @publishDeleteNotRemembered.
+  ///
+  /// In de, this message translates to:
+  /// **'Bei Mangrove gelöscht, aber nicht lokal gemerkt ({reason}). Nicht noch einmal löschen.'**
+  String publishDeleteNotRemembered(String reason);
+
   /// No description provided for @publishKeyTitleUnlock.
   ///
   /// In de, this message translates to:
@@ -1565,7 +1589,7 @@ abstract class AppLocalizations {
   /// No description provided for @keyReplaceBody.
   ///
   /// In de, this message translates to:
-  /// **'Es liegt schon ein Schlüssel da (Kennung {fingerprint}). Eine Sicherung ersetzt ihn. Bewertungen, die mit dem alten Schlüssel signiert wurden, lassen sich danach nicht mehr ändern oder löschen – auch nicht mit der neuen Sicherung. Wenn du den vorhandenen behalten willst, sichere ihn zuerst.'**
+  /// **'Es liegt schon ein Schlüssel da (Kennung {fingerprint}). Eine Sicherung ersetzt ihn. Bewertungen, die mit dem alten Schlüssel signiert wurden, lassen sich danach nicht mehr ändern oder löschen - auch nicht mit der neuen Sicherung. Die Liste der veröffentlichten Bewertungen hier wird dabei geleert. Wenn du den vorhandenen behalten willst, sichere ihn zuerst.'**
   String keyReplaceBody(String fingerprint);
 
   /// No description provided for @keyReplaceBackupFirst.

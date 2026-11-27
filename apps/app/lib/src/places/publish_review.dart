@@ -172,22 +172,26 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
         _applyRecord(_record, widget.place);
       });
 
-  Future<void> _run(Future<void> Function() action, String success) async {
+  /// Führt einen Schreibweg aus. [action] gibt eine Warnung zurück, wenn der
+  /// Server geschrieben hat, die App es aber nicht merken konnte.
+  Future<void> _run(Future<String?> Function() action, String success) async {
     setState(() {
       _busy = true;
       _error = null;
       _message = null;
     });
     try {
-      await action();
+      final warning = await action();
+      // Die Umgebung räumt auf: Zwischenspeicher verwerfen, Listen neu holen.
+      // Auch wenn das Blatt inzwischen zu ist – sonst steht minutenlang die
+      // alte Fassung in den Listen.
+      widget.onWritten?.call(_placeSubject);
       if (!mounted) return;
       setState(() {
         _busy = false;
         _editing = false;
-        _message = success;
+        _message = warning ?? success;
       });
-      // Die Umgebung räumt auf: Zwischenspeicher verwerfen, Listen neu holen.
-      widget.onWritten?.call(_placeSubject);
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -274,11 +278,16 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
         );
         if (record == null) {
           final signature = await publisher.submit(draft);
-          await _remember(signature, stars, text, firstTime: true);
-        } else {
-          await publisher.edit(signature: record.signature, draft: draft);
-          await _remember(record.signature, stars, text, firstTime: false);
+          return _rememberOrWarn(
+            l10n,
+            () => _remember(signature, stars, text, firstTime: true),
+          );
         }
+        await publisher.edit(signature: record.signature, draft: draft);
+        return _rememberOrWarn(
+          l10n,
+          () => _remember(record.signature, stars, text, firstTime: false),
+        );
       },
       record == null ? l10n.publishDone : l10n.publishEdited,
     );
@@ -323,15 +332,21 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
         );
         await publisher.delete(record.signature);
         final gone = record.copyWith(deletedAt: DateTime.now().toUtc());
-        await widget.published.save(gone);
-        if (!mounted) return;
-        setState(() {
-          _record = gone;
-          // Sterne und Text leeren: die Bewertung ist weg, und eine neue
-          // beginnt bei null.
-          _applyRecord(gone, widget.place);
-          _message = l10n.publishDeleteDone;
-        });
+        String? warning;
+        try {
+          await widget.published.save(gone);
+        } catch (error) {
+          warning = l10n.publishDeleteNotRemembered('$error');
+        }
+        if (mounted) {
+          setState(() {
+            _record = gone;
+            // Sterne und Text leeren: die Bewertung ist weg, und eine neue
+            // beginnt bei null.
+            _applyRecord(gone, widget.place);
+          });
+        }
+        return warning;
       },
       l10n.publishDeleteDone,
     );
@@ -359,6 +374,21 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
           );
     await widget.published.save(record);
     if (mounted) setState(() => _record = record);
+  }
+
+  /// Der Server hat geschrieben. Scheitert das lokale Merken, ist die Bewertung
+  /// trotzdem draußen – das muss dastehen, sonst sendet der Nutzer sie ein
+  /// zweites Mal und sie steht doppelt bei Mangrove.
+  Future<String?> _rememberOrWarn(
+    AppLocalizations l10n,
+    Future<void> Function() write,
+  ) async {
+    try {
+      await write();
+      return null;
+    } catch (error) {
+      return l10n.publishNotRemembered('$error');
+    }
   }
 
   /// Kein Schlüssel da: erklären, den Weg in die Einstellungen anbieten und an

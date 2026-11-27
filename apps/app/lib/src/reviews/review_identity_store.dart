@@ -27,9 +27,14 @@ class ReviewIdentityStore {
   Map<String, dynamic>? _vault;
   ReviewIdentity? _unlocked;
   String? _nickname;
+  bool _loadFailed = false;
 
   bool get hasIdentity => _vault != null;
   bool get isUnlocked => _unlocked != null;
+
+  /// Die gespeicherte Schlüsseldatei war nicht lesbar. Solange das gilt, darf
+  /// kein neuer Schlüssel angelegt werden: er überschriebe die einzige Kopie.
+  bool get hasUnreadableVault => _loadFailed;
 
   /// Öffentlicher Schlüssel aus dem Umschlag – ohne Passphrase lesbar.
   String? get kid => _vault == null ? null : IdentityVault.kidOf(_vault!);
@@ -56,15 +61,23 @@ class ReviewIdentityStore {
     _nickname = (stored == null || stored.isEmpty) ? null : stored;
 
     final raw = await _settings.read(storageKey);
-    if (raw == null || raw.isEmpty) return;
+    if (raw == null || raw.isEmpty) {
+      _vault = null;
+      _loadFailed = false;
+      return;
+    }
     try {
       final json = jsonDecode(raw);
-      _vault = IdentityVault.isVault(json)
-          ? (json as Map).cast<String, dynamic>()
-          : null;
+      if (json is Map && IdentityVault.isVault(json)) {
+        _vault = json.cast<String, dynamic>();
+        _loadFailed = false;
+        return;
+      }
     } on FormatException {
-      _vault = null;
+      // Fällt in den Fehlerzweig unten.
     }
+    _vault = null;
+    _loadFailed = true;
   }
 
   /// Erster Schlüssel. Prüft die Passphrase, bevor irgendetwas geschrieben
@@ -72,6 +85,13 @@ class ReviewIdentityStore {
   /// damit signierte Bewertung unwiederbringlich verlieren – deshalb wird er
   /// verweigert.
   Future<void> create(String passphrase) async {
+    if (_loadFailed) {
+      throw VaultException(
+        'Die gespeicherte Schlüsseldatei ist unlesbar. Lege keinen neuen '
+        'Schlüssel an, sondern stelle die vorhandene aus einer Sicherung '
+        'wieder her – sonst ist sie unwiederbringlich verloren.',
+      );
+    }
     if (_vault != null) {
       throw VaultException('Es gibt schon einen Schlüssel.');
     }
@@ -190,6 +210,7 @@ class ReviewIdentityStore {
 
   Future<void> _store(Map<String, dynamic> vault) async {
     _vault = vault;
+    _loadFailed = false;
     await _settings.write(storageKey, jsonEncode(vault));
   }
 }

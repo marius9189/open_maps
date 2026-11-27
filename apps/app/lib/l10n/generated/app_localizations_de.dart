@@ -44,7 +44,14 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get locationUnavailable =>
-      'Standort nicht verfügbar – im Browser erlauben?';
+      'Standort nicht verfügbar - im Browser erlauben?';
+
+  @override
+  String get mapLoadingSlow =>
+      'Die Karte lädt noch. Vielleicht fehlt die Verbindung.';
+
+  @override
+  String get mapReload => 'Erneut laden';
 
   @override
   String get searchUnavailable => 'Suche gerade nicht erreichbar.';
@@ -732,6 +739,16 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String publishNotRemembered(String reason) {
+    return 'Veröffentlicht, aber nicht lokal gemerkt ($reason). Nicht noch einmal senden, sonst steht die Bewertung doppelt bei Mangrove.';
+  }
+
+  @override
+  String publishDeleteNotRemembered(String reason) {
+    return 'Bei Mangrove gelöscht, aber nicht lokal gemerkt ($reason). Nicht noch einmal löschen.';
+  }
+
+  @override
   String get publishKeyTitleUnlock => 'Schlüssel entsperren';
 
   @override
@@ -825,7 +842,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String keyReplaceBody(String fingerprint) {
-    return 'Es liegt schon ein Schlüssel da (Kennung $fingerprint). Eine Sicherung ersetzt ihn. Bewertungen, die mit dem alten Schlüssel signiert wurden, lassen sich danach nicht mehr ändern oder löschen – auch nicht mit der neuen Sicherung. Wenn du den vorhandenen behalten willst, sichere ihn zuerst.';
+    return 'Es liegt schon ein Schlüssel da (Kennung $fingerprint). Eine Sicherung ersetzt ihn. Bewertungen, die mit dem alten Schlüssel signiert wurden, lassen sich danach nicht mehr ändern oder löschen - auch nicht mit der neuen Sicherung. Die Liste der veröffentlichten Bewertungen hier wird dabei geleert. Wenn du den vorhandenen behalten willst, sichere ihn zuerst.';
   }
 
   @override

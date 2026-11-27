@@ -11,7 +11,9 @@
   "noteLabel": "Note",
   "searchHint": "Search for a place, address or POI",
   "clearSearch": "Clear search",
-  "locationUnavailable": "Location unavailable – allow it in the browser?",
+  "locationUnavailable": "Location unavailable - allow it in the browser?",
+  "mapLoadingSlow": "The map is still loading. The connection may be missing.",
+  "mapReload": "Reload",
   "searchUnavailable": "Search is currently unavailable.",
   "filterDropped": "Nothing found in the map area – filter removed.",
   "viewportOnly": "Only in map area",
@@ -252,6 +254,22 @@
       }
     }
   },
+  "publishNotRemembered": "Published, but not remembered locally ({reason}). Do not send again, or the review will be listed twice at Mangrove.",
+  "@publishNotRemembered": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "publishDeleteNotRemembered": "Deleted at Mangrove, but not remembered locally ({reason}). Do not delete again.",
+  "@publishDeleteNotRemembered": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "publishKeyTitleUnlock": "Unlock key",
   "keyBodyCreate": "The passphrase protects your key and must be at least {count} characters long. Without it the key is unusable – there is no recovery, so back it up right away.",
   "@keyBodyCreate": {
@@ -307,7 +325,7 @@
   "keyBackupNow": "Back up now",
   "keyLocked": "Key locked.",
   "keyReplaceTitle": "Replace the existing key?",
-  "keyReplaceBody": "A key is already stored (fingerprint {fingerprint}). A backup replaces it. Reviews signed with the old key can no longer be edited or deleted afterwards – not even with the new backup. Back up the existing key first if you want to keep it.",
+  "keyReplaceBody": "A key is already stored (fingerprint {fingerprint}). A backup replaces it. Reviews signed with the old key can no longer be edited or deleted afterwards - not even with the new backup. The list of published reviews here is cleared as well. Back up the existing key first if you want to keep it.",
   "@keyReplaceBody": {
     "placeholders": {
       "fingerprint": {

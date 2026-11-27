@@ -58,7 +58,13 @@ class GeoUri {
       if (key == 'u') {
         radius = int.tryParse(val) ?? radius;
       } else if (key == 'q') {
-        query = Uri.decodeComponent(val);
+        try {
+          query = Uri.decodeComponent(val);
+        } catch (_) {
+          // Ein kaputtes Prozent-Escape kommt aus fremden Daten; es darf die
+          // Liste nicht mitreißen. Der Rohwert bleibt lesbar.
+          query = val;
+        }
       }
     }
     return GeoUri(lat: lat, lon: lon, radius: radius, query: query);

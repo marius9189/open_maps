@@ -97,9 +97,11 @@ ausgenommen, nicht aber von Eviction. Deshalb bleibt Export/Import nötig (P3).
 
 ## Entscheidungen und Abweichungen vom Plan
 
-- **Speicher: sembast (Dokumente) statt drift/SQLite-WASM.** Ein API auf Web
-  und nativ, kein WASM-Setup; gefiltert wird ohnehin im Speicher. Die
-  Schnittstelle `PlaceStore` bleibt, ein SQL-Adapter ist später möglich.
+- **Speicher: sembast (Dokumente) statt drift/SQLite-WASM.** Dokumente statt
+  SQL, kein WASM-Setup; gefiltert wird ohnehin im Speicher. Eingebaut ist
+  vorerst `sembast_web`, also der Browser; für Android/iOS fehlt noch der
+  Wechsel auf `databaseFactoryIo`. Die Schnittstellen `PlaceStore` und
+  `SettingsStore` bleiben, ein SQL-Adapter ist später möglich.
 - **POIs kommen aus dem Kartenstyle**, nicht aus einer eigenen Datenbank.
   `PoiSource`-Naht existiert als Konzept; eingebaut ist der Weg über
   `queryRenderedFeatures` der Basemap. In Plan 1 ersetzt der kanonische Index

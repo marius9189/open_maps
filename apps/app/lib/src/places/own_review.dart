@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 
@@ -30,7 +32,7 @@ class _OwnReviewSectionState extends State<OwnReviewSection> {
       _rating != _place.myRating ||
       _text.text.trim() != (_place.note ?? '');
 
-  Place get _next => _place.copyWith(
+  Place get _next => widget.place.copyWith(
         myRating: _rating,
         note: _text.text.trim().isEmpty ? null : _text.text.trim(),
       );
@@ -51,13 +53,27 @@ class _OwnReviewSectionState extends State<OwnReviewSection> {
       _place = widget.place;
       _rating = _place.myRating;
       _text.text = _place.note ?? '';
+      return;
+    }
+    // Derselbe Ort, anderswo geändert (verschoben, entfernt): übernehmen,
+    // solange hier nichts Ungespeichertes steht.
+    if (!_dirty && widget.place.updatedAt != _place.updatedAt) {
+      _place = widget.place;
     }
   }
 
   @override
   void dispose() {
     // Ungespeichertes nicht verwerfen, wenn das Sheet einfach geschlossen wird.
-    if (_dirty) widget.onSave(_next);
+    // Nach dem Dispose gibt es keine Oberfläche mehr für eine Meldung; der
+    // Fehler wird deshalb protokolliert statt verschluckt.
+    if (_dirty) {
+      unawaited(
+        widget.onSave(_next).catchError((Object error) {
+          debugPrint('Eigene Bewertung nicht gespeichert: $error');
+        }),
+      );
+    }
     _text.dispose();
     super.dispose();
   }

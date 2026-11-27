@@ -242,7 +242,12 @@ class _SettingsSheetState extends State<_SettingsSheet> {
     );
     if (passphrase == null) return;
     try {
+      final previousKey = _identity.fingerprint;
       await _identity.importBackup(text, passphrase, replaceExisting: true);
+      // Ein anderer Schlüssel macht die gemerkten Signaturen unbrauchbar.
+      if (previousKey == null || _identity.fingerprint != previousKey) {
+        await widget.published?.clear();
+      }
       if (!mounted) return;
       setState(() {
         _error = null;
