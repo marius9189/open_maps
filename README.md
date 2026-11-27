@@ -3,7 +3,8 @@
 Vorstufe zur großen Karten-App (`docs/plan-full.md`): Orte antippen, merken,
 Notizen und eigene Sterne vergeben, Bewertungen aus Mangrove lesen und – auf
 Knopfdruck – selbst welche veröffentlichen.
-Kein Server, kein Konto; veröffentlicht wird nur ausdrücklich und signiert.
+Kein eigener Server, kein Konto; veröffentlicht wird nur ausdrücklich und
+signiert.
 
 ## Starten
 
@@ -26,6 +27,8 @@ apps/app                     Flutter-Client (Web)
   lib/src/map                Karte, Ebenen, POI-Tap
   lib/src/places             Editor und Detail-Sheets
   lib/src/search             Photon-Adapter (SearchProvider)
+  lib/src/poi                Nominatim-Adapter (PoiDetailsSource)
+  lib/src/wiki               Wikipedia-Adapter (WikiSource)
   lib/src/reviews            Mangrove lesen, veröffentlichen, Schlüsselablage
   lib/src/storage            lokale Ablage (PlaceStore), Profil, Sicherungsdatei
 packages/core                Modelle und Schnittstellen, Flutter-frei
@@ -37,9 +40,9 @@ tools/pois                   Export der vorberechneten Kategorie-Dateien
 docs                         Pläne
 ```
 
-Regel: `packages/core` kennt keine URL, keinen Widget-Baum, keine Datenbank.
-Jede Außenwelt steckt hinter einer Schnittstelle und wird in `apps/app`
-implementiert.
+Regel: `packages/core` ist Flutter-frei und macht keine HTTP-Aufrufe; URLs
+stehen dort nur als Daten (Geo-URI, `osmUrl`, Artikel-Link). Jede Außenwelt
+steckt hinter einer Schnittstelle und wird in `apps/app` implementiert.
 
 ## Offline und Installation
 
@@ -53,9 +56,10 @@ Registriert wird in `web/index.html`; die Dateiliste kommt aus
 - **Nicht im Start-Cache:** CanvasKit (6–18 MB, je nach Browser; holt der erste
   Start selbst), die vorberechneten POI-Kategorien und Lizenztexte. Sie werden
   beim ersten Zugriff abgelegt und dann aus dem Cache bedient.
-- **Fassung:** Der Hash aller Manifest-Einträge ergibt den Cache-Namen. Ändert
-  sich etwas, wird im Hintergrund neu gefüllt; die laufende und die vorige
-  Fassung bleiben liegen, ältere werden gelöscht.
+- **Fassung:** Der Hash der Start-Cache-Einträge ergibt den Cache-Namen – ein
+  neuer POI-Stand benennt die Shell nicht um. Ändert sie sich, wird im
+  Hintergrund neu gefüllt; die laufende und die vorige Fassung bleiben liegen
+  (eine offene Seite lädt daraus nach), ältere werden gelöscht.
 - **Entwicklung:** `flutter run` liefert kein `precache_manifest.json`; der
   Worker meldet sich dann selbst ab, damit kein alter Cache die frische Fassung
   überdeckt. Die Meldung im Log ist erwartet.
@@ -102,10 +106,12 @@ ausgenommen, nicht aber von Eviction. Deshalb bleibt Export/Import nötig (P3).
   vorerst `sembast_web`, also der Browser; für Android/iOS fehlt noch der
   Wechsel auf `databaseFactoryIo`. Die Schnittstellen `PlaceStore` und
   `SettingsStore` bleiben, ein SQL-Adapter ist später möglich.
-- **POIs kommen aus dem Kartenstyle**, nicht aus einer eigenen Datenbank.
-  `PoiSource`-Naht existiert als Konzept; eingebaut ist der Weg über
-  `queryRenderedFeatures` der Basemap. In Plan 1 ersetzt der kanonische Index
-  nur den Adapter.
+- **POIs kommen aus dem Kartenstyle**, nicht aus einer eigenen Datenbank:
+  angezeigt und getroffen werden die Style-Layer über `queryRenderedFeatures`
+  der Basemap. Die Kategoriensuche liest dagegen vorberechnete Dateien
+  (`CategorySearchProvider`, `tools/pois`) mit Overpass als Rückfall. Einen
+  `PoiSource`-Adapter für den Kartenstil gibt es noch nicht; er kommt mit dem
+  kanonischen Index aus Plan 1.
 - **Eigene Bewertungen sind `myRating` + `note` am Ort**, direkt im
   Detail-Sheet über den Mangrove-Bewertungen erfasst (Sterne, Notizfeld,
   „Bewertung speichern") und privat. Ein eigener Knopf darunter
@@ -210,9 +216,10 @@ ausgenommen, nicht aber von Eviction. Deshalb bleibt Export/Import nötig (P3).
   (`apps/app/web/pois/<region>/<kategorie>.json`, Niedersachsen 2,2 MB gzip).
   Die App lädt beim ersten Antippen nur die eine Kategorie, hält sie im
   Speicher und filtert im 6-km-Umkreis bzw. im Ausschnitt – ohne Netz pro
-  Suche, ohne Rate-Limit. Liegt ein Punkt außerhalb der gebauten Region, geht
-  die Suche wie bisher über Overpass; neue Regionen sind ein Eintrag in
-  `regions.json` plus ein Lauf des Skripts, die kleinste passende Box gewinnt.
+  Suche, ohne Rate-Limit. Liegt der Suchmittelpunkt außerhalb der gebauten
+  Region, geht die Suche wie bisher über Overpass; neue Regionen sind ein
+  Eintrag in `regions.json` plus ein Lauf des Skripts, die kleinste passende
+  Box gewinnt.
 - **Kategoriensuche über Overpass:** Umkreis 6 km oder sichtbarer Ausschnitt,
   ein Endpunkt je Versuch. Ein ausgefallener Spiegel wird eine Minute nicht
   mehr gefragt, der zuletzt erfolgreiche kommt zuerst – vorher galt eine
@@ -452,22 +459,34 @@ ausgenommen, nicht aber von Eviction. Deshalb bleibt Export/Import nötig (P3).
   (`--web-content-hash`), nicht aus einer Versionsnummer im Code: ein neuer Bau
   braucht kein neues `sw.js`.
 
-## Datenquellen und Lizenzen
+## Abhängigkeiten von anderen Servern
 
-| Quelle | Verwendung | Lizenz |
-|---|---|---|
-| OpenFreeMap / OpenMapTiles / OpenStreetMap | Karte und POIs | ODbL |
-| Photon | Adress- und POI-Suche | OSM-Daten, ODbL |
-| Overpass API | Kategoriensuche im Umkreis | OSM-Daten, ODbL |
-| Mangrove Reviews | Bewertungen lesen und schreiben | CC BY 4.0; je Eintrag auch CC BY-SA 4.0 oder 3.0 |
+Die App hat kein eigenes Backend. Alles, was sie von außen holt, geht direkt
+aus dem Browser an öffentliche Dienste: kein Konto, keine Kennung, keine
+Analyse. Sichtbar ist für die Dienste die IP des Geräts, bei Mangrove zusätzlich
+die signierte Bewertung.
+
+| Dienst | Adresse | Zweck in der App | Ohne Netz oder bei Ausfall | Lizenz/Bedingung |
+|---|---|---|---|---|
+| OpenFreeMap (Style und Vektorkacheln) | `https://tiles.openfreemap.org/styles/liberty` | Basiskarte, Straßen, Gebäude, POI-Ebene, Beschriftung | keine Karte; gespeicherte Orte und der eigene Standort bleiben als Flutter-Ebene sichtbar | frei, ohne Key; Daten ODbL |
+| Photon | `https://photon.komoot.io/api/` | Adress- und POI-Suche, Ortsauflösung („Apotheke Linden"), Tippfehler-Varianten | Suche nicht verfügbar; lokale Orte und Kategorien bleiben | OSM-Daten, ODbL; öffentlich, ohne Key |
+| Nominatim | `https://nominatim.openstreetmap.org` | Details zum POI: Adresse, Website, Telefon, Öffnungszeiten, Betreiber, Barrierefreiheit | Info-Block bleibt leer | OSM-Daten, ODbL; eine Anfrage pro Sekunde |
+| Overpass API | `https://overpass-api.de/api/interpreter`, `https://overpass.kumi.systems/api/interpreter`, `https://overpass.private.coffee/api/interpreter`, `https://maps.mail.ru/osm/tools/overpass/api/interpreter` | Kategoriensuche als Rückfall, wenn keine vorberechnete Region passt oder noch keine geladen ist | Kategoriensuche entfällt | OSM-Daten, ODbL |
+| Wikipedia | `https://<sprache>.wikipedia.org/w/api.php`, Bilder von `upload.wikimedia.org` | Artikel, Einleitung und Bild zum Ort; Sprache folgt der Oberfläche (de/en) | Abschnitt entfällt | CC BY-SA |
+| Mangrove Reviews | `https://api.mangrove.reviews` | Bewertungen lesen, Kurzfassung für Pins, eigene Bewertung signiert veröffentlichen, ändern, löschen | Bewertungen fehlen; Veröffentlichen nicht möglich | CC BY 4.0, je Eintrag auch CC BY-SA 4.0 oder 3.0 |
+| OpenStreetMap | `https://www.openstreetmap.org` | nur der Link im Info-Block, keine Anfrage | – | ODbL |
+
+Nicht extern: App-Shell und Kategoriedateien liegen auf demselben Host
+(`pois/<region>/<kategorie>.json`, Service Worker). Der Signaturschlüssel
+bleibt auf dem Gerät; Mangrove bekommt nur die signierte Bewertung.
 
 Attribution wird aus dem Provider-Profil bzw. je Bewertung angezeigt.
 
 ## Prüfen
 
 ```bash
-cd packages/core && dart test
-cd apps/app && dart analyze && flutter test
+cd packages/core && dart pub get && dart analyze && dart test
+cd apps/app && flutter pub get && dart analyze && flutter test
 
 # Start-Cache: Worker-Logik ohne Browser, Bau prüfen
 node --test tools/web/sw.test.js

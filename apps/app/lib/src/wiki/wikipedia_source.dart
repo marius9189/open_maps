@@ -111,7 +111,7 @@ class WikipediaSource implements WikiSource {
     return WikiArticle(
       title: title,
       extract: extract.trim(),
-      url: 'https://de.wikipedia.org/wiki/'
+      url: 'https://$_host/wiki/'
           '${Uri.encodeComponent(title.replaceAll(' ', '_'))}',
       thumbnailUrl: thumbUrl,
       point: point,

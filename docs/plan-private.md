@@ -1,6 +1,6 @@
 # Vorstufe: Private Karten-App – Projektplan 2
 
-Stand: 2026-11-25 · Status: Planung · Verhältnis: Vorstufe zu `plan-full.md`
+Stand: 2026-11-25 · Status: Planung; Vorstufe umgesetzt, siehe „Stand" im README · Verhältnis: Vorstufe zu `plan-full.md`
 
 ## 1. Zweck
 
@@ -20,7 +20,7 @@ Was die Vorstufe bewusst **nicht** ist: ein abgespeckter Prototyp, der weggeworf
 | Technik | **Flutter**, Web zuerst | identisch zu Plan 1, Code wandert unverändert weiter |
 | Geräte | **Web/PWA**, installierbar; Android ohne Umbau nachziehbar | ein Ziel, kein Gerätepark am Anfang |
 | Umfang | POIs antippen und suchen, Orte merken, Listen, Notizen, eigene Sterne, Mangrove **lesen** | kleinster Kern mit echtem Nutzen |
-| Eigene Bewertungen | lokal als **Entwurf** im MaReSt-kompatiblen Modell, keine Signatur | Signatur ist später ein Adapter, kein Umbau |
+| Eigene Bewertungen | lokal als **Entwurf** im MaReSt-kompatiblen Modell, keine Signatur (überholt: seit P4 wird signiert veröffentlicht) | Signatur ist später ein Adapter, kein Umbau |
 | Karte | OpenFreeMap (Streaming), Provider-Profil wie Plan 1 | kostenlos, kein Key, stabile Style-URLs |
 | POIs | Basemap-Layer (OpenMapTiles `poi`) zeigt sie, Tap öffnet das Detail | eigener Bestand erst in Plan 1, hier sofort flächendeckend |
 | Suche | Photon öffentlich (Adresse + POI), Treffer als Overlay; eigene Orte lokal | kein eigener Index nötig |
@@ -31,6 +31,11 @@ Was die Vorstufe bewusst **nicht** ist: ein abgespeckter Prototyp, der weggeworf
 | Betriebskosten | 0 € (statisches Hosting, öffentliche Endpunkte) | Plan 1 bleibt unbelastet |
 
 **Nicht in der Vorstufe:** Routing, Navigation, eigene POI-Datenbank, eigener Suchindex, Offline-Regionspakete, Fotos, Konten, Moderation, Teilen, Veröffentlichen, eigener Mangrove-Node.
+
+> **Abweichung (Stand 2026-11-27):** Veröffentlichen ist über diesen Plan hinaus
+> umgesetzt (P4): eigener ES256-Schlüssel, Signieren, Einreichen, Ändern,
+> Löschen und Sicherungsdatei. Der private Entwurf bleibt davon getrennt. Stand
+> und Grenzen stehen im README unter „Stand"; Android fehlt weiterhin.
 
 ## 3. Architektur
 
@@ -52,8 +57,8 @@ Jede Außenwelt steckt hinter einer Schnittstelle. Das ist der ganze Trick der M
 | POIs anzeigen/treffen | `PoiSource` | `BasemapPoiSource` (Style-Layer + `queryRenderedFeatures`) | `CanonicalPoiSource` (eigener Index) |
 | Suche | `SearchProvider` | Photon | Meilisearch-Adapter |
 | Bewertungen lesen | `ReviewSource` | Mangrove REST | Mangrove + Aggregator-Cache, eigener Node |
-| Bewertungen schreiben | `ReviewPublisher` | `LocalDraftPublisher` | `MangrovePublisher` (ES256-Signatur) |
-| Ortspeicher | `PlaceStore` | `DriftLocalStore` | zusätzlich `RemotePlaceStore` |
+| Bewertungen schreiben | `ReviewPublisher` | `MangrovePublisher` (ES256-Signatur, umgesetzt) | Aggregator, eigener Node |
+| Ortspeicher | `PlaceStore` | `SembastPlaceStore` (`sembast_web`) | zusätzlich `RemotePlaceStore` |
 | Export | `ExportService` | JSON/GeoJSON/GPX, Datei | unverändert |
 | Sync | `SyncBackend` | nicht implementiert | WebDAV-Adapter aus Plan 1 |
 
@@ -134,11 +139,11 @@ Drei getrennte Aufgaben – und keine eigene POI-Datenbank in der Vorstufe.
 - Ohne Netz keine POIs – nur eigene Orte. Bewusst: Offline-POI-Pakete sind Plan 1 (PMTiles-Extrakt), nicht Vorstufe.
 - Die POI-Auswahl ist die des Styles, nicht unsere Taxonomie. Die eigenen Kategorien gelten nur für gemerkte Orte.
 - `osm_id` im Kachel-Layer sagt nicht, ob Node oder Way – für Herkunft genügt das, für OSM-Edits nicht.
-- FTS5 ist im sqlite3-WASM-Build nicht garantiert. Bis ~5.000 eigene Orte reicht Filtern im Speicher (Namensmatch + Trigramm-Ähnlichkeit). FTS5 erst, wenn die Menge es verlangt.
+- Die Suche filtert im Speicher (Namensmatch + Ähnlichkeit); ein Volltextindex fehlt. Der Plan sah FTS5 im SQLite-WASM vor – mit sembast entfällt das, bis die Menge es verlangt.
 
 ## 8. Speicherung, Export, Installation
 
-- drift + `sqlite3.wasm`, Persistenz in IndexedDB; Schema-Migrationen von Anfang an versioniert.
+- sembast (Dokumente) über `sembast_web` und IndexedDB; der Plan nannte drift + `sqlite3.wasm`. Eine versionierte Schema-Migration fehlt noch – unlesbare Zeilen werden übersprungen statt umgeschrieben.
 - **Export:** ein Archiv pro Export mit `places.json`, `lists.json`, `drafts.json`, `settings.json`, `manifest.json` (Version, Datum, SHA-256 je Datei); zusätzlich GeoJSON und GPX für Fremdwerkzeuge.
 - **Import:** Merge über `id` + `updated_at`, Tombstones respektieren; nie stillschweigend überschreiben, Konflikte anzeigen.
 - **Erinnerung:** nach 10 Änderungen oder 14 Tagen ein dezenter Hinweis auf Export – Browser-Speicher kann geräumt werden. Das ist der ehrliche Ersatz für Sync.

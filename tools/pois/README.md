@@ -1,7 +1,9 @@
 # Vorberechnete POI-Dateien
 
-Die Kategoriensuche der App fragt nicht mehr bei Overpass, sondern lädt eine
-Datei je Kategorie aus `apps/app/web/pois/`:
+Die Kategoriensuche der App lädt zuerst eine Datei je Kategorie aus
+`apps/app/web/pois/`; Overpass dient nur noch als Rückfall, wenn der
+Suchmittelpunkt außerhalb der gebauten Region liegt oder die Datei nicht
+erreichbar ist:
 
 ```
 index.json          Regionen mit Bbox und Pfad
@@ -23,14 +25,21 @@ curl -O https://download.geofabrik.de/europe/germany/niedersachsen-latest.osm.pb
 python tools/pois/build_pois.py --region ni --pbf niedersachsen-latest.osm.pbf
 ```
 
-Ergebnis für Niedersachsen: 78 Kategorien, 167.000 Einträge, 6,3 MB roh,
-2,2 MB gzip. Geladen wird immer nur die angetippte Kategorie.
+Ergebnis für Niedersachsen: 78 Kategorien, 166.897 Einträge, 6,3 MB roh,
+2,2 MB gzip. Geladen wird immer nur die angetippte Kategorie. Die Bbox je
+Region entsteht aus allen Punkten des Laufs, nicht aus dem Extrakt-Rand.
 
 `categories.json` ist aus `packages/core` erzeugt und wird von einem Test
 gegen `categoryOsmTags` geprüft:
 
 ```bash
 cd apps/app && dart run tool/dump_categories.dart > ../../tools/pois/categories.json
+```
+
+Unter Windows PowerShell 5.1 schreibt `>` UTF-16LE; dort stattdessen:
+
+```powershell
+cd apps/app; dart run tool/dump_categories.dart | Set-Content -Encoding utf8 ../../tools/pois/categories.json
 ```
 
 ## Größer werden

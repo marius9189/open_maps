@@ -1,17 +1,22 @@
 # open_maps
 
-A new Flutter project.
+Flutter-Client der privaten Karten-App. Die App läuft im Browser (PWA); der
+Flutter-Teil zeichnet Blätter, Dialoge und Ebenen über einer MapLibre-Karte, die
+selbst ein HTML-Element ist.
 
-## Getting Started
+Überblick, alle Befehle und die Liste der angefragten Server stehen im
+[README im Wurzelverzeichnis](../../README.md). Die Regeln für Änderungen stehen
+in [AGENTS.md](../../AGENTS.md).
 
-This project is a starting point for a Flutter application.
+## Befehle
 
-A few resources to get you started if this is your first Flutter project:
+```bash
+flutter pub get
+flutter gen-l10n          # nach jeder Änderung an lib/l10n/*.arb
+flutter run -d chrome
+dart analyze
+flutter test
+```
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Sichtbare Texte stehen ausschließlich in `lib/l10n/app_de.arb` und
+`lib/l10n/app_en.arb`; `gen-l10n` schreibt daraus `lib/l10n/generated/`.
