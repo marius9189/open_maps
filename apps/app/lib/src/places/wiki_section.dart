@@ -3,6 +3,7 @@ import 'package:open_maps_core/open_maps_core.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../widgets/async_section.dart';
 
 /// Wikipedia-Artikel in der Nähe: Einleitung, auf Wunsch ganz.
 class WikiSection extends StatefulWidget {
@@ -22,22 +23,6 @@ class WikiSection extends StatefulWidget {
 }
 
 class _WikiSectionState extends State<WikiSection> {
-  late Future<List<WikiArticle>> _future;
-
-  @override
-  void initState() {
-    super.initState();
-    _future = _load();
-  }
-
-  @override
-  void didUpdateWidget(covariant WikiSection oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.point != widget.point || oldWidget.name != widget.name) {
-      _future = _load();
-    }
-  }
-
   /// Eine Vorschau reicht: der erste passende Artikel.
   Future<List<WikiArticle>> _load() => widget.source.near(
         widget.point,
@@ -48,23 +33,15 @@ class _WikiSectionState extends State<WikiSection> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return FutureBuilder<List<WikiArticle>>(
-      future: _future,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return const Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
-            child: LinearProgressIndicator(minHeight: 2),
-          );
-        }
-        final articles = snapshot.data ?? const <WikiArticle>[];
-        if (articles.isEmpty) return const SizedBox.shrink();
-
-        return Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+    return AsyncSection<List<WikiArticle>>(
+      request: (widget.point, widget.name),
+      load: _load,
+      isEmpty: (articles) => articles.isEmpty,
+      builder: (context, articles) => Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
             Row(
               children: [
                 Icon(
@@ -88,9 +65,8 @@ class _WikiSectionState extends State<WikiSection> {
               ),
             ),
           ],
-          ),
-        );
-      },
+        ),
+      ),
     );
   }
 }

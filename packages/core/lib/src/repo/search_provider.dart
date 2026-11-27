@@ -257,3 +257,20 @@ abstract interface class CategorySearchProvider {
     GeoBounds? within,
   });
 }
+
+/// Dieselbe Stelle, derselbe Name: nur einmal zeigen. Quellen liefern Ort und
+/// Grenzobjekt getrennt; bis 150 m Abstand gilt als derselbe Punkt. Die
+/// Reihenfolge der Eingabe bleibt erhalten.
+List<SearchResult> dedupeSearchResults(List<SearchResult> sorted) {
+  final kept = <SearchResult>[];
+  for (final result in sorted) {
+    final name = normalizeSearchText(result.label);
+    final duplicate = kept.any(
+      (other) =>
+          normalizeSearchText(other.label) == name &&
+          distanceMeters(other.point, result.point) < 150,
+    );
+    if (!duplicate) kept.add(result);
+  }
+  return kept;
+}

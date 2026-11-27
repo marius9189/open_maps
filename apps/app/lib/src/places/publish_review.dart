@@ -584,7 +584,7 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
     return agreed ?? false;
   }
 
-  String _status(AppLocalizations l10n, Locale locale) {
+  String _status(AppLocalizations l10n) {
     if (_busy) return l10n.publishWorking;
     if (_error != null) return _error!;
     if (_message != null) return _message!;
@@ -714,7 +714,6 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
-    final locale = Localizations.localeOf(context);
     final active = _active;
 
     return Card(
@@ -759,7 +758,7 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
               ],
             ),
             Text(
-              _status(l10n, locale),
+              _status(l10n),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: _error != null
                     ? theme.colorScheme.error

@@ -97,15 +97,7 @@ class MangroveReviewSource implements ReviewSource, ReviewCacheInvalidator, OwnR
       return cached.reviews;
     }
 
-    final uri = Uri.parse('$base/reviews')
-        .replace(queryParameters: {'sub': geoUri, 'limit': '25'});
-    final response = await _client
-        .get(uri, headers: {'Accept': 'application/json'})
-        .timeout(timeout);
-    if (response.statusCode != 200) {
-      throw MangroveException('Mangrove antwortet mit ${response.statusCode}');
-    }
-    final reviews = _parse(response.bodyBytes);
+    final reviews = _parseReviews(await _get({'sub': geoUri, 'limit': '25'}));
     _cache[geoUri] = _Cached(reviews, DateTime.now());
     lastFetchedAt = DateTime.now();
     return reviews;
@@ -113,24 +105,12 @@ class MangroveReviewSource implements ReviewSource, ReviewCacheInvalidator, OwnR
 
   @override
   Future<List<Review>> inBounds(GeoBounds bounds) async {
-    final uri = Uri.parse('$base/reviews').replace(queryParameters: {
+    final reviews = _parseReviews(await _get({
       'bbox': '${bounds.west},${bounds.south},${bounds.east},${bounds.north}',
       'limit': '200',
-    });
-    final response = await _client
-        .get(uri, headers: {'Accept': 'application/json'})
-        .timeout(timeout);
-    if (response.statusCode != 200) {
-      throw MangroveException('Mangrove antwortet mit ${response.statusCode}');
-    }
+    }));
     lastFetchedAt = DateTime.now();
-    return _parse(response.bodyBytes);
-  }
-
-  List<Review> _parse(List<int> bytes) {
-    final data = jsonDecode(utf8.decode(bytes));
-    if (data is! Map) return const [];
-    return _parseReviews(data);
+    return reviews;
   }
 
   List<Review> _parseReviews(Map<dynamic, dynamic> data) {

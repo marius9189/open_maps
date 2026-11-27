@@ -5,6 +5,7 @@ import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../widgets/async_section.dart';
 
 /// Adresse, Öffnungszeiten, Website und Telefon zu einem Ort. Kommt aus
 /// OpenStreetMap; Fehler bleiben still, die Bewertungen stehen darüber.
@@ -27,51 +28,22 @@ class PoiInfoSection extends StatefulWidget {
 }
 
 class _PoiInfoSectionState extends State<PoiInfoSection> {
-  late Future<PoiDetails?> _future;
-
-  @override
-  void initState() {
-    super.initState();
-    _future = widget.source.forPoi(
-      point: widget.point,
-      name: widget.name,
-      sourceRef: widget.sourceRef,
-    );
-  }
-
-  @override
-  void didUpdateWidget(covariant PoiInfoSection oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.sourceRef != widget.sourceRef ||
-        oldWidget.point != widget.point) {
-      _future = widget.source.forPoi(
+  Future<PoiDetails?> _load() => widget.source.forPoi(
         point: widget.point,
         name: widget.name,
         sourceRef: widget.sourceRef,
       );
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<PoiDetails?>(
-      future: _future,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return const Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
-            child: LinearProgressIndicator(minHeight: 2),
-          );
-        }
-        final details = snapshot.data;
-        if (details == null || details.isEmpty) {
-          return const SizedBox.shrink();
-        }
-        return Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: _Body(details: details),
-        );
-      },
+    return AsyncSection<PoiDetails>(
+      request: (widget.point, widget.name, widget.sourceRef),
+      load: _load,
+      isEmpty: (details) => details.isEmpty,
+      builder: (context, details) => Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: _Body(details: details),
+      ),
     );
   }
 }

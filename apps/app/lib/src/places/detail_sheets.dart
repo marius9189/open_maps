@@ -237,28 +237,6 @@ Widget _buildPanel() {
   );
 }
 
-class _DetailPanelScope extends InheritedWidget {
-  const _DetailPanelScope({
-    required this.onClose,
-    required this.cameraMoving,
-    required super.child,
-  });
-
-  final VoidCallback onClose;
-  final ValueListenable<bool>? cameraMoving;
-
-  static _DetailPanelScope? of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_DetailPanelScope>();
-
-  @override
-  bool updateShouldNotify(_DetailPanelScope oldWidget) =>
-      onClose != oldWidget.onClose || cameraMoving != oldWidget.cameraMoving;
-}
-
-/// Schließt das Blatt, in dem [context] steckt.
-void closeDetailPanel(BuildContext context) =>
-    _DetailPanelScope.of(context)?.onClose();
-
 class _DetailPanelHost extends StatefulWidget {
   const _DetailPanelHost({
     super.key,
@@ -303,19 +281,6 @@ class _DetailPanelHostState extends State<_DetailPanelHost> {
     final address = await load();
     if (!mounted || address == null || address.trim().isEmpty) return;
     setState(() => _address = address);
-  }
-
-  @override
-  void didUpdateWidget(covariant _DetailPanelHost oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.refresh != widget.refresh) {
-      oldWidget.refresh?.removeListener(_onRefresh);
-      widget.refresh?.addListener(_onRefresh);
-    }
-    if (oldWidget.cameraMoving != widget.cameraMoving) {
-      oldWidget.cameraMoving?.removeListener(_onCameraMoving);
-      widget.cameraMoving?.addListener(_onCameraMoving);
-    }
   }
 
   @override
@@ -374,62 +339,58 @@ class _DetailPanelHostState extends State<_DetailPanelHost> {
               maxWidth: 460,
               maxHeight: MediaQuery.sizeOf(context).height * 0.62,
             ),
-            child: _DetailPanelScope(
-              onClose: widget.onClose,
-              cameraMoving: widget.cameraMoving,
-              child: MouseRegion(
-                onEnter: (_) => detailPanelHovered.value = true,
-                onExit: (_) => detailPanelHovered.value = false,
-                // Die Karte ist ein HTML-Element (Platform View) unter der
-                // Flutter-Ebene: Ohne diesen Riegel erreichen Wisch- und
-                // Mausrad-Gesten des Blattes auch die Karte, und sie bewegt
-                // sich beim Scrollen der Informationen mit.
-                child: PointerInterceptor(
-                  child: Material(
-                    key: _panelKey,
-                    elevation: 6,
-                    borderRadius: BorderRadius.circular(18),
-                    clipBehavior: Clip.antiAlias,
-                    color: theme.colorScheme.surfaceContainerHigh,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (_collapsed)
-                          InkWell(onTap: _toggle, child: header)
-                        else
-                          header,
-                        Flexible(
-                          child: TweenAnimationBuilder<double>(
-                            tween: Tween<double>(end: _collapsed ? 0 : 1),
-                            duration: const Duration(milliseconds: 280),
-                            curve: Curves.easeInOutCubic,
-                            builder: (context, factor, child) => ClipRect(
-                              child: Align(
-                                alignment: Alignment.topCenter,
-                                heightFactor: factor,
-                                child: Opacity(opacity: factor, child: child),
-                              ),
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Divider(height: 1),
-                                Flexible(
-                                  child: ListView(
-                                    key: bodyKey,
-                                    shrinkWrap: true,
-                                    padding:
-                                        const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                                    children: [widget.builder(context)],
-                                  ),
-                                ),
-                              ],
+            child: MouseRegion(
+              onEnter: (_) => detailPanelHovered.value = true,
+              onExit: (_) => detailPanelHovered.value = false,
+              // Die Karte ist ein HTML-Element (Platform View) unter der
+              // Flutter-Ebene: Ohne diesen Riegel erreichen Wisch- und
+              // Mausrad-Gesten des Blattes auch die Karte, und sie bewegt
+              // sich beim Scrollen der Informationen mit.
+              child: PointerInterceptor(
+                child: Material(
+                  key: _panelKey,
+                  elevation: 6,
+                  borderRadius: BorderRadius.circular(18),
+                  clipBehavior: Clip.antiAlias,
+                  color: theme.colorScheme.surfaceContainerHigh,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_collapsed)
+                        InkWell(onTap: _toggle, child: header)
+                      else
+                        header,
+                      Flexible(
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween<double>(end: _collapsed ? 0 : 1),
+                          duration: const Duration(milliseconds: 280),
+                          curve: Curves.easeInOutCubic,
+                          builder: (context, factor, child) => ClipRect(
+                            child: Align(
+                              alignment: Alignment.topCenter,
+                              heightFactor: factor,
+                              child: Opacity(opacity: factor, child: child),
                             ),
                           ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Divider(height: 1),
+                              Flexible(
+                                child: ListView(
+                                  key: bodyKey,
+                                  shrinkWrap: true,
+                                  padding:
+                                      const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                                  children: [widget.builder(context)],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),
