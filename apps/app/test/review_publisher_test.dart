@@ -85,7 +85,7 @@ class _FakeBackupFiles implements BackupFiles {
   }
 
   @override
-  Future<String?> pick() async {
+  Future<String?> pick({Future<void>? abort}) async {
     final pending = this.pending;
     if (pending != null) return pending.future;
     return toPick;

@@ -9,7 +9,10 @@ import 'package:web/web.dart' as web;
 /// deshalb hängen die Ereignisse am Dokument. Koordinaten kommen als
 /// Viewport-Pixel zurück und werden vom Aufrufer in Kartenkoordinaten
 /// umgerechnet.
-void installContextGestures({
+///
+/// Gibt eine Funktion zurück, die alle Zuhörer wieder abnimmt: sonst bliebe
+/// nach einem geschlossenen `MapPage` ein Satz Klammern am Dokument hängen.
+void Function() installContextGestures({
   required bool Function() isActive,
   required void Function(double x, double y) onPoint,
   bool Function(double x, double y)? isOverPanel,
@@ -27,80 +30,82 @@ void installContextGestures({
     hold = null;
   }
 
-  document.addEventListener(
-    'contextmenu',
-    (web.Event event) {
-      // Ein Eingabefeld behält sein eigenes Kontextmenü (Einfügen,
-      // Rechtschreibung) – auch für Passwortmanager.
-      if (_fromEditable(event)) return;
-      if (!isActive()) return;
-      final mouse = event as web.MouseEvent;
-      final x = mouse.clientX.toDouble();
-      final y = mouse.clientY.toDouble();
-      // Auf einem Detail-Blatt gehört der Rechtsklick dem Blatt (Feld
-      // kopieren), nicht der Karte.
-      if (overPanel(x, y)) {
-        event.preventDefault();
-        return;
-      }
+  void onContextMenu(web.Event event) {
+    // Ein Eingabefeld behält sein eigenes Kontextmenü (Einfügen,
+    // Rechtschreibung) – auch für Passwortmanager.
+    if (_fromEditable(event)) return;
+    if (!isActive()) return;
+    final mouse = event as web.MouseEvent;
+    final x = mouse.clientX.toDouble();
+    final y = mouse.clientY.toDouble();
+    // Auf einem Detail-Blatt gehört der Rechtsklick dem Blatt (Feld
+    // kopieren), nicht der Karte.
+    if (overPanel(x, y)) {
       event.preventDefault();
-      onPoint(x, y);
-    }.toJS,
-  );
+      return;
+    }
+    event.preventDefault();
+    onPoint(x, y);
+  }
 
-  document.addEventListener(
-    'touchstart',
-    (web.Event event) {
-      // Wer ein Feld berührt, will tippen oder einfügen (langes Drücken öffnet
-      // das Einfüge-Menü) – das ist keine Kartengeste.
-      if (_fromEditable(event)) {
-        cancelHold();
-        return;
-      }
-      final touches = (event as web.TouchEvent).touches;
-      if (touches.length != 1) {
-        cancelHold();
-        return;
-      }
-      final touch = touches.item(0);
-      if (touch == null) return;
-      startX = touch.clientX.toDouble();
-      startY = touch.clientY.toDouble();
+  void onTouchStart(web.Event event) {
+    // Wer ein Feld berührt, will tippen oder einfügen (langes Drücken öffnet
+    // das Einfüge-Menü) – das ist keine Kartengeste.
+    if (_fromEditable(event)) {
       cancelHold();
-      hold = Timer(const Duration(milliseconds: 550), () {
-        hold = null;
-        if (!isActive()) return;
-        if (overPanel(startX, startY)) return;
-        onPoint(startX, startY);
-      });
-    }.toJS,
-  );
+      return;
+    }
+    final touches = (event as web.TouchEvent).touches;
+    if (touches.length != 1) {
+      cancelHold();
+      return;
+    }
+    final touch = touches.item(0);
+    if (touch == null) return;
+    startX = touch.clientX.toDouble();
+    startY = touch.clientY.toDouble();
+    cancelHold();
+    hold = Timer(const Duration(milliseconds: 550), () {
+      hold = null;
+      if (!isActive()) return;
+      if (overPanel(startX, startY)) return;
+      onPoint(startX, startY);
+    });
+  }
 
-  document.addEventListener(
-    'touchmove',
-    (web.Event event) {
-      if (hold == null) return;
-      final touch = (event as web.TouchEvent).touches.item(0);
-      if (touch == null) return;
-      final dx = (touch.clientX.toDouble() - startX).abs();
-      final dy = (touch.clientY.toDouble() - startY).abs();
-      // Wer die Karte zieht, will nicht speichern.
-      if (dx + dy > 12) cancelHold();
-    }.toJS,
-  );
+  void onTouchMove(web.Event event) {
+    if (hold == null) return;
+    final touch = (event as web.TouchEvent).touches.item(0);
+    if (touch == null) return;
+    final dx = (touch.clientX.toDouble() - startX).abs();
+    final dy = (touch.clientY.toDouble() - startY).abs();
+    // Wer die Karte zieht, will nicht speichern.
+    if (dx + dy > 12) cancelHold();
+  }
 
-  document.addEventListener(
-    'touchend',
-    ((web.Event _) {
-      cancelHold();
-    }).toJS,
-  );
-  document.addEventListener(
-    'touchcancel',
-    ((web.Event _) {
-      cancelHold();
-    }).toJS,
-  );
+  void onTouchEnd(web.Event _) => cancelHold();
+  void onTouchCancel(web.Event _) => cancelHold();
+
+  final contextMenu = onContextMenu.toJS;
+  final touchStart = onTouchStart.toJS;
+  final touchMove = onTouchMove.toJS;
+  final touchEnd = onTouchEnd.toJS;
+  final touchCancel = onTouchCancel.toJS;
+
+  document.addEventListener('contextmenu', contextMenu);
+  document.addEventListener('touchstart', touchStart);
+  document.addEventListener('touchmove', touchMove);
+  document.addEventListener('touchend', touchEnd);
+  document.addEventListener('touchcancel', touchCancel);
+
+  return () {
+    cancelHold();
+    document.removeEventListener('contextmenu', contextMenu);
+    document.removeEventListener('touchstart', touchStart);
+    document.removeEventListener('touchmove', touchMove);
+    document.removeEventListener('touchend', touchEnd);
+    document.removeEventListener('touchcancel', touchCancel);
+  };
 }
 
 /// Ob das Ereignis aus einem Eingabefeld kommt.

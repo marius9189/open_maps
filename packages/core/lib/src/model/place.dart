@@ -74,9 +74,9 @@ class Place {
     List<String>? tags,
     Object? listId = _unset,
     bool? visited,
-    String? sourceRef,
+    Object? sourceRef = _unset,
     DateTime? updatedAt,
-    DateTime? deletedAt,
+    Object? deletedAt = _unset,
   }) {
     return Place(
       id: id,
@@ -90,11 +90,11 @@ class Place {
       listId: listId == _unset ? this.listId : listId as String?,
       visited: visited ?? this.visited,
       source: source,
-      sourceRef: sourceRef ?? this.sourceRef,
+      sourceRef: sourceRef == _unset ? this.sourceRef : sourceRef as String?,
       visibility: visibility,
       createdAt: createdAt,
       updatedAt: updatedAt ?? DateTime.now().toUtc(),
-      deletedAt: deletedAt ?? this.deletedAt,
+      deletedAt: deletedAt == _unset ? this.deletedAt : deletedAt as DateTime?,
     );
   }
 

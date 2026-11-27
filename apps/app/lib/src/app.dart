@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/generated/app_localizations.dart';
 import 'app_state.dart';
+import 'language.dart';
 import 'map/map_page.dart';
 import 'map/map_pointer.dart';
 import 'web/page_language_stub.dart'
@@ -18,10 +19,7 @@ class OpenMapsApp extends StatelessWidget {
       animation: state,
       builder: (context, _) {
         return MaterialApp(
-          onGenerateTitle: (context) {
-            setPageLanguage(Localizations.localeOf(context).languageCode);
-            return AppLocalizations.of(context).appTitle;
-          },
+          onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
           debugShowCheckedModeBanner: false,
           // Die Karte ist ein HTML-Element unter der Flutter-Ebene: solange ein
           // Blatt oder Dialog darüber liegt, bekommt sie keine Zeigerereignisse.
@@ -29,6 +27,15 @@ class OpenMapsApp extends StatelessWidget {
           locale: state.locale,
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
+          builder: (context, child) {
+            // Hier steht die aufgelöste Sprache fest – auch wenn die
+            // Einstellung der Systemsprache folgt. Erst damit sie auch für die
+            // Quellen (Suche, Wikipedia, Adressen) und das HTML-Dokument.
+            final locale = Localizations.localeOf(context);
+            Language.setFrom(locale);
+            setPageLanguage(locale.languageCode);
+            return child ?? const SizedBox.shrink();
+          },
           theme: ThemeData(
             useMaterial3: true,
             colorScheme: ColorScheme.fromSeed(

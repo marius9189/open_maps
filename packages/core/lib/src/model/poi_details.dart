@@ -52,6 +52,8 @@ class PoiDetails {
     return parts.isEmpty ? null : parts.join(', ');
   }
 
+  /// Ob der Block überhaupt etwas zeigt. Der Name zählt nicht: er steht schon
+  /// in der Kopfzeile des Blatts, ein Block mit ihm allein wäre leer.
   bool get isEmpty =>
       description == null &&
       addressLine == null &&
@@ -60,5 +62,6 @@ class PoiDetails {
       openingHours == null &&
       operator == null &&
       wheelchair == null &&
-      cuisine == null;
+      cuisine == null &&
+      osmUrl == null;
 }

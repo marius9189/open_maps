@@ -294,7 +294,8 @@ PlaceCategory? categoryById(String? id) {
 
 /// Übersetzt häufige OSM-Klassen in unsere Kategorien.
 String categoryFromOsm(String? klass, [String? subclass]) {
-  final key = subclass ?? klass;
+  // Leerer Untertyp ist keine Aussage; dann gilt die Klasse.
+  final key = (subclass != null && subclass.isNotEmpty) ? subclass : klass;
   if (key == null) return 'other';
   return switch (key) {
     'bakery' => 'bakery',

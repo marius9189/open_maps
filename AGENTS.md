@@ -20,9 +20,10 @@ Kurz gehalten. Jede Zeile steht hier, weil sie schon einmal schiefgegangen ist.
 
 ## Aufbau
 
-- `packages/core` bleibt Flutter-frei und kennt keine URL, keinen Widget-Baum und
-  keine Datenbank. Jede Außenwelt steckt hinter einer Schnittstelle im Kern und
-  wird in `apps/app` umgesetzt.
+- `packages/core` bleibt Flutter-frei: keine HTTP-Aufrufe, keine Endpunkte, kein
+  Widget-Baum, keine Datenbank. URLs kommen nur als Daten vor (Geo-URI,
+  `osmUrl`, Wikipedia-Adresse). Jede Außenwelt steckt hinter einer Schnittstelle
+  im Kern und wird in `apps/app` umgesetzt.
 - `packages/core` ist reines Dart, damit Test und Browser dasselbe rechnen
   (Krypto über pointycastle, nicht über WebCrypto).
 - Sichtbare Texte nur über `l10n` in `app_de.arb` **und** `app_en.arb`, danach

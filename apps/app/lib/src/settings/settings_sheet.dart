@@ -217,7 +217,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
     String? text;
     try {
       text = await Future.any<String?>([
-        widget.files.pick(),
+        widget.files.pick(abort: cancel.future),
         cancel.future.then((_) => null),
       ]);
     } catch (error) {

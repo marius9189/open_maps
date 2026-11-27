@@ -1,6 +1,6 @@
 # Open-Source-Karten-App (Arbeitstitel) – Projektplan
 
-Stand: 2026-11-25 · Status: Planung abgeschlossen, Umsetzung offen · Startstadt: Hannover
+Stand: 2026-11-25 · Status: Planung abgeschlossen, Vorstufe P0–P4 umgesetzt (Stand 2026-11-27) · Startstadt: Hannover
 
 ## 1. Ziel
 
@@ -322,6 +322,9 @@ Jede Information trägt ihre Herkunft mit, unabhängig davon, ob eine Lizenz es 
 
 ## 5. Repo-Struktur
 
+Zielbild. Gebaut sind bisher `apps/app`, `packages/core` und `tools`; die
+`services/*` und `infra` folgen mit Plan 1.
+
 ```
 apps/app                  Flutter-Client (Android, iOS, Web, Desktop)
 packages/core             Modelle, API-Clients, Offline-Region-Logik, Brand, Review-Signierung
@@ -490,7 +493,7 @@ Leichte Gamification ist sinnvoll, solange sie das Verhalten nicht verzerrt.
 
 - `report_abuse` aus der App, Blockieren von Autor:innen, lokale Blocklist.
 - Anzeige filtert nach `min_credibility`, Aggregat gewichtet nach Mangrove-Credibility.
-- Community-Richtlinien in `docs/moderation.md`, Meldungen landen bei den Maintainer:innen.
+- Community-Richtlinien in `docs/moderation.md` (noch nicht angelegt), Meldungen landen bei den Maintainer:innen.
 - Pflicht ab dem ersten Tag: Melden + Blockieren (App-Store-Vorgabe für UGC).
 
 ### Moderationsportal

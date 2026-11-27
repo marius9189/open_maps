@@ -1,5 +1,11 @@
 import 'package:web/web.dart' as web;
 
+/// Die Inline-Werte, die vor dem Abschalten galten. Nur sie werden
+/// zurückgeschrieben: die Karte setzt `pointer-events: none` an manchen
+/// Bedienelementen absichtlich selbst, und ein pauschales `''` würde das
+/// löschen.
+final Map<web.HTMLElement, String> _savedPointerEvents = {};
+
 /// Schaltet die Karte als Zeigerziel ab oder wieder an.
 ///
 /// Die Karte ist ein HTML-Element **unter** der Flutter-Ebene. Flutter zeichnet
@@ -15,12 +21,27 @@ void setMapInteractive(bool interactive) {
   final map = _mapElement();
   if (map == null) return;
 
-  final value = interactive ? '' : 'none';
-  map.style.pointerEvents = value;
+  if (interactive) {
+    _savedPointerEvents.forEach((element, value) {
+      element.style.pointerEvents = value;
+    });
+    _savedPointerEvents.clear();
+    return;
+  }
+
+  void disable(web.HTMLElement element) {
+    _savedPointerEvents.putIfAbsent(
+      element,
+      () => element.style.pointerEvents,
+    );
+    element.style.pointerEvents = 'none';
+  }
+
+  disable(map);
   final nodes = map.querySelectorAll('*');
   for (var i = 0; i < nodes.length; i++) {
     final element = nodes.item(i) as web.HTMLElement?;
-    if (element != null) element.style.pointerEvents = value;
+    if (element != null) disable(element);
   }
 }
 

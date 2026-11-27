@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'package:http/http.dart' as http;
 import 'package:open_maps_core/open_maps_core.dart';
 
+import '../language.dart';
+
 /// Photon: öffentliche Adress- und POI-Suche, kein Key.
 ///
 /// Enthält der Suchtext einen Ortsnamen („Apotheke Linden"), wird der Ort
@@ -250,7 +252,7 @@ class PhotonSearch implements SearchProvider {
     final params = <String, String>{
       'q': query,
       'limit': '$limit',
-      'lang': 'de',
+      'lang': Language.code,
     };
     if (near != null) {
       params['lat'] = near.lat.toStringAsFixed(5);

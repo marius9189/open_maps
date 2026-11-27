@@ -77,6 +77,11 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
   static final _licenseUrl =
       Uri.parse('https://creativecommons.org/licenses/by/4.0/');
 
+  /// Ein Client für alle Schreibwege dieses Blatts. Sonst entsteht bei jedem
+  /// Veröffentlichen einer, der nie geschlossen wird.
+  late final http.Client _client = widget.client ?? http.Client();
+  bool get _ownsClient => widget.client == null;
+
   ReviewIdentityStore get _identity => widget.identity;
 
   @override
@@ -101,6 +106,7 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
   @override
   void dispose() {
     _opinion.dispose();
+    if (_ownsClient) _client.close();
     super.dispose();
   }
 
@@ -222,6 +228,10 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
     } on VaultException catch (error) {
       if (mounted) setState(() => _error = error.message);
       return false;
+    } catch (error) {
+      // Alles andere darf nicht stumm im Knopf verschwinden.
+      if (mounted) setState(() => _error = l10n.publishFailed('$error'));
+      return false;
     }
   }
 
@@ -274,7 +284,7 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
           identity: _identity.identity,
           nickname: _identity.nickname,
           clientId: MangrovePublisher.originClientId(),
-          client: widget.client,
+          client: _client,
         );
         if (record == null) {
           final signature = await publisher.submit(draft);
@@ -328,7 +338,7 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
           identity: _identity.identity,
           nickname: _identity.nickname,
           clientId: MangrovePublisher.originClientId(),
-          client: widget.client,
+          client: _client,
         );
         await publisher.delete(record.signature);
         final gone = record.copyWith(deletedAt: DateTime.now().toUtc());

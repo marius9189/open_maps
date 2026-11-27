@@ -1,6 +1,6 @@
 # Vorstufe: Private Karten-App – Projektplan 2
 
-Stand: 2026-11-25 · Status: Planung · Verhältnis: Vorstufe zu `open-maps-plan.md`
+Stand: 2026-11-25 · Status: Planung · Verhältnis: Vorstufe zu `plan-full.md`
 
 ## 1. Zweck
 
@@ -24,7 +24,7 @@ Was die Vorstufe bewusst **nicht** ist: ein abgespeckter Prototyp, der weggeworf
 | Karte | OpenFreeMap (Streaming), Provider-Profil wie Plan 1 | kostenlos, kein Key, stabile Style-URLs |
 | POIs | Basemap-Layer (OpenMapTiles `poi`) zeigt sie, Tap öffnet das Detail | eigener Bestand erst in Plan 1, hier sofort flächendeckend |
 | Suche | Photon öffentlich (Adresse + POI), Treffer als Overlay; eigene Orte lokal | kein eigener Index nötig |
-| Speicher | lokal, drift/SQLite-WASM über IndexedDB | gleiche Schicht später auf Android/iOS |
+| Speicher | lokal, sembast über IndexedDB (umgesetzt; der Plan nannte drift/SQLite-WASM) | gleiche Schicht später auf Android/iOS, dort mit `databaseFactoryIo` |
 | Sync | keiner; Export/Import als Datei | Sync ist M4 von Plan 1, kein Blocker |
 | Server | **keiner** | Vorstufe muss ohne Betrieb funktionieren |
 | Lizenz | AGPL-3.0 wie Plan 1 | keine Lizenzwechsel später |
@@ -37,9 +37,9 @@ Was die Vorstufe bewusst **nicht** ist: ein abgespeckter Prototyp, der weggeworf
 Monorepo wie Plan 1, nur mit dem Teil, der jetzt gebraucht wird:
 
 ```
-apps/app                  Flutter-Client (Web zuerst)
+apps/app                  Flutter-Client (Web zuerst), enthält die Adapter
 packages/core             Modelle, Repositories, Brand, Provider-Profile
-packages/core/lib/adapters  Photon, Mangrove, drift, Export
+apps/app/lib/src          Photon, Mangrove, sembast, Export (Adapter außerhalb des Kerns)
 assets/styles/<schema>/   Style-JSON mit Platzhaltern
 docs                      Architektur, Datenschutz, Betrieb
 ```

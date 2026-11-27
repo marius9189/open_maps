@@ -35,14 +35,12 @@ class MangroveReviewSummarySource implements ReviewSummarySource, ReviewCacheInv
           .get(uri, headers: {'Accept': 'application/json'})
           .timeout(const Duration(seconds: 8));
       if (response.statusCode != 200) {
-        _cache[geoUri] = null;
+        // Kein Cache: ein 429 oder 500 ist keine Aussage über den Ort, und
+        // eine zwischengespeicherte Leere bliebe sonst für die ganze Sitzung.
         return null;
       }
       final data = jsonDecode(utf8.decode(response.bodyBytes));
-      if (data is! Map) {
-        _cache[geoUri] = null;
-        return null;
-      }
+      if (data is! Map) return null;
       final count = (data['count'] as num?)?.toInt() ?? 0;
       final rating = (data['rating'] as num?)?.toDouble() ?? 0;
       if (count <= 0) {
