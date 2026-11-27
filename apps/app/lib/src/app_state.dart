@@ -49,7 +49,15 @@ class AppState extends ChangeNotifier {
   /// `null` folgt der Systemsprache.
   Locale? locale;
 
+  /// Ob der Wikipedia-Abschnitt in den Ortsdetails erscheint.
+  bool wikiNearby = true;
+
+  /// Ob der Abschnitt auch per Namenssuche nach Ketten sucht.
+  bool wikiNameSearch = true;
+
   static const _localeKey = 'locale';
+  static const _wikiKey = 'wikiNearby';
+  static const _wikiNameKey = 'wikiNameSearch';
 
   StreamSubscription<List<Place>>? _sub;
 
@@ -58,6 +66,8 @@ class AppState extends ChangeNotifier {
     if (stored != null && stored.isNotEmpty && stored != 'system') {
       locale = Locale(stored);
     }
+    wikiNearby = await settings?.read(_wikiKey) != 'false';
+    wikiNameSearch = await settings?.read(_wikiNameKey) != 'false';
     await identity?.load();
     await published?.load();
     // Die veröffentlichten Bewertungen melden sich selbst, wenn sich etwas
@@ -112,6 +122,20 @@ class AppState extends ChangeNotifier {
   Future<void> setLocale(Locale? next) async {
     locale = next;
     await settings?.write(_localeKey, next?.languageCode ?? 'system');
+    notifyListeners();
+  }
+
+  /// Wikipedia-Abschnitt in den Ortsdetails ein- oder ausblenden.
+  Future<void> setWikiNearby(bool next) async {
+    wikiNearby = next;
+    await settings?.write(_wikiKey, next ? 'true' : 'false');
+    notifyListeners();
+  }
+
+  /// Namenssuche der Wikipedia ein- oder ausschalten.
+  Future<void> setWikiNameSearch(bool next) async {
+    wikiNameSearch = next;
+    await settings?.write(_wikiNameKey, next ? 'true' : 'false');
     notifyListeners();
   }
 

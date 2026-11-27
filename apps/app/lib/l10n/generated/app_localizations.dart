@@ -680,6 +680,24 @@ abstract class AppLocalizations {
   /// **'Weitere laden'**
   String get wikiLoadMore;
 
+  /// No description provided for @wikiNearbyExplain.
+  ///
+  /// In de, this message translates to:
+  /// **'Zeigt Artikel aus der Umgebung bei Orten an.'**
+  String get wikiNearbyExplain;
+
+  /// No description provided for @wikiNameSearch.
+  ///
+  /// In de, this message translates to:
+  /// **'Namenssuche'**
+  String get wikiNameSearch;
+
+  /// No description provided for @wikiNameSearchExplain.
+  ///
+  /// In de, this message translates to:
+  /// **'Auch Artikel zu Ketten und Läden mit eigenem Wikipedia-Artikel zeigen.'**
+  String get wikiNameSearchExplain;
+
   /// No description provided for @less.
   ///
   /// In de, this message translates to:

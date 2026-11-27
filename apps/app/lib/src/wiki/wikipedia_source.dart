@@ -5,12 +5,18 @@ import 'package:open_maps_core/open_maps_core.dart';
 
 import '../language.dart';
 
-/// Wikipedia über die Geosuche: Artikel im Umkreis, Einleitung als Text.
-/// Ein Aufruf, Ergebnis je Punkt gecacht.
+/// Wikipedia über die Geosuche und die Namenssuche: Artikel im Umkreis plus
+/// Artikel, deren Titel den Ortsnamen trägt (Ketten, bekannte Läden). Ergebnis
+/// je Punkt und Radius gecacht.
 class WikipediaSource implements WikiSource {
   WikipediaSource({http.Client? client}) : _client = client ?? http.Client();
 
   static String get _host => '${Language.code}.wikipedia.org';
+
+  /// Radien, die der Reihe nach versucht werden, bis genug Artikel da sind.
+  /// Weiter als 10 km erlaubt die Geosuche der Wikipedia nicht.
+  static const _widerRadii = [5000.0, 10000.0];
+
   final http.Client _client;
   final Map<String, List<WikiArticle>> _cache = {};
 
@@ -20,6 +26,101 @@ class WikipediaSource implements WikiSource {
     String? name,
     double radiusMeters = 600,
     int limit = 3,
+    bool nameSearch = true,
+  }) async {
+    // Beide Wege parallel: die Geosuche findet, was Koordinaten in der Nähe
+    // hat, die Namenssuche auch Ketten ohne Standort-Koordinaten.
+    final results = await Future.wait<List<WikiArticle>>([
+      nameSearch
+          ? _byName(point, name, limit: limit)
+          : Future.value(const <WikiArticle>[]),
+      _nearby(point, name: name, radiusMeters: radiusMeters, limit: limit),
+    ]);
+    final named = results[0];
+    final nearby = results[1];
+    if (named.isEmpty) return nearby;
+
+    // Der Artikel zum Namen selbst gehört vor die bloßen Nachbarn; doppelte
+    // Titel fallen weg.
+    final seen = <String>{};
+    final merged = <WikiArticle>[];
+    for (final article in [...named, ...nearby]) {
+      if (seen.add(article.title)) merged.add(article);
+    }
+    _sort(merged, name);
+    return merged.length <= limit ? merged : merged.sublist(0, limit);
+  }
+
+  /// Artikel, deren Titel den Ortsnamen trägt. Die Geosuche kennt nur, was
+  /// Koordinaten in der Nähe hat – „Becker + Flöge" etwa steht nur an einer
+  /// Stelle, nicht an jeder Filiale.
+  Future<List<WikiArticle>> _byName(
+    GeoPoint point,
+    String? name, {
+    required int limit,
+  }) async {
+    if (name == null || name.trim().isEmpty) return const [];
+    final key = 'name,${point.lat.toStringAsFixed(4)},'
+        '${point.lon.toStringAsFixed(4)},${Language.code},$name';
+    final cached = _cache[key];
+    if (cached != null) return cached;
+
+    final uri = Uri.https(_host, '/w/api.php', {
+      'action': 'query',
+      'generator': 'search',
+      'gsrsearch': _searchQuery(name),
+      'gsrlimit': '${limit + 2}',
+      'gsrnamespace': '0',
+      'prop': 'extracts|pageimages|coordinates',
+      'exintro': '1',
+      'explaintext': '1',
+      'exlimit': 'max',
+      'piprop': 'thumbnail',
+      'pithumbsize': '320',
+      'format': 'json',
+      'origin': '*',
+    });
+
+    // Nur was den Namen trägt: die Volltextsuche findet sonst auch Artikel,
+    // in denen der Name nur irgendwo im Text steht.
+    final result = (await _fetch(uri, point))
+        .where((article) => _relevant(name, article.title))
+        .toList(growable: false);
+    _cache[key] = result;
+    return result;
+  }
+
+  /// Geosuche, mit wachsendem Radius, bis genug Artikel beisammen sind.
+  Future<List<WikiArticle>> _nearby(
+    GeoPoint point, {
+    String? name,
+    required double radiusMeters,
+    required int limit,
+  }) async {
+    final radii = <double>[radiusMeters];
+    for (final radius in _widerRadii) {
+      if (radius > radiusMeters) radii.add(radius);
+    }
+
+    var best = const <WikiArticle>[];
+    for (final radius in radii) {
+      final found = await _near(
+        point,
+        name: name,
+        radiusMeters: radius,
+        limit: limit,
+      );
+      if (found.length > best.length) best = found;
+      if (best.length >= limit) break;
+    }
+    return best;
+  }
+
+  Future<List<WikiArticle>> _near(
+    GeoPoint point, {
+    String? name,
+    required double radiusMeters,
+    required int limit,
   }) async {
     final key = '${point.lat.toStringAsFixed(4)},'
         '${point.lon.toStringAsFixed(4)},${radiusMeters.round()},'
@@ -44,6 +145,20 @@ class WikipediaSource implements WikiSource {
       'origin': '*',
     });
 
+    final articles = await _fetch(uri, point);
+    if (articles.isEmpty) {
+      _cache[key] = const [];
+      return const [];
+    }
+    _sort(articles, name);
+    final result = articles.take(limit).toList(growable: false);
+    _cache[key] = result;
+    return result;
+  }
+
+  /// Eine Abfrage ausführen und die Seiten in Artikel verwandeln. Fehler und
+  /// leere Antworten ergeben eine leere Liste.
+  Future<List<WikiArticle>> _fetch(Uri uri, GeoPoint origin) async {
     try {
       final response = await _client
           .get(uri, headers: {'Accept': 'application/json'})
@@ -53,42 +168,47 @@ class WikipediaSource implements WikiSource {
       if (data is! Map) return const [];
 
       final pages = data['query']?['pages'];
-      if (pages is! Map) {
-        _cache[key] = const [];
-        return const [];
-      }
+      if (pages is! Map) return const [];
 
-      final needle = normalizeSearchText(name ?? '');
-
-      // Reine Geosuche liefert auch das Nachbargebäude. Nicht wegwerfen,
-      // sondern als Nachbar kennzeichnen: „Wikipedia in der Nähe“ zeigt zuerst
-      // die Treffer zum Ortsnamen und füllt auf Wunsch mit den nächstgelegenen
-      // Nachbarartikeln auf.
-      final articles = pages.values
-          .map((page) => _toArticle(page, point, name))
+      return pages.values
+          .map((page) => _toArticle(page, origin))
           .whereType<WikiArticle>()
           .toList();
-
-      // Erst was den Ortsnamen trägt, dann was exakt heißt, dann Wortanfang,
-      // dann der Rest nach Nähe.
-      articles.sort((a, b) {
-        if (a.nameMatch != b.nameMatch) return a.nameMatch ? -1 : 1;
-        final rankA = _titleRank(a.title, needle);
-        final rankB = _titleRank(b.title, needle);
-        if (rankA != rankB) return rankA.compareTo(rankB);
-        return (a.distanceMeters ?? double.infinity)
-            .compareTo(b.distanceMeters ?? double.infinity);
-      });
-
-      final result = articles.take(limit).toList(growable: false);
-      _cache[key] = result;
-      return result;
     } catch (_) {
       return const [];
     }
   }
 
-  WikiArticle? _toArticle(Object? page, GeoPoint origin, String? name) {
+  /// Erst was den Ortsnamen trägt, darin exakt, dann Wortanfang, dann der
+  /// Rest nach Nähe.
+  void _sort(List<WikiArticle> articles, String? name) {
+    final needle = normalizeSearchText(name ?? '');
+    final matches = name == null || name.trim().isEmpty
+        ? (String _) => true
+        : (String title) => _relevant(name, title);
+
+    articles.sort((a, b) {
+      final matchA = matches(a.title);
+      final matchB = matches(b.title);
+      if (matchA != matchB) return matchA ? -1 : 1;
+      final rankA = _titleRank(a.title, needle);
+      final rankB = _titleRank(b.title, needle);
+      if (rankA != rankB) return rankA.compareTo(rankB);
+      return (a.distanceMeters ?? double.infinity)
+          .compareTo(b.distanceMeters ?? double.infinity);
+    });
+  }
+
+  /// Der Suchtext ohne Zeichen, die die Wikipedia-Suche als Operatoren liest.
+  /// Sonst zählt etwa das `+` in „becker + flöge" als Pflicht-Wort und der
+  /// gesuchte Titel rutscht nach unten.
+  static String _searchQuery(String name) =>
+      name.replaceAll(_searchOperators, ' ').replaceAll(_spaces, ' ').trim();
+
+  static final _searchOperators = RegExp(r'[+\-!(){}<>"~*?:\\/|&]');
+  static final _spaces = RegExp(r'\s+');
+
+  WikiArticle? _toArticle(Object? page, GeoPoint origin) {
     if (page is! Map) return null;
     final title = page['title'];
     final extract = page['extract'];
@@ -117,9 +237,6 @@ class WikipediaSource implements WikiSource {
       thumbnailUrl: thumbUrl,
       point: point,
       distanceMeters: point == null ? null : distanceMeters(origin, point),
-      nameMatch: name == null || name.trim().isEmpty
-          ? true
-          : _relevant(name, title),
     );
   }
 

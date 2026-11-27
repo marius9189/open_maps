@@ -20,6 +20,10 @@ Future<void> showSettings({
   OwnReviewSource? source,
   Locale? locale,
   ValueChanged<Locale?>? onLocaleChanged,
+  bool wikiNearby = true,
+  ValueChanged<bool>? onWikiNearbyChanged,
+  bool wikiNameSearch = true,
+  ValueChanged<bool>? onWikiNameSearchChanged,
   BackupFiles files = const BrowserBackupFiles(),
 }) {
   return showModalBottomSheet<void>(
@@ -33,6 +37,10 @@ Future<void> showSettings({
       source: source,
       locale: locale,
       onLocaleChanged: onLocaleChanged,
+      wikiNearby: wikiNearby,
+      onWikiNearbyChanged: onWikiNearbyChanged,
+      wikiNameSearch: wikiNameSearch,
+      onWikiNameSearchChanged: onWikiNameSearchChanged,
       files: files,
     ),
   );
@@ -46,6 +54,10 @@ class _SettingsSheet extends StatefulWidget {
     this.source,
     this.locale,
     this.onLocaleChanged,
+    this.wikiNearby = true,
+    this.onWikiNearbyChanged,
+    this.wikiNameSearch = true,
+    this.onWikiNameSearchChanged,
   });
 
   final ReviewIdentityStore identity;
@@ -59,6 +71,15 @@ class _SettingsSheet extends StatefulWidget {
   /// Sprache der Oberfläche; ohne Rückruf gibt es den Abschnitt nicht.
   final Locale? locale;
   final ValueChanged<Locale?>? onLocaleChanged;
+
+  /// Ob der Wikipedia-Abschnitt erscheint; ohne Rückruf gibt es den Schalter
+  /// nicht.
+  final bool wikiNearby;
+  final ValueChanged<bool>? onWikiNearbyChanged;
+
+  /// Ob der Abschnitt per Namenssuche nach Ketten sucht.
+  final bool wikiNameSearch;
+  final ValueChanged<bool>? onWikiNameSearchChanged;
 
   @override
   State<_SettingsSheet> createState() => _SettingsSheetState();
@@ -76,6 +97,10 @@ class _SettingsSheetState extends State<_SettingsSheet> {
   /// vom Öffnen.
   Locale? _locale;
 
+  /// Eigene Kopie des Wikipedia-Schalters, aus demselben Grund.
+  late bool _wikiNearby;
+  late bool _wikiNameSearch;
+
   ReviewIdentityStore get _identity => widget.identity;
 
   @override
@@ -83,6 +108,8 @@ class _SettingsSheetState extends State<_SettingsSheet> {
     super.initState();
     _nickname = TextEditingController(text: _identity.nickname ?? '');
     _locale = widget.locale;
+    _wikiNearby = widget.wikiNearby;
+    _wikiNameSearch = widget.wikiNameSearch;
   }
 
   @override
@@ -452,6 +479,31 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                     ),
                 ],
               ),
+            ],
+
+            if (widget.onWikiNearbyChanged != null) ...[
+              const SizedBox(height: 28),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.wikipedia),
+                subtitle: Text(l10n.wikiNearbyExplain),
+                value: _wikiNearby,
+                onChanged: (value) {
+                  setState(() => _wikiNearby = value);
+                  widget.onWikiNearbyChanged!(value);
+                },
+              ),
+              if (_wikiNearby && widget.onWikiNameSearchChanged != null)
+                SwitchListTile(
+                  contentPadding: const EdgeInsets.only(left: 16),
+                  title: Text(l10n.wikiNameSearch),
+                  subtitle: Text(l10n.wikiNameSearchExplain),
+                  value: _wikiNameSearch,
+                  onChanged: (value) {
+                    setState(() => _wikiNameSearch = value);
+                    widget.onWikiNameSearchChanged!(value);
+                  },
+                ),
             ],
 
             const SizedBox(height: 20),

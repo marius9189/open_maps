@@ -441,11 +441,88 @@ void main() {
     );
     expect(find.text('Merken'), findsOneWidget, reason: 'wieder merken möglich');
   });
+
+  testWidgets('Wikipedia-Abschnitt folgt der Einstellung', (tester) async {
+    Future<void> open(WidgetTester tester, AppState state) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('de'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showPoiDetails(
+                  context: context,
+                  state: state,
+                  point: const GeoPoint(52.37, 9.73),
+                  name: 'Café',
+                  categoryId: 'cafe',
+                  cameraMoving: ValueNotifier<bool>(false),
+                ),
+                child: const Text('öffnen'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('öffnen'));
+      await tester.pumpAndSettle();
+    }
+
+    await open(tester, _stateOn(_Store(), wiki: _WikiWithArticles()));
+    expect(find.text('Wikipedia in der Nähe'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Schließen'));
+    await tester.pumpAndSettle();
+
+    final off = _stateOn(_Store(), wiki: _WikiWithArticles())
+      ..wikiNearby = false;
+    await open(tester, off);
+    expect(find.text('Wikipedia in der Nähe'), findsNothing);
+  });
+
+  testWidgets('POI-Name lässt sich kopieren', (tester) async {
+    final state = _state();
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('de'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showPoiDetails(
+                context: context,
+                state: state,
+                point: const GeoPoint(52.37, 9.73),
+                name: 'Café',
+                categoryId: 'cafe',
+                cameraMoving: ValueNotifier<bool>(false),
+              ),
+              child: const Text('öffnen'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('öffnen'));
+    await tester.pumpAndSettle();
+
+    await tester.longPress(find.text('Café').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Name kopieren'), findsOneWidget);
+  });
 }
 
 AppState _state() => _stateOn(_Store());
 
-AppState _stateOn(PlaceStore store, {PublishedReviewStore? published}) =>
+AppState _stateOn(
+  PlaceStore store, {
+  PublishedReviewStore? published,
+  WikiSource? wiki,
+}) =>
     AppState(
       store: store,
       published: published,
@@ -459,8 +536,27 @@ AppState _stateOn(PlaceStore store, {PublishedReviewStore? published}) =>
       reviews: _Reviews(),
       details: _Details(),
       summaries: _Summaries(),
-      wiki: _Wiki(),
+      wiki: wiki ?? _Wiki(),
     );
+
+/// Liefert einen Artikel, damit die Einstellung sichtbar wird.
+class _WikiWithArticles implements WikiSource {
+  @override
+  Future<List<WikiArticle>> near(
+    GeoPoint point, {
+    String? name,
+    double radiusMeters = 600,
+    int limit = 3,
+    bool nameSearch = true,
+  }) async =>
+      const [
+        WikiArticle(
+          title: 'Rathaus',
+          extract: 'Einleitung.',
+          url: 'https://example.org/r',
+        ),
+      ];
+}
 
 /// Einstellungen im Arbeitsspeicher – hier nur für die Ablage der
 /// veröffentlichten Bewertungen.
@@ -590,5 +686,6 @@ class _Wiki implements WikiSource {
     String? name,
     double radiusMeters = 600,
     int limit = 3,
+    bool nameSearch = true,
   }) async => const [];
 }

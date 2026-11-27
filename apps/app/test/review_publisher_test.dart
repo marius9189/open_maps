@@ -1051,6 +1051,10 @@ void main() {
       OwnReviewSource? source,
       Locale? locale,
       ValueChanged<Locale?>? onLocaleChanged,
+      bool wikiNearby = true,
+      ValueChanged<bool>? onWikiNearbyChanged,
+      bool wikiNameSearch = true,
+      ValueChanged<bool>? onWikiNameSearchChanged,
     }) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -1068,6 +1072,10 @@ void main() {
                   source: source,
                   locale: locale,
                   onLocaleChanged: onLocaleChanged,
+                  wikiNearby: wikiNearby,
+                  onWikiNearbyChanged: onWikiNearbyChanged,
+                  wikiNameSearch: wikiNameSearch,
+                  onWikiNameSearchChanged: onWikiNameSearchChanged,
                 ),
                 child: const Text('öffnen'),
               ),
@@ -1412,6 +1420,58 @@ void main() {
         isTrue,
         reason: 'die Auswahl wandert mit',
       );
+    });
+
+    testWidgets('blendet den Wikipedia-Abschnitt aus', (tester) async {
+      tester.view.physicalSize = const Size(1200, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      final identity = await _readyIdentity();
+      bool? chosen;
+      await pumpSheet(
+        tester,
+        identity: identity,
+        onWikiNearbyChanged: (value) => chosen = value,
+      );
+
+      expect(find.text('Wikipedia in der Nähe'), findsOneWidget);
+      final tile = find.widgetWithText(SwitchListTile, 'Wikipedia in der Nähe');
+      expect(tester.widget<SwitchListTile>(tile).value, isTrue);
+
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+
+      expect(chosen, isFalse);
+      expect(
+        tester.widget<SwitchListTile>(tile).value,
+        isFalse,
+        reason: 'der Schalter wandert mit',
+      );
+    });
+
+    testWidgets('blendet die Namenssuche aus', (tester) async {
+      tester.view.physicalSize = const Size(1200, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      final identity = await _readyIdentity();
+      bool? chosen;
+      await pumpSheet(
+        tester,
+        identity: identity,
+        onWikiNearbyChanged: (_) {},
+        onWikiNameSearchChanged: (value) => chosen = value,
+      );
+
+      final tile = find.widgetWithText(SwitchListTile, 'Namenssuche');
+      expect(tile, findsOneWidget);
+      expect(tester.widget<SwitchListTile>(tile).value, isTrue);
+
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+
+      expect(chosen, isFalse);
     });
 
     testWidgets('holt die eigenen Bewertungen von Mangrove', (tester) async {

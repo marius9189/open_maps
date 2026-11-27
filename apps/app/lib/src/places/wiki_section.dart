@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -13,11 +14,15 @@ class WikiSection extends StatefulWidget {
     required this.source,
     required this.point,
     this.name,
+    this.nameSearch = true,
   });
 
   final WikiSource source;
   final GeoPoint point;
   final String? name;
+
+  /// Ob zusätzlich per Namenssuche nach Ketten und Läden gesucht wird.
+  final bool nameSearch;
 
   @override
   State<WikiSection> createState() => _WikiSectionState();
@@ -33,25 +38,29 @@ class _WikiSectionState extends State<WikiSection> {
   /// Höhe einer Seite; längerer Text scrollt darin.
   static const _pageHeight = 176.0;
 
+  /// Platz links und rechts, damit der Karteninhalt nie unter den Pfeilen
+  /// liegt – auch nicht der Link zum Artikel unten rechts.
+  static const _sideInset = 36.0;
+
   final PageController _controller = PageController();
   int _index = 0;
 
-  /// Sichtbare Seiten; `null` heißt: noch nicht aufgeklappt.
+  /// Sichtbare Artikel; `null` heißt: noch nicht aufgeklappt.
   int? _visible;
 
   Future<List<WikiArticle>> _load() => widget.source.near(
         widget.point,
         name: widget.name,
         limit: _maxVisible,
+        nameSearch: widget.nameSearch,
       );
-
-  static int _matching(List<WikiArticle> articles) =>
-      articles.where((a) => a.nameMatch).length;
 
   @override
   void didUpdateWidget(covariant WikiSection oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.point != widget.point || oldWidget.name != widget.name) {
+    if (oldWidget.point != widget.point ||
+        oldWidget.name != widget.name ||
+        oldWidget.nameSearch != widget.nameSearch) {
       _visible = null;
       _index = 0;
       if (_controller.hasClients) _controller.jumpToPage(0);
@@ -64,26 +73,39 @@ class _WikiSectionState extends State<WikiSection> {
     super.dispose();
   }
 
+  void _go(int delta, int pageCount) {
+    final target = (_index + delta).clamp(0, pageCount - 1);
+    _controller.animateToPage(
+      target,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOut,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
     return AsyncSection<List<WikiArticle>>(
-      request: (widget.point, widget.name),
+      request: (widget.point, widget.name, widget.nameSearch),
       load: _load,
-      // Ohne Treffer zum Ortsnamen bleibt der Abschnitt weg – die Slideshow
-      // ist kein Nachbarschaftsverzeichnis.
-      isEmpty: (articles) => _matching(articles) == 0,
+      // Nur ohne jeden Artikel in Reichweite bleibt der Abschnitt weg.
+      isEmpty: (articles) => articles.isEmpty,
       builder: (context, articles) {
-        final initial = _matching(articles).clamp(0, _initialVisible);
+        final initial = articles.length.clamp(0, _initialVisible);
         final visible = (_visible ?? initial).clamp(0, articles.length);
-        final index = _index.clamp(0, visible - 1);
+        final hasMore = visible < articles.length;
+        // „Weitere laden" ist die letzte Kachel, solange es mehr gibt.
+        final pageCount = visible + (hasMore ? 1 : 0);
+        final index = _index.clamp(0, pageCount - 1);
 
         return Padding(
           padding: const EdgeInsets.only(top: 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              const Divider(height: 1),
+              const SizedBox(height: 12),
               Row(
                 children: [
                   Icon(
@@ -101,22 +123,80 @@ class _WikiSectionState extends State<WikiSection> {
               const SizedBox(height: 8),
               SizedBox(
                 height: _pageHeight,
-                child: PageView.builder(
-                  controller: _controller,
-                  itemCount: visible,
-                  onPageChanged: (i) => setState(() => _index = i),
-                  itemBuilder: (context, i) => SingleChildScrollView(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: _ArticleCard(article: articles[i]),
-                  ),
+                child: Stack(
+                  children: [
+                    // Auf Desktop und Web ist Maus-Ziehen an Scrollables
+                    // standardmäßig aus; ohne das lässt sich die Slideshow
+                    // nicht wischen.
+                    ScrollConfiguration(
+                      behavior: ScrollConfiguration.of(context).copyWith(
+                        dragDevices: const {
+                          PointerDeviceKind.touch,
+                          PointerDeviceKind.mouse,
+                          PointerDeviceKind.stylus,
+                          PointerDeviceKind.trackpad,
+                        },
+                      ),
+                      child: PageView.builder(
+                        controller: _controller,
+                        itemCount: pageCount,
+                        onPageChanged: (i) => setState(() => _index = i),
+                        itemBuilder: (context, i) {
+                          if (i >= visible) {
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: _sideInset,
+                              ),
+                              child: _LoadMoreTile(
+                                onTap: () =>
+                                    setState(() => _visible = articles.length),
+                              ),
+                            );
+                          }
+                          return SingleChildScrollView(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: _sideInset,
+                            ),
+                            child: _ArticleCard(article: articles[i]),
+                          );
+                        },
+                      ),
+                    ),
+                    if (index > 0)
+                      Positioned(
+                        left: 0,
+                        top: 0,
+                        bottom: 0,
+                        child: Center(
+                          child: _arrow(
+                            context,
+                            Icons.chevron_left,
+                            () => _go(-1, pageCount),
+                          ),
+                        ),
+                      ),
+                    if (index < pageCount - 1)
+                      Positioned(
+                        right: 0,
+                        top: 0,
+                        bottom: 0,
+                        child: Center(
+                          child: _arrow(
+                            context,
+                            Icons.chevron_right,
+                            () => _go(1, pageCount),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
-              if (visible > 1) ...[
+              if (pageCount > 1) ...[
                 const SizedBox(height: 4),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    for (var i = 0; i < visible; i++)
+                    for (var i = 0; i < pageCount; i++)
                       Container(
                         width: 6,
                         height: 6,
@@ -131,19 +211,6 @@ class _WikiSectionState extends State<WikiSection> {
                   ],
                 ),
               ],
-              if (visible < articles.length)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: () =>
-                        setState(() => _visible = articles.length),
-                    icon: const Icon(Icons.expand_more, size: 18),
-                    label: Text(l10n.wikiLoadMore),
-                    style: TextButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                    ),
-                  ),
-                ),
               Text(
                 l10n.wikiAttribution,
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -154,6 +221,60 @@ class _WikiSectionState extends State<WikiSection> {
           ),
         );
       },
+    );
+  }
+
+  Widget _arrow(BuildContext context, IconData icon, VoidCallback onTap) {
+    final theme = Theme.of(context);
+    return SizedBox(
+      width: 32,
+      height: 32,
+      child: IconButton(
+        onPressed: onTap,
+        icon: Icon(icon, size: 20),
+        color: theme.colorScheme.onSurfaceVariant,
+        padding: EdgeInsets.zero,
+        style: IconButton.styleFrom(
+          backgroundColor:
+              theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.85),
+        ),
+      ),
+    );
+  }
+}
+
+/// Die letzte Kachel der Slideshow: ein Tipp lädt die Nachbarartikel nach.
+class _LoadMoreTile extends StatelessWidget {
+  const _LoadMoreTile({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    return Material(
+      color: theme.colorScheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.chevron_right, color: theme.colorScheme.primary),
+              const SizedBox(height: 4),
+              Text(
+                l10n.wikiLoadMore,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

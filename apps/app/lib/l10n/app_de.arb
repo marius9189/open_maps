@@ -170,6 +170,7 @@
       }
     }
   },
+  "nameLabel": "Name",
   "osmContributors": "Angaben von OpenStreetMap-Mitwirkenden · ODbL",
   "wheelchairYes": "ja",
   "wheelchairLimited": "eingeschränkt",
@@ -177,6 +178,9 @@
   "wikipedia": "Wikipedia in der Nähe",
   "wikiAttribution": "Inhalte von Wikipedia · CC BY-SA 4.0",
   "wikiLoadMore": "Weitere laden",
+  "wikiNearbyExplain": "Zeigt Artikel aus der Umgebung bei Orten an.",
+  "wikiNameSearch": "Namenssuche",
+  "wikiNameSearchExplain": "Auch Artikel zu Ketten und Läden mit eigenem Wikipedia-Artikel zeigen.",
   "less": "weniger",
   "more": "mehr",
   "article": "Artikel",

@@ -342,6 +342,17 @@ class AppLocalizationsDe extends AppLocalizations {
   String get wikiLoadMore => 'Weitere laden';
 
   @override
+  String get wikiNearbyExplain =>
+      'Zeigt Artikel aus der Umgebung bei Orten an.';
+
+  @override
+  String get wikiNameSearch => 'Namenssuche';
+
+  @override
+  String get wikiNameSearchExplain =>
+      'Auch Artikel zu Ketten und Läden mit eigenem Wikipedia-Artikel zeigen.';
+
+  @override
   String get less => 'weniger';
 
   @override
