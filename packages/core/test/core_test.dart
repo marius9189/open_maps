@@ -49,8 +49,9 @@ void main() {
     });
 
     test('sind ohne Uhr monoton', () {
-      final a = newId(random: Random(1));
-      final b = newId(random: Random(1));
+      final at = DateTime.utc(2026, 11, 27, 9, 38, 12, 345);
+      final a = newId(now: at, random: Random(1));
+      final b = newId(now: at, random: Random(1));
       expect(a.substring(0, 10), b.substring(0, 10));
       expect(a.compareTo(b), lessThanOrEqualTo(0));
     });

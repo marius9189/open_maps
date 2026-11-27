@@ -208,7 +208,12 @@ void main() {
         passphrase: 'ein-langes-geheimnis',
         iterations: IdentityVault.minIterations,
       );
-      expect(() => IdentityVault.open(blob, 'falsch'), throwsA(isA<VaultException>()));
+      try {
+        IdentityVault.open(blob, 'falsch');
+        fail('Die falsche Passphrase wurde akzeptiert.');
+      } on VaultException catch (error) {
+        expect(error.wrongPassphrase, isTrue);
+      }
     });
 
     test('verweigert eine leere Passphrase', () {

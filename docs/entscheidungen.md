@@ -253,6 +253,45 @@ stehen im [README](../README.md).
   damit die MIT-Pflicht von pointycastle und die der übrigen Abhängigkeiten
   erfüllt sind.
 
+- **Der Datenexport ist ein Dokument, kein Archiv.** `UserDataDocument` bündelt
+  Orte samt Grabsteinen (`deletedAt`), Listen, die `UserSettings` (Sprache,
+  Wikipedia-Schalter, Nickname) und auf Wunsch den umhüllten
+  Signaturschlüssel (Häkchen „Mangrove-ID einschließen", Standard an, wenn eine
+  vorhanden ist). Der Schlüssel liegt so in der Datei, wie er in der Ablage
+  liegt: bereits durch die Mangrove-Passphrase geschützt, beim verschlüsselten
+  Export zusätzlich durch die Export-Passphrase. Diese ist eine eigene, neue
+  Passphrase und nicht die der Mangrove-ID – Oberfläche und Passphrase-Dialog
+  sagen das ausdrücklich. Die Mangrove-Passphrase bleibt auch nach einem Import
+  nötig, um den Schlüssel zu entsperren und zu signieren. Veröffentlichte
+  Bewertungen bleiben draußen, sie sind bei Mangrove kanonisch und werden über
+  `kid` abgeglichen. Ein offener Export ist JSON
+  (`open-maps-data-<datum>.json`); verschlüsselt ist derselbe Umschlag mit
+  PBKDF2-HMAC-SHA256 und AES-256-GCM (`open-maps-data-<datum>.enc.json`).
+  Krypto und Umschlag liegen in `packages/core` (`SecretBox`,
+  `PassphraseCipher`, `UserDataFile`), damit die Identität und der spätere
+  WebDAV-Sync dieselben Primitive nutzen statt eigener Kopien.
+  `UserDataFile.encodeWithKey`/`decodeWithKey` sind bereits der Weg für den
+  Sync: dasselbe Dokument, derselbe AES-GCM-Umschlag, nur mit einem Schlüssel
+  aus der Identität statt aus einer Passphrase.
+- **Import führt zusammen, statt zu überschreiben.** Je Ort und je Liste
+  gewinnt die jüngere `updatedAt`; bei Gleichstand bleibt der lokale Stand.
+  Listen tragen `updatedAt` deshalb seit dieser Stufe (alte Ablagen lesen das
+  Anlagedatum). Grabsteine sind normale Einträge: ein Löschen setzt sich nur
+  durch, wenn es neuer ist. Vor dem Schreiben zeigt die App eine Vorschau mit
+  Zahl der übernommenen, beibehaltenen und **ersetzten** Einträge und verlangt
+  ausdrückliche Zustimmung; „Erst exportieren" sichert den aktuellen Stand
+  vorher. Enthält die Datei einen Signaturschlüssel, entscheidet ein eigenes
+  Häkchen, ob er übernommen wird; ohne Häkchen bleibt der lokale Schlüssel
+  unverändert. Soll er übernommen werden, fragt die App **vor dem Schreiben**
+  nach der **Passphrase der Mangrove-ID** (nicht der Export-Passphrase), prüft
+  damit den Umschlag und entsperrt den Schlüssel. Schlägt das fehl oder bricht
+  der Nutzer ab, wurde noch nichts geschrieben: Ein Popup sagt, dass der Import
+  abgebrochen ist und er es erneut oder ohne Mangrove-ID versuchen kann. Erst
+  nach erfolgreicher Prüfung werden Orte, Listen, Einstellungen und Schlüssel
+  übernommen und die eigenen Bewertungen abgerufen. Ersetzt der Schlüssel einen
+  anderen, warnt der Dialog davor und die Liste der veröffentlichten
+  Bewertungen wird geleert, weil die alten Signaturen nicht mehr passen.
+
 - **Nickname ist Sache der App, nicht des Schlüssels.** Der Name gilt für alle
   Bewertungen und liegt deshalb neben dem Schlüssel in den Einstellungen, nicht
   im Umschlag: er wird bei jeder Veröffentlichung als `metadata.nickname`

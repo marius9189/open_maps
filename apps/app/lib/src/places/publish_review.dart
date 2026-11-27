@@ -12,6 +12,7 @@ import '../reviews/published_review_store.dart';
 import '../reviews/review_identity_store.dart';
 import '../settings/settings_sheet.dart';
 import '../storage/backup_files.dart';
+import '../widgets/progress_dialog.dart';
 import '../widgets/stars.dart';
 
 /// Die eigene Bewertung bei Mangrove: veröffentlichen, ändern, löschen.
@@ -230,13 +231,24 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
       title: l10n.publishKeyTitleUnlock,
       body: l10n.keyBodyUnlock,
       create: false,
+      label: l10n.passphraseMangrove,
     );
     if (passphrase == null) return false;
     try {
-      await _identity.unlock(passphrase);
+      await runWithProgress(
+        context,
+        message: l10n.progressUnlocking,
+        action: () => _identity.unlock(passphrase),
+      );
       return true;
     } on VaultException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (mounted) {
+        setState(() {
+          _error = error.wrongPassphrase
+              ? l10n.passphraseWrongMangrove
+              : error.message;
+        });
+      }
       return false;
     } catch (error) {
       // Alles andere darf nicht stumm im Knopf verschwinden.

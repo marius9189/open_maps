@@ -11,6 +11,7 @@ class PoiDetails {
     this.houseNumber,
     this.postcode,
     this.city,
+    this.countryCode,
     this.website,
     this.phone,
     this.openingHours,
@@ -30,6 +31,10 @@ class PoiDetails {
   final String? houseNumber;
   final String? postcode;
   final String? city;
+
+  /// Zweibuchstaben-Code des Landes aus OSM/Nominatim, z. B. `DE`. Damit
+  /// wählt die Wikipedia-Suche die Sprachen des Landes.
+  final String? countryCode;
   final String? website;
   final String? phone;
   final String? openingHours;

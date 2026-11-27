@@ -383,6 +383,8 @@
   },
   "keyBodyUnlock": "Passphrase eingeben, um die Bewertung zu signieren.",
   "passphrase": "Passphrase",
+  "passphraseMangrove": "Passphrase der Mangrove-ID",
+  "passphraseWrongMangrove": "Die Passphrase der Mangrove-ID stimmt nicht.",
   "passphraseRepeat": "Passphrase wiederholen",
   "passphraseMismatch": "Die Passphrasen stimmen nicht überein.",
   "passphraseEmpty": "Bitte eine Passphrase eingeben.",
@@ -401,6 +403,15 @@
   "publishLock": "Schlüssel sperren",
   "backupSaved": "Sicherung als Datei gespeichert.",
   "settingsTitle": "Einstellungen",
+  "settingsMangroveTitle": "Mangrove-Bewertungen",
+  "settingsMangroveHint": "Nickname, Signaturschlüssel und eigene Bewertungen",
+  "settingsDataTitle": "Daten exportieren/importieren",
+  "settingsDataHint": "Orte, Listen, Einstellungen und Signaturschlüssel als Datei",
+  "settingsWikipediaHint": "Abschnitt in den Ortsdetails und Namenssuche",
+  "settingsWikipediaTitle": "Wikipedia",
+  "settingsLegalTitle": "Rechtliches",
+  "settingsLegalHint": "Lizenzen und Hinweise",
+  "settingsBack": "Zurück",
   "keySection": "Signaturschlüssel",
   "keyExplain": "Mit dem Schlüssel werden deine Bewertungen signiert, wenn du sie bei Mangrove veröffentlichst. Er bleibt auf diesem Gerät; Mangrove bekommt nur den öffentlichen Teil.",
   "keyNone": "Kein Signaturschlüssel hinterlegt.",
@@ -426,6 +437,11 @@
   "keyRestored": "Schlüssel wiederhergestellt.",
   "keyBackupNow": "Jetzt sichern",
   "keyLocked": "Schlüssel gesperrt.",
+  "progressCreatingKey": "Schlüssel wird angelegt …",
+  "progressRestoringKey": "Sicherung wird geprüft …",
+  "progressUnlocking": "Schlüssel wird entsperrt …",
+  "progressEncryptingExport": "Export wird verschlüsselt …",
+  "progressDecryptingImport": "Import wird entschlüsselt …",
   "keyReplaceTitle": "Vorhandenen Schlüssel ersetzen?",
   "keyReplaceBody": "Es liegt schon ein Schlüssel da (Kennung {fingerprint}). Eine Sicherung ersetzt ihn. Bewertungen, die mit dem alten Schlüssel signiert wurden, lassen sich danach nicht mehr ändern oder löschen - auch nicht mit der neuen Sicherung. Die Liste der veröffentlichten Bewertungen hier wird dabei geleert. Wenn du den vorhandenen behalten willst, sichere ihn zuerst.",
   "@keyReplaceBody": {
@@ -458,6 +474,101 @@
   },
   "backupImpossibleTitle": "Sicherung hier nicht möglich",
   "backupImpossibleBody": "Diese Plattform hat keinen Dateidialog, deshalb lässt sich der Schlüssel hier nicht sichern. Dringend empfohlen: sichere ihn in der Browser-Fassung der App. Ohne Sicherungsdatei ist die Identität weg, sobald die Browserdaten geräumt werden – und deine Bewertungen lassen sich dann nicht mehr ändern oder löschen.",
+  "dataSection": "Meine Daten",
+  "dataExplain": "Orte, Listen, Einstellungen und der Signaturschlüssel als eine Datei. Offen als JSON für andere Werkzeuge oder verschlüsselt mit einer eigenen Passphrase. Der Signaturschlüssel bleibt dabei zusätzlich durch seine Mangrove-Passphrase geschützt.",
+  "dataExport": "Daten exportieren",
+  "dataImport": "Daten importieren",
+  "dataExportTitle": "Daten exportieren",
+  "dataExportExplain": "Der Export enthält deine Orte, Listen und Einstellungen. Auf Wunsch kommt der Signaturschlüssel mit. Unverschlüsselt ist alles außer dem Schlüssel mit jedem Texteditor lesbar; der Schlüssel liegt auch dann nur als verschlüsselter Umschlag darin. Verschlüsselt schützt eine eigene Passphrase die ganze Datei. Diese Export-Passphrase ist neu und unabhängig von der Passphrase deiner Mangrove-ID.",
+  "dataExportPlain": "Unverschlüsselt",
+  "dataExportEncrypted": "Verschlüsselt",
+  "dataExportIncludeIdentity": "Mangrove-ID einschließen",
+  "dataExportIdentityNeedsPassphrase": "Der Schlüssel bleibt durch die Passphrase der Mangrove-ID geschützt. Diese Passphrase wird auch nach einem Import zum Entsperren und Signieren gebraucht.",
+  "dataExportWithoutIdentity": "Ohne Häkchen bleibt die Mangrove-ID auf diesem Gerät; der Export enthält dann nur Orte, Listen und Einstellungen.",
+  "dataExportPassphraseTitle": "Passphrase für den Export",
+  "dataExportPassphraseBody": "Diese Passphrase schützt nur diese Exportdatei. Sie ist nicht die Passphrase deiner Mangrove-ID, wird nirgends gespeichert und ist ohne sie nicht wieder zu öffnen. Mindestens {min} Zeichen.",
+  "@dataExportPassphraseBody": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "dataExportSaved": "Daten als {name} gespeichert.",
+  "@dataExportSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dataExportRejected": "Der Browser hat den Download nicht angenommen. Es liegt keine Exportdatei vor.",
+  "dataExportFailed": "Export fehlgeschlagen: {reason}",
+  "@dataExportFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "dataPicking": "Exportdatei auswählen …",
+  "dataImportPassphraseTitle": "Verschlüsselten Export öffnen",
+  "dataImportPassphraseBody": "Die Datei ist mit der Export-Passphrase verschlüsselt. Das ist eine andere Passphrase als die deiner Mangrove-ID.",
+  "dataImportConfirmTitle": "Daten importieren?",
+  "dataImportConfirmBody": "Der Import übernimmt {saved} Einträge und behält {kept} bei.",
+  "@dataImportConfirmBody": {
+    "placeholders": {
+      "saved": {
+        "type": "int"
+      },
+      "kept": {
+        "type": "int"
+      }
+    }
+  },
+  "dataImportOverwriteWarning": "{overwritten} Einträge überschreiben den vorhandenen Stand. Wenn du den jetzigen Stand behalten willst, exportiere ihn vorher.",
+  "@dataImportOverwriteWarning": {
+    "placeholders": {
+      "overwritten": {
+        "type": "int"
+      }
+    }
+  },
+  "dataImportSettingsChange": "Die Einstellungen aus der Datei werden ebenfalls übernommen.",
+  "dataImportIncludeIdentity": "Signaturschlüssel aus der Datei übernehmen",
+  "dataImportIdentityNeedsPassphrase": "Zum Übernehmen fragt die App jetzt die Passphrase der Mangrove-ID ab – nicht die Export-Passphrase – und ruft damit deine eigenen Bewertungen ab.",
+  "dataImportWithoutIdentity": "Der Signaturschlüssel aus der Datei wird nicht übernommen; ein vorhandener auf diesem Gerät bleibt unverändert.",
+  "dataImportIdentityIncluded": "Der Signaturschlüssel aus der Datei wird übernommen. Dafür wird jetzt die Passphrase deiner Mangrove-ID abgefragt, der Schlüssel geprüft und entsperrt; danach werden deine eigenen Bewertungen abgerufen. Das ist nicht die Export-Passphrase.",
+  "dataImportUnlockTitle": "Mangrove-ID entsperren",
+  "dataImportUnlockBody": "Der Signaturschlüssel wird übernommen. Gib jetzt die Passphrase deiner Mangrove-ID ein, nicht die Export-Passphrase. Damit wird der Schlüssel geprüft und entsperrt; danach werden deine eigenen Bewertungen abgerufen.",
+  "dataImportAbortedTitle": "Import abgebrochen",
+  "dataImportAbortedBody": "Der Import wurde abgebrochen. Es wurden keine Nutzerdaten übernommen. Du kannst es erneut versuchen oder die Nutzerdaten ohne Mangrove-ID importieren.",
+  "progressFetchingReviews": "Eigene Bewertungen werden abgerufen …",
+  "dataImportIdentityReplaced": "Achtung: Ein vorhandener Signaturschlüssel wird ersetzt. Bewertungen, die mit dem alten Schlüssel signiert wurden, lassen sich danach nicht mehr ändern oder löschen. Die Liste der veröffentlichten Bewertungen wird geleert.",
+  "dataImportExportFirstHint": "Vor dem Import kannst du den aktuellen Stand als Datei sichern.",
+  "dataImportExportFirst": "Erst exportieren",
+  "dataImportConfirm": "Importieren und überschreiben",
+  "dataImportKeyInstalled": "Signaturschlüssel übernommen.",
+  "dataImportDone": "Daten importiert: {saved} übernommen, {kept} beibehalten.",
+  "@dataImportDone": {
+    "placeholders": {
+      "saved": {
+        "type": "int"
+      },
+      "kept": {
+        "type": "int"
+      }
+    }
+  },
+  "dataImportNothing": "Nichts zu übernehmen – der vorhandene Stand ist überall gleich alt oder neuer.",
+  "dataImportFailed": "Import fehlgeschlagen: {reason}",
+  "@dataImportFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "licensesTitle": "Lizenzen der verwendeten Pakete",
   "publishNoKeyTitle": "Noch kein Signaturschlüssel",
   "publishNoKeyBody": "Ohne Schlüssel kann keine Bewertung veröffentlicht werden – er unterschreibt sie. Du kannst ihn in den Einstellungen anlegen und dort gleich sichern. Wenn du das nicht möchtest, speichere die Bewertung oben privat.",

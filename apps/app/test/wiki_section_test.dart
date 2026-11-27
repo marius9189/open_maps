@@ -101,6 +101,7 @@ class _FakeWiki implements WikiSource {
     double radiusMeters = 600,
     int limit = 3,
     bool nameSearch = true,
+    String? countryCode,
   }) async =>
       _articles.take(limit).toList();
 }

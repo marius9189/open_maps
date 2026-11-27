@@ -548,6 +548,7 @@ class _WikiWithArticles implements WikiSource {
     double radiusMeters = 600,
     int limit = 3,
     bool nameSearch = true,
+    String? countryCode,
   }) async =>
       const [
         WikiArticle(
@@ -687,5 +688,6 @@ class _Wiki implements WikiSource {
     double radiusMeters = 600,
     int limit = 3,
     bool nameSearch = true,
+    String? countryCode,
   }) async => const [];
 }

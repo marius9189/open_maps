@@ -1056,6 +1056,11 @@ void main() {
       bool wikiNameSearch = true,
       ValueChanged<bool>? onWikiNameSearchChanged,
     }) async {
+      // Das Blatt ist inzwischen länger als der Testbildschirm; sonst liegen
+      // die Knöpfe unter dem Rand und taps gehen ins Leere.
+      tester.view.physicalSize = const Size(1200, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(
         MaterialApp(
           locale: const Locale('de'),
@@ -1102,10 +1107,16 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    Future<void> openSection(WidgetTester tester, String title) async {
+      await tester.tap(find.widgetWithText(ListTile, title));
+      await tester.pumpAndSettle();
+    }
+
     testWidgets('legt einen Schlüssel an und sichert ihn', (tester) async {
       final store = ReviewIdentityStore(_MemorySettings(), iterations: IdentityVault.minIterations);
       final files = _FakeBackupFiles();
       await pumpSheet(tester, identity: store, files: files);
+      await openSection(tester, 'Mangrove-Bewertungen');
 
       expect(find.text('Kein Signaturschlüssel hinterlegt.'), findsOneWidget);
 
@@ -1140,6 +1151,7 @@ void main() {
       final target = ReviewIdentityStore(_MemorySettings(), iterations: IdentityVault.minIterations);
       final files = _FakeBackupFiles()..toPick = source.exportBackup();
       await pumpSheet(tester, identity: target, files: files);
+      await openSection(tester, 'Mangrove-Bewertungen');
 
       await tester.tap(
         find.widgetWithText(OutlinedButton, 'Aus Sicherung wiederherstellen'),
@@ -1156,6 +1168,7 @@ void main() {
     testWidgets('sperrt den Schlüssel wieder', (tester) async {
       final store = await _readyIdentity();
       await pumpSheet(tester, identity: store);
+      await openSection(tester, 'Mangrove-Bewertungen');
 
       await tester.tap(find.widgetWithText(OutlinedButton, 'Schlüssel sperren'));
       await tester.pumpAndSettle();
@@ -1167,6 +1180,7 @@ void main() {
     testWidgets('speichert einen Nickname für die ganze App', (tester) async {
       final store = ReviewIdentityStore(_MemorySettings(), iterations: IdentityVault.minIterations);
       await pumpSheet(tester, identity: store);
+      await openSection(tester, 'Mangrove-Bewertungen');
 
       await tester.enterText(find.byType(TextField), 'Ada');
       await tester.tap(find.widgetWithText(FilledButton, 'Speichern'));
@@ -1185,6 +1199,7 @@ void main() {
       final store = ReviewIdentityStore(_MemorySettings(), iterations: IdentityVault.minIterations);
       await store.setNickname('Ada');
       await pumpSheet(tester, identity: store);
+      await openSection(tester, 'Mangrove-Bewertungen');
       expect(find.widgetWithText(TextField, 'Ada'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), '');
@@ -1199,6 +1214,7 @@ void main() {
       final store = ReviewIdentityStore(_MemorySettings(),
           iterations: IdentityVault.minIterations);
       await pumpSheet(tester, identity: store);
+      await openSection(tester, 'Mangrove-Bewertungen');
 
       await tester.tap(find.widgetWithText(FilledButton, 'Schlüssel anlegen'));
       await tester.pumpAndSettle();
@@ -1216,6 +1232,7 @@ void main() {
       final store = await _readyIdentity();
       final files = _FakeBackupFiles()..pending = Completer<String?>();
       await pumpSheet(tester, identity: store, files: files);
+      await openSection(tester, 'Mangrove-Bewertungen');
 
       await tester.tap(
         find.widgetWithText(OutlinedButton, 'Aus Sicherung wiederherstellen'),
@@ -1243,6 +1260,7 @@ void main() {
       final vorher = store.fingerprint;
       final files = _FakeBackupFiles()..toPick = 'egal';
       await pumpSheet(tester, identity: store, files: files);
+      await openSection(tester, 'Mangrove-Bewertungen');
 
       await tester.tap(
         find.widgetWithText(OutlinedButton, 'Aus Sicherung wiederherstellen'),
@@ -1261,6 +1279,7 @@ void main() {
       final store = await _readyIdentity();
       final files = _FakeBackupFiles()..pending = Completer<String?>();
       await pumpSheet(tester, identity: store, files: files);
+      await openSection(tester, 'Mangrove-Bewertungen');
 
       await tester.tap(
         find.widgetWithText(OutlinedButton, 'Aus Sicherung wiederherstellen'),
@@ -1306,6 +1325,7 @@ void main() {
       final store = ReviewIdentityStore(settings,
           iterations: IdentityVault.minIterations);
       await pumpSheet(tester, identity: store);
+      await openSection(tester, 'Mangrove-Bewertungen');
 
       await tester.tap(find.widgetWithText(FilledButton, 'Schlüssel anlegen'));
       await tester.pumpAndSettle();
@@ -1342,6 +1362,7 @@ void main() {
       final store = ReviewIdentityStore(_MemorySettings(),
           iterations: IdentityVault.minIterations);
       await pumpSheet(tester, identity: store);
+      await openSection(tester, 'Mangrove-Bewertungen');
 
       await tester.tap(find.widgetWithText(FilledButton, 'Schlüssel anlegen'));
       await tester.pumpAndSettle();
@@ -1376,6 +1397,7 @@ void main() {
       final store = ReviewIdentityStore(_MemorySettings(),
           iterations: IdentityVault.minIterations);
       await pumpSheet(tester, identity: store);
+      await openSection(tester, 'Mangrove-Bewertungen');
 
       await tester.tap(find.widgetWithText(FilledButton, 'Schlüssel anlegen'));
       await tester.pumpAndSettle();
@@ -1407,6 +1429,7 @@ void main() {
         identity: identity,
         onLocaleChanged: (value) => chosen = value,
       );
+      await openSection(tester, 'Sprache');
 
       expect(find.text('Sprache'), findsOneWidget);
       await tester.tap(find.widgetWithText(ChoiceChip, 'English'));
@@ -1434,6 +1457,7 @@ void main() {
         identity: identity,
         onWikiNearbyChanged: (value) => chosen = value,
       );
+      await openSection(tester, 'Wikipedia');
 
       expect(find.text('Wikipedia in der Nähe'), findsOneWidget);
       final tile = find.widgetWithText(SwitchListTile, 'Wikipedia in der Nähe');
@@ -1463,6 +1487,7 @@ void main() {
         onWikiNearbyChanged: (_) {},
         onWikiNameSearchChanged: (value) => chosen = value,
       );
+      await openSection(tester, 'Wikipedia');
 
       final tile = find.widgetWithText(SwitchListTile, 'Namenssuche');
       expect(tile, findsOneWidget);
@@ -1487,6 +1512,7 @@ void main() {
         published: published,
         source: source,
       );
+      await openSection(tester, 'Mangrove-Bewertungen');
 
       await tester.tap(
         find.widgetWithText(OutlinedButton, 'Eigene Bewertungen abrufen'),
@@ -1508,6 +1534,7 @@ void main() {
         published: PublishedReviewStore(_MemorySettings()),
         source: _FakeOwnReviews(),
       );
+      await openSection(tester, 'Mangrove-Bewertungen');
 
       await tester.tap(
         find.widgetWithText(OutlinedButton, 'Eigene Bewertungen abrufen'),
@@ -1528,6 +1555,7 @@ void main() {
         published: PublishedReviewStore(_MemorySettings()),
         source: _FakeOwnReviews()..error = Exception('kein Netz'),
       );
+      await openSection(tester, 'Mangrove-Bewertungen');
 
       await tester.tap(
         find.widgetWithText(OutlinedButton, 'Eigene Bewertungen abrufen'),
@@ -1537,9 +1565,41 @@ void main() {
       expect(find.textContaining('Abruf fehlgeschlagen'), findsOneWidget);
     });
 
+    testWidgets('gliedert die Einstellungen in Kategorien', (tester) async {
+      final identity = await _readyIdentity();
+      await pumpSheet(
+        tester,
+        identity: identity,
+        onLocaleChanged: (_) {},
+        onWikiNearbyChanged: (_) {},
+        onWikiNameSearchChanged: (_) {},
+      );
+
+      for (final title in [
+        'Mangrove-Bewertungen',
+        'Wikipedia',
+        'Sprache',
+        'Rechtliches',
+      ]) {
+        expect(find.widgetWithText(ListTile, title), findsOneWidget);
+      }
+
+      await openSection(tester, 'Wikipedia');
+      expect(
+        find.widgetWithText(SwitchListTile, 'Wikipedia in der Nähe'),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(SwitchListTile, 'Namenssuche'),
+        findsOneWidget,
+        reason: 'die Namenssuche liegt unter Wikipedia',
+      );
+    });
+
     testWidgets('bietet die Lizenzhinweise der Pakete an', (tester) async {
       final store = await _readyIdentity();
       await pumpSheet(tester, identity: store);
+      await openSection(tester, 'Rechtliches');
 
       expect(
         find.widgetWithText(TextButton, 'Lizenzen der verwendeten Pakete'),

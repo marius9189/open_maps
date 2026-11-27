@@ -1472,6 +1472,18 @@ abstract class AppLocalizations {
   /// **'Passphrase'**
   String get passphrase;
 
+  /// No description provided for @passphraseMangrove.
+  ///
+  /// In de, this message translates to:
+  /// **'Passphrase der Mangrove-ID'**
+  String get passphraseMangrove;
+
+  /// No description provided for @passphraseWrongMangrove.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Passphrase der Mangrove-ID stimmt nicht.'**
+  String get passphraseWrongMangrove;
+
   /// No description provided for @passphraseRepeat.
   ///
   /// In de, this message translates to:
@@ -1537,6 +1549,60 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Einstellungen'**
   String get settingsTitle;
+
+  /// No description provided for @settingsMangroveTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Mangrove-Bewertungen'**
+  String get settingsMangroveTitle;
+
+  /// No description provided for @settingsMangroveHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Nickname, Signaturschlüssel und eigene Bewertungen'**
+  String get settingsMangroveHint;
+
+  /// No description provided for @settingsDataTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Daten exportieren/importieren'**
+  String get settingsDataTitle;
+
+  /// No description provided for @settingsDataHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Orte, Listen, Einstellungen und Signaturschlüssel als Datei'**
+  String get settingsDataHint;
+
+  /// No description provided for @settingsWikipediaHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Abschnitt in den Ortsdetails und Namenssuche'**
+  String get settingsWikipediaHint;
+
+  /// No description provided for @settingsWikipediaTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Wikipedia'**
+  String get settingsWikipediaTitle;
+
+  /// No description provided for @settingsLegalTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Rechtliches'**
+  String get settingsLegalTitle;
+
+  /// No description provided for @settingsLegalHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Lizenzen und Hinweise'**
+  String get settingsLegalHint;
+
+  /// No description provided for @settingsBack.
+  ///
+  /// In de, this message translates to:
+  /// **'Zurück'**
+  String get settingsBack;
 
   /// No description provided for @keySection.
   ///
@@ -1604,6 +1670,36 @@ abstract class AppLocalizations {
   /// **'Schlüssel gesperrt.'**
   String get keyLocked;
 
+  /// No description provided for @progressCreatingKey.
+  ///
+  /// In de, this message translates to:
+  /// **'Schlüssel wird angelegt …'**
+  String get progressCreatingKey;
+
+  /// No description provided for @progressRestoringKey.
+  ///
+  /// In de, this message translates to:
+  /// **'Sicherung wird geprüft …'**
+  String get progressRestoringKey;
+
+  /// No description provided for @progressUnlocking.
+  ///
+  /// In de, this message translates to:
+  /// **'Schlüssel wird entsperrt …'**
+  String get progressUnlocking;
+
+  /// No description provided for @progressEncryptingExport.
+  ///
+  /// In de, this message translates to:
+  /// **'Export wird verschlüsselt …'**
+  String get progressEncryptingExport;
+
+  /// No description provided for @progressDecryptingImport.
+  ///
+  /// In de, this message translates to:
+  /// **'Import wird entschlüsselt …'**
+  String get progressDecryptingImport;
+
   /// No description provided for @keyReplaceTitle.
   ///
   /// In de, this message translates to:
@@ -1669,6 +1765,246 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Diese Plattform hat keinen Dateidialog, deshalb lässt sich der Schlüssel hier nicht sichern. Dringend empfohlen: sichere ihn in der Browser-Fassung der App. Ohne Sicherungsdatei ist die Identität weg, sobald die Browserdaten geräumt werden – und deine Bewertungen lassen sich dann nicht mehr ändern oder löschen.'**
   String get backupImpossibleBody;
+
+  /// No description provided for @dataSection.
+  ///
+  /// In de, this message translates to:
+  /// **'Meine Daten'**
+  String get dataSection;
+
+  /// No description provided for @dataExplain.
+  ///
+  /// In de, this message translates to:
+  /// **'Orte, Listen, Einstellungen und der Signaturschlüssel als eine Datei. Offen als JSON für andere Werkzeuge oder verschlüsselt mit einer eigenen Passphrase. Der Signaturschlüssel bleibt dabei zusätzlich durch seine Mangrove-Passphrase geschützt.'**
+  String get dataExplain;
+
+  /// No description provided for @dataExport.
+  ///
+  /// In de, this message translates to:
+  /// **'Daten exportieren'**
+  String get dataExport;
+
+  /// No description provided for @dataImport.
+  ///
+  /// In de, this message translates to:
+  /// **'Daten importieren'**
+  String get dataImport;
+
+  /// No description provided for @dataExportTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Daten exportieren'**
+  String get dataExportTitle;
+
+  /// No description provided for @dataExportExplain.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Export enthält deine Orte, Listen und Einstellungen. Auf Wunsch kommt der Signaturschlüssel mit. Unverschlüsselt ist alles außer dem Schlüssel mit jedem Texteditor lesbar; der Schlüssel liegt auch dann nur als verschlüsselter Umschlag darin. Verschlüsselt schützt eine eigene Passphrase die ganze Datei. Diese Export-Passphrase ist neu und unabhängig von der Passphrase deiner Mangrove-ID.'**
+  String get dataExportExplain;
+
+  /// No description provided for @dataExportPlain.
+  ///
+  /// In de, this message translates to:
+  /// **'Unverschlüsselt'**
+  String get dataExportPlain;
+
+  /// No description provided for @dataExportEncrypted.
+  ///
+  /// In de, this message translates to:
+  /// **'Verschlüsselt'**
+  String get dataExportEncrypted;
+
+  /// No description provided for @dataExportIncludeIdentity.
+  ///
+  /// In de, this message translates to:
+  /// **'Mangrove-ID einschließen'**
+  String get dataExportIncludeIdentity;
+
+  /// No description provided for @dataExportIdentityNeedsPassphrase.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Schlüssel bleibt durch die Passphrase der Mangrove-ID geschützt. Diese Passphrase wird auch nach einem Import zum Entsperren und Signieren gebraucht.'**
+  String get dataExportIdentityNeedsPassphrase;
+
+  /// No description provided for @dataExportWithoutIdentity.
+  ///
+  /// In de, this message translates to:
+  /// **'Ohne Häkchen bleibt die Mangrove-ID auf diesem Gerät; der Export enthält dann nur Orte, Listen und Einstellungen.'**
+  String get dataExportWithoutIdentity;
+
+  /// No description provided for @dataExportPassphraseTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Passphrase für den Export'**
+  String get dataExportPassphraseTitle;
+
+  /// No description provided for @dataExportPassphraseBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese Passphrase schützt nur diese Exportdatei. Sie ist nicht die Passphrase deiner Mangrove-ID, wird nirgends gespeichert und ist ohne sie nicht wieder zu öffnen. Mindestens {min} Zeichen.'**
+  String dataExportPassphraseBody(int min);
+
+  /// No description provided for @dataExportSaved.
+  ///
+  /// In de, this message translates to:
+  /// **'Daten als {name} gespeichert.'**
+  String dataExportSaved(String name);
+
+  /// No description provided for @dataExportRejected.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Browser hat den Download nicht angenommen. Es liegt keine Exportdatei vor.'**
+  String get dataExportRejected;
+
+  /// No description provided for @dataExportFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Export fehlgeschlagen: {reason}'**
+  String dataExportFailed(String reason);
+
+  /// No description provided for @dataPicking.
+  ///
+  /// In de, this message translates to:
+  /// **'Exportdatei auswählen …'**
+  String get dataPicking;
+
+  /// No description provided for @dataImportPassphraseTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Verschlüsselten Export öffnen'**
+  String get dataImportPassphraseTitle;
+
+  /// No description provided for @dataImportPassphraseBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Datei ist mit der Export-Passphrase verschlüsselt. Das ist eine andere Passphrase als die deiner Mangrove-ID.'**
+  String get dataImportPassphraseBody;
+
+  /// No description provided for @dataImportConfirmTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Daten importieren?'**
+  String get dataImportConfirmTitle;
+
+  /// No description provided for @dataImportConfirmBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Import übernimmt {saved} Einträge und behält {kept} bei.'**
+  String dataImportConfirmBody(int saved, int kept);
+
+  /// No description provided for @dataImportOverwriteWarning.
+  ///
+  /// In de, this message translates to:
+  /// **'{overwritten} Einträge überschreiben den vorhandenen Stand. Wenn du den jetzigen Stand behalten willst, exportiere ihn vorher.'**
+  String dataImportOverwriteWarning(int overwritten);
+
+  /// No description provided for @dataImportSettingsChange.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Einstellungen aus der Datei werden ebenfalls übernommen.'**
+  String get dataImportSettingsChange;
+
+  /// No description provided for @dataImportIncludeIdentity.
+  ///
+  /// In de, this message translates to:
+  /// **'Signaturschlüssel aus der Datei übernehmen'**
+  String get dataImportIncludeIdentity;
+
+  /// No description provided for @dataImportIdentityNeedsPassphrase.
+  ///
+  /// In de, this message translates to:
+  /// **'Zum Übernehmen fragt die App jetzt die Passphrase der Mangrove-ID ab – nicht die Export-Passphrase – und ruft damit deine eigenen Bewertungen ab.'**
+  String get dataImportIdentityNeedsPassphrase;
+
+  /// No description provided for @dataImportWithoutIdentity.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Signaturschlüssel aus der Datei wird nicht übernommen; ein vorhandener auf diesem Gerät bleibt unverändert.'**
+  String get dataImportWithoutIdentity;
+
+  /// No description provided for @dataImportIdentityIncluded.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Signaturschlüssel aus der Datei wird übernommen. Dafür wird jetzt die Passphrase deiner Mangrove-ID abgefragt, der Schlüssel geprüft und entsperrt; danach werden deine eigenen Bewertungen abgerufen. Das ist nicht die Export-Passphrase.'**
+  String get dataImportIdentityIncluded;
+
+  /// No description provided for @dataImportUnlockTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Mangrove-ID entsperren'**
+  String get dataImportUnlockTitle;
+
+  /// No description provided for @dataImportUnlockBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Signaturschlüssel wird übernommen. Gib jetzt die Passphrase deiner Mangrove-ID ein, nicht die Export-Passphrase. Damit wird der Schlüssel geprüft und entsperrt; danach werden deine eigenen Bewertungen abgerufen.'**
+  String get dataImportUnlockBody;
+
+  /// No description provided for @dataImportAbortedTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Import abgebrochen'**
+  String get dataImportAbortedTitle;
+
+  /// No description provided for @dataImportAbortedBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Import wurde abgebrochen. Es wurden keine Nutzerdaten übernommen. Du kannst es erneut versuchen oder die Nutzerdaten ohne Mangrove-ID importieren.'**
+  String get dataImportAbortedBody;
+
+  /// No description provided for @progressFetchingReviews.
+  ///
+  /// In de, this message translates to:
+  /// **'Eigene Bewertungen werden abgerufen …'**
+  String get progressFetchingReviews;
+
+  /// No description provided for @dataImportIdentityReplaced.
+  ///
+  /// In de, this message translates to:
+  /// **'Achtung: Ein vorhandener Signaturschlüssel wird ersetzt. Bewertungen, die mit dem alten Schlüssel signiert wurden, lassen sich danach nicht mehr ändern oder löschen. Die Liste der veröffentlichten Bewertungen wird geleert.'**
+  String get dataImportIdentityReplaced;
+
+  /// No description provided for @dataImportExportFirstHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Vor dem Import kannst du den aktuellen Stand als Datei sichern.'**
+  String get dataImportExportFirstHint;
+
+  /// No description provided for @dataImportExportFirst.
+  ///
+  /// In de, this message translates to:
+  /// **'Erst exportieren'**
+  String get dataImportExportFirst;
+
+  /// No description provided for @dataImportConfirm.
+  ///
+  /// In de, this message translates to:
+  /// **'Importieren und überschreiben'**
+  String get dataImportConfirm;
+
+  /// No description provided for @dataImportKeyInstalled.
+  ///
+  /// In de, this message translates to:
+  /// **'Signaturschlüssel übernommen.'**
+  String get dataImportKeyInstalled;
+
+  /// No description provided for @dataImportDone.
+  ///
+  /// In de, this message translates to:
+  /// **'Daten importiert: {saved} übernommen, {kept} beibehalten.'**
+  String dataImportDone(int saved, int kept);
+
+  /// No description provided for @dataImportNothing.
+  ///
+  /// In de, this message translates to:
+  /// **'Nichts zu übernehmen – der vorhandene Stand ist überall gleich alt oder neuer.'**
+  String get dataImportNothing;
+
+  /// No description provided for @dataImportFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Import fehlgeschlagen: {reason}'**
+  String dataImportFailed(String reason);
 
   /// No description provided for @licensesTitle.
   ///

@@ -139,6 +139,133 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Der aktuelle Bestand als ein Dokument – dieselbe Form, die später der
+  /// WebDAV-Sync verschlüsselt ablegt. Grabsteine bleiben darin, damit ein
+  /// Löschen auf einem anderen Gerät ankommt.
+  Future<UserDataDocument> collectUserData({
+    bool includeIdentity = true,
+  }) async {
+    return UserDataDocument(
+      exportedAt: DateTime.now().toUtc(),
+      places: await store.all(includeDeleted: true),
+      lists: await store.lists(),
+      settings: UserSettings(
+        locale: locale?.languageCode,
+        wikiNearby: wikiNearby,
+        wikiNameSearch: wikiNameSearch,
+        nickname: identity?.nickname,
+      ),
+      identity: includeIdentity ? identity?.exportVault() : null,
+    );
+  }
+
+  /// Was [importUserData] übernehmen würde, ohne schon zu schreiben. Die
+  /// Oberfläche fragt damit vor jedem Überschreiben nach.
+  Future<UserDataImportPreview> previewUserData(
+    UserDataDocument document,
+  ) async {
+    final currentPlaces = await store.all(includeDeleted: true);
+    final currentLists = await store.lists();
+    final merge = UserDataMerge.of(
+      incoming: document,
+      currentPlaces: currentPlaces,
+      currentLists: currentLists,
+    );
+
+    final incomingVault = document.identity;
+    final current = identity?.fingerprint;
+    final incoming = incomingVault == null
+        ? null
+        : _fingerprintOfVault(incomingVault);
+    final settings = document.settings;
+    final settingsChange =
+        settings.locale != locale?.languageCode ||
+        settings.wikiNearby != wikiNearby ||
+        settings.wikiNameSearch != wikiNameSearch ||
+        settings.nickname != identity?.nickname;
+
+    return UserDataImportPreview(
+      merge: merge,
+      hasIdentityInFile: incomingVault != null,
+      addsIdentity: incomingVault != null && current == null,
+      replacesIdentity:
+          incomingVault != null && current != null && incoming != current,
+      settingsChange: settingsChange,
+    );
+  }
+
+  /// Übernimmt ein eingelesenes Dokument. Je Eintrag gewinnt die jüngere
+  /// Fassung; was hier neuer ist, bleibt. [importIdentity] `false` lässt den
+  /// Signaturschlüssel aus der Datei bewusst liegen.
+  Future<UserDataImportResult> importUserData(
+    UserDataDocument document, {
+    bool importIdentity = true,
+    ReviewIdentity? unlockedIdentity,
+  }) async {
+    final merge = UserDataMerge.of(
+      incoming: document,
+      currentPlaces: await store.all(includeDeleted: true),
+      currentLists: await store.lists(),
+    );
+    for (final place in merge.places) {
+      await store.save(place);
+    }
+    for (final list in merge.lists) {
+      await store.saveList(list);
+    }
+
+    final settings = document.settings;
+    await setLocale(settings.locale == null ? null : Locale(settings.locale!));
+    await setWikiNearby(settings.wikiNearby);
+    await setWikiNameSearch(settings.wikiNameSearch);
+    await identity?.setNickname(settings.nickname);
+
+    var identityInstalled = false;
+    final vault = document.identity;
+    final identityStore = identity;
+    if (importIdentity && vault != null && identityStore != null) {
+      final current = identityStore.fingerprint;
+      final incoming = _fingerprintOfVault(vault);
+      if (current == null || incoming != current) {
+        await identityStore.installVault(
+          vault,
+          replaceExisting: true,
+          unlocked: unlockedIdentity,
+        );
+        identityInstalled = true;
+        // Ein anderer Schlüssel macht die gemerkten Signaturen unbrauchbar.
+        if (current != null) await published?.clear();
+      } else if (unlockedIdentity != null) {
+        // Derselbe Schlüssel liegt schon da, war aber gesperrt: die beim
+        // Import geprüfte Passphrase spart das zweite Entsperren.
+        identityStore.adoptUnlocked(unlockedIdentity);
+      }
+    }
+
+    places = await store.all();
+    lists = await store.lists();
+    notifyListeners();
+    return UserDataImportResult(
+      placesSaved: merge.places.length,
+      placesKept: merge.placesKept,
+      listsSaved: merge.lists.length,
+      listsKept: merge.listsKept,
+      identityInstalled: identityInstalled,
+    );
+  }
+
+  static String? _fingerprintOfVault(Map<String, dynamic> vault) {
+    final kid = IdentityVault.kidOf(vault);
+    if (kid == null) return null;
+    try {
+      return ReviewIdentity.fingerprintOfPem(kid);
+    } on FormatException {
+      return null;
+    } on ArgumentError {
+      return null;
+    }
+  }
+
   Future<PlaceList> createList(String name) async {
     int sort = 0;
     for (final list in lists) {
@@ -215,4 +342,52 @@ class AppState extends ChangeNotifier {
     }));
     super.dispose();
   }
+}
+
+/// Ergebnis eines Datenimports für die Rückmeldung im Einstellungsblatt.
+class UserDataImportResult {
+  const UserDataImportResult({
+    required this.placesSaved,
+    required this.placesKept,
+    required this.listsSaved,
+    required this.listsKept,
+    required this.identityInstalled,
+  });
+
+  final int placesSaved;
+  final int placesKept;
+  final int listsSaved;
+  final int listsKept;
+  final bool identityInstalled;
+
+  int get saved => placesSaved + listsSaved;
+  int get kept => placesKept + listsKept;
+}
+
+/// Vorschau vor dem Schreiben: was neu dazukommt, was ersetzt wird und ob der
+/// Signaturschlüssel betroffen ist.
+class UserDataImportPreview {
+  const UserDataImportPreview({
+    required this.merge,
+    required this.hasIdentityInFile,
+    required this.addsIdentity,
+    required this.replacesIdentity,
+    required this.settingsChange,
+  });
+
+  final UserDataMerge merge;
+
+  /// Ob die Datei einen Signaturschlüssel enthält – auch wenn er derselbe ist
+  /// wie der lokale.
+  final bool hasIdentityInFile;
+  final bool addsIdentity;
+  final bool replacesIdentity;
+  final bool settingsChange;
+
+  int get saved => merge.places.length + merge.lists.length;
+  int get kept => merge.placesKept + merge.listsKept;
+  int get overwritten => merge.placesOverwritten + merge.listsOverwritten;
+
+  bool get needsConfirmation =>
+      saved > 0 || hasIdentityInFile || settingsChange;
 }

@@ -11,11 +11,16 @@ Future<String?> askPassphrase(
   required String title,
   required String body,
   required bool create,
+  String? label,
 }) {
   return showDialog<String>(
     context: context,
-    builder: (_) =>
-        _PassphraseDialog(title: title, body: body, create: create),
+    builder: (_) => _PassphraseDialog(
+      title: title,
+      body: body,
+      create: create,
+      label: label,
+    ),
   );
 }
 
@@ -27,11 +32,13 @@ class _PassphraseDialog extends StatefulWidget {
     required this.title,
     required this.body,
     required this.create,
+    this.label,
   });
 
   final String title;
   final String body;
   final bool create;
+  final String? label;
 
   @override
   State<_PassphraseDialog> createState() => _PassphraseDialogState();
@@ -116,63 +123,66 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return AlertDialog(
+      constraints: const BoxConstraints(maxWidth: 560),
       title: Text(widget.title),
-      content: AutofillGroup(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(widget.body),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _first,
-              focusNode: _firstFocus,
-              autofocus: true,
-              obscureText: true,
-              enableSuggestions: false,
-              autocorrect: false,
-              // Sagt Browsern und Passwortmanagern, was das ist; ohne Hinweis
-              // bleibt das Feld für sie unsichtbar.
-              autofillHints: [
-                widget.create
-                    ? AutofillHints.newPassword
-                    : AutofillHints.password,
-              ],
-              decoration: InputDecoration(
-                labelText: l10n.passphrase,
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            if (widget.create) ...[
-              const SizedBox(height: 8),
+      content: SingleChildScrollView(
+        child: AutofillGroup(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(widget.body),
+              const SizedBox(height: 16),
               TextField(
-                controller: _again,
+                controller: _first,
+                focusNode: _firstFocus,
+                autofocus: true,
                 obscureText: true,
                 enableSuggestions: false,
                 autocorrect: false,
-                autofillHints: const [AutofillHints.newPassword],
+                // Sagt Browsern und Passwortmanagern, was das ist; ohne Hinweis
+                // bleibt das Feld für sie unsichtbar.
+                autofillHints: [
+                  widget.create
+                      ? AutofillHints.newPassword
+                      : AutofillHints.password,
+                ],
                 decoration: InputDecoration(
-                  labelText: l10n.passphraseRepeat,
+                  labelText: widget.label ?? l10n.passphrase,
                   border: const OutlineInputBorder(),
                 ),
               ),
-            ],
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: _paste,
-                icon: const Icon(Icons.content_paste, size: 16),
-                label: Text(l10n.pasteFromClipboard),
+              if (widget.create) ...[
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _again,
+                  obscureText: true,
+                  enableSuggestions: false,
+                  autocorrect: false,
+                  autofillHints: const [AutofillHints.newPassword],
+                  decoration: InputDecoration(
+                    labelText: l10n.passphraseRepeat,
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+              ],
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: _paste,
+                  icon: const Icon(Icons.content_paste, size: 16),
+                  label: Text(l10n.pasteFromClipboard),
+                ),
               ),
-            ),
-            if (_problem != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                _problem!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
+              if (_problem != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _problem!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
       actions: [

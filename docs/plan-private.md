@@ -144,7 +144,7 @@ Drei getrennte Aufgaben – und keine eigene POI-Datenbank in der Vorstufe.
 ## 8. Speicherung, Export, Installation
 
 - sembast (Dokumente) über `sembast_web` und IndexedDB; der Plan nannte drift + `sqlite3.wasm`. Eine versionierte Schema-Migration fehlt noch – unlesbare Zeilen werden übersprungen statt umgeschrieben.
-- **Export:** ein Archiv pro Export mit `places.json`, `lists.json`, `drafts.json`, `settings.json`, `manifest.json` (Version, Datum, SHA-256 je Datei); zusätzlich GeoJSON und GPX für Fremdwerkzeuge.
+- **Export:** ein Dokument pro Export (`UserDataDocument` in `packages/core`) mit `places` (inklusive Grabsteinen), `lists`, `settings` und auf Wunsch dem umhüllten Signaturschlüssel, wahlweise offen oder mit einer eigenen Export-Passphrase verschlüsselt (PBKDF2 + AES-256-GCM, `UserDataFile`). Der spätere WebDAV-Sync nutzt dasselbe Dokument und denselben Umschlag mit einem Schlüssel aus der Identität (`encodeWithKey`).
 - **Import:** Merge über `id` + `updated_at`, Tombstones respektieren; nie stillschweigend überschreiben, Konflikte anzeigen.
 - **Erinnerung:** nach 10 Änderungen oder 14 Tagen ein dezenter Hinweis auf Export – Browser-Speicher kann geräumt werden. Das ist der ehrliche Ersatz für Sync.
 - PWA: installierbar, App-Shell im Service Worker gecacht, Kacheln nicht (Cache-Wildwuchs vermeiden).
@@ -171,7 +171,7 @@ Faustregel: **jede Stufe fügt einen Adapter oder ein Modul hinzu, keine Stufe s
 | P0 | Monorepo, Flutter-Web-Build, Provider-Profil, Karte streamt mit POI-Layern, Standort, Kartenmitte | Karte läuft im Handy-Browser, POIs sichtbar, Attribution da, Build reproduzierbar | 3–4 T |
 | P1 | Orte anlegen/bearbeiten/löschen, Listen, Notizen, eigene Sterne, lokale Suche, Detailansicht | 20 Orte auf dem Handy angelegt und nach Neustart vorhanden | 1 Wo |
 | P2 | **POI-Tap** mit Detail-Sheet, Photon-Suche mit Treffer-Overlay, Mangrove lesen (bbox + geo-URI), Cache, Attribution, leerer Zustand | POI in Hannover antippen → Name, Kategorie und Mangrove-Bewertungen; Suche „Apotheke" findet Orte in der Nähe; Verbindungsabbruch bricht nichts | 5–6 T |
-| P3 | Export/Import, GeoJSON/GPX, PWA-Installation, Offline-Shell, Export-Erinnerung | Export auf Gerät A, Import auf Gerät B, gleicher Stand | 3–4 T |
+| P3 | Export/Import, GeoJSON/GPX, PWA-Installation, Offline-Shell, Export-Erinnerung | Export auf Gerät A, Import auf Gerät B, gleicher Stand; Export/Import fertig | 3-4 T |
 | P4 (optional) | Android-Target, Review-Entwürfe mit Signatur vorbereiten | gleiche App auf Android, Entwürfe exportierbar | 1 Wo |
 
 Summe: **3–4 Wochen** bis P3, solo.
