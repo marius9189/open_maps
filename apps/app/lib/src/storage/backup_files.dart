@@ -12,7 +12,10 @@ abstract interface class BackupFiles {
   /// die Zusage reicht genau bis zum Klick.
   bool save(String name, String text);
 
-  Future<String?> pick();
+  /// Öffnet den Dateidialog. [abort] beendet ihn ohne Auswahl – ohne das
+  /// bliebe der `<input>` samt Handler im Dokument hängen, wenn die Oberfläche
+  /// ihr eigenes Abbrechen gewinnt.
+  Future<String?> pick({Future<void>? abort});
 }
 
 /// Der richtige Weg: Download und Dateiauswahl des Browsers.
@@ -26,5 +29,6 @@ class BrowserBackupFiles implements BackupFiles {
   bool save(String name, String text) => platform.saveBackupFile(name, text);
 
   @override
-  Future<String?> pick() => platform.pickBackupFile();
+  Future<String?> pick({Future<void>? abort}) =>
+      platform.pickBackupFile(abort: abort);
 }

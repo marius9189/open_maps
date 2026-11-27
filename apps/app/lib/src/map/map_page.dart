@@ -44,6 +44,7 @@ class _MapPageState extends State<MapPage> {
   bool _styleSlow = false;
   Timer? _styleTimer;
   int _mapAttempt = 0;
+  void Function()? _removeContextGestures;
   static const styleLoadTimeout = Duration(seconds: 20);
   List<String> _poiLayers = const [];
 
@@ -138,7 +139,7 @@ class _MapPageState extends State<MapPage> {
     detailPanelHovered.addListener(_onDetailPanelHovered);
     _watchStyleLoad();
     _startLocation(askPermission: false);
-    installContextGestures(
+    _removeContextGestures = installContextGestures(
       // Auch ohne Blatt: solange eine Route über der Karte liegt, gehören
       // Rechtsklick und Langdruck der Oberfläche darüber.
       isActive: () => _styleReady && !_modalOpen && !routesAboveMap.value,
@@ -191,6 +192,7 @@ class _MapPageState extends State<MapPage> {
   @override
   void dispose() {
     _styleTimer?.cancel();
+    _removeContextGestures?.call();
     _state.removeListener(_onStateChanged);
     openDetailPoint.removeListener(_syncDetailPoint);
     detailPanelHovered.removeListener(_onDetailPanelHovered);
@@ -226,6 +228,9 @@ class _MapPageState extends State<MapPage> {
       final granted = await locationAlreadyGranted();
       if (!granted) return;
     }
+    // Nach dem Warten kann das Blatt schon zu sein; dann darf kein Abo
+    // entstehen, das niemand mehr abbestellt.
+    if (!mounted) return;
     try {
       _positionSub ??= _tracker.watch().listen(
         (position) {
@@ -246,6 +251,9 @@ class _MapPageState extends State<MapPage> {
   void _onStateChanged() {
     if (!mounted) return;
     _syncPlaces();
+    // Ein eigener Ort, der gerade gespeichert wurde, steht auch in der
+    // Trefferliste; ohne das behielte er dort sein altes Aussehen.
+    _syncResults();
   }
 
   void _onCameraIdle() {
@@ -643,10 +651,12 @@ class _MapPageState extends State<MapPage> {
     if (controller == null) return;
     try {
       final position = await _tracker.current();
+      if (!mounted) return;
       _position = position;
       _locationDenied = false;
       _syncPosition();
       await _startLocation(askPermission: true);
+      if (!mounted) return;
       await controller.easeCamera(
         CameraUpdate.newLatLngZoom(
           LatLng(position.lat, position.lon),

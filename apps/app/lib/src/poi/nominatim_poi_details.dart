@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:open_maps_core/open_maps_core.dart';
 
+import '../language.dart';
+
 /// Holt Adresse, Öffnungszeiten, Website und Telefon aus OpenStreetMap.
 ///
 /// Ein Aufruf reicht: mit bekannter OSM-ID per `lookup`, sonst per `reverse`
@@ -94,7 +96,7 @@ class NominatimPoiDetailsSource implements PoiDetailsSource {
     try {
       final response = await _client.get(
         uri,
-        headers: {'Accept': 'application/json', 'Accept-Language': 'de'},
+        headers: {'Accept': 'application/json', 'Accept-Language': Language.code},
       ).timeout(const Duration(seconds: 12));
       if (response.statusCode != 200) return null;
       return jsonDecode(utf8.decode(response.bodyBytes));

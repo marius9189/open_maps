@@ -37,8 +37,14 @@ class GeoBounds {
   final double north;
   final double east;
 
-  bool contains(GeoPoint p) =>
-      p.lat >= south && p.lat <= north && p.lon >= west && p.lon <= east;
+  /// Ob [p] im Rechteck liegt. Ein Rechteck über den 180. Längengrad
+  /// (`west > east`) umschließt beide Ränder, nicht die Mitte.
+  bool contains(GeoPoint p) {
+    if (p.lat < south || p.lat > north) return false;
+    return west <= east
+        ? p.lon >= west && p.lon <= east
+        : p.lon >= west || p.lon <= east;
+  }
 
   GeoPoint get center => GeoPoint((south + north) / 2, (west + east) / 2);
 
@@ -64,14 +70,22 @@ double _rad(double deg) => deg * math.pi / 180;
 /// Rechteck um einen Punkt mit Radius in Metern.
 GeoBounds boundsAround(GeoPoint center, double radiusMeters) {
   final dLat = radiusMeters / earthRadiusMeters * 180 / math.pi;
-  final dLon = dLat / math.max(0.01, math.cos(_rad(center.lat)));
+  final dLon = math.min(180.0, dLat / math.max(0.01, math.cos(_rad(center.lat))));
   return GeoBounds(
-    center.lat - dLat,
-    center.lon - dLon,
-    center.lat + dLat,
-    center.lon + dLon,
+    math.max(-90.0, center.lat - dLat),
+    _wrapLon(center.lon - dLon),
+    math.min(90.0, center.lat + dLat),
+    _wrapLon(center.lon + dLon),
   );
 }
 
-/// Meter pro Grad Breite an dieser Stelle – für grobe Distanzschätzungen.
-double metersPerDegreeLat(GeoPoint at) => earthRadiusMeters * math.pi / 180;
+double _wrapLon(double lon) {
+  var value = lon;
+  while (value < -180) {
+    value += 360;
+  }
+  while (value > 180) {
+    value -= 360;
+  }
+  return value;
+}

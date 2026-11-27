@@ -53,7 +53,7 @@ bool saveBackupFile(String name, String text) {
 /// gewählt wurde. Der Dialog meldet sein Schließen (`cancel`), wo der Browser
 /// das kann; sonst bleibt das Future offen, bis etwas gewählt wird – die
 /// Oberfläche bietet deshalb daneben ein Abbrechen an.
-Future<String?> pickBackupFile() {
+Future<String?> pickBackupFile({Future<void>? abort}) {
   final completer = Completer<String?>();
   final input = web.document.createElement('input') as web.HTMLInputElement
     ..type = 'file';
@@ -90,5 +90,9 @@ Future<String?> pickBackupFile() {
   if (body == null) return Future<String?>.value();
   body.append(input);
   input.click();
+  // Das Abbrechen der Oberfläche nimmt den `<input>` mit: sonst bleibt ein
+  // `change`-Handler im Dokument, der später gegen ein geschlossenes Blatt
+  // auflöst.
+  abort?.then((_) => finish(null));
   return completer.future;
 }

@@ -135,6 +135,43 @@ String _fold(String input) {
         buffer.write('l');
       case 'đ':
         buffer.write('d');
+      // Tschechisch, Polnisch, Ungarisch, Rumänisch.
+      case 'ř':
+        buffer.write('r');
+      case 'ě':
+        buffer.write('e');
+      case 'ů':
+        buffer.write('u');
+      case 'ď':
+        buffer.write('d');
+      case 'ť':
+        buffer.write('t');
+      case 'ň':
+        buffer.write('n');
+      case 'ą':
+        buffer.write('a');
+      case 'ę':
+        buffer.write('e');
+      case 'ś':
+        buffer.write('s');
+      case 'ć':
+        buffer.write('c');
+      case 'ź' || 'ż':
+        buffer.write('z');
+      case 'ń':
+        buffer.write('n');
+      case 'ĺ' || 'ľ':
+        buffer.write('l');
+      case 'ő':
+        buffer.write('o');
+      case 'ű':
+        buffer.write('u');
+      case 'ș':
+        buffer.write('s');
+      case 'ț':
+        buffer.write('t');
+      case 'ă':
+        buffer.write('a');
       default:
         buffer.writeCharCode(rune);
     }

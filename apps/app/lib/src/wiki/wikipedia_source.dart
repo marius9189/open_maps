@@ -3,12 +3,14 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:open_maps_core/open_maps_core.dart';
 
+import '../language.dart';
+
 /// Wikipedia über die Geosuche: Artikel im Umkreis, Einleitung als Text.
 /// Ein Aufruf, Ergebnis je Punkt gecacht.
 class WikipediaSource implements WikiSource {
   WikipediaSource({http.Client? client}) : _client = client ?? http.Client();
 
-  static const _host = 'de.wikipedia.org';
+  static String get _host => '${Language.code}.wikipedia.org';
   final http.Client _client;
   final Map<String, List<WikiArticle>> _cache = {};
 
@@ -20,7 +22,8 @@ class WikipediaSource implements WikiSource {
     int limit = 3,
   }) async {
     final key = '${point.lat.toStringAsFixed(4)},'
-        '${point.lon.toStringAsFixed(4)},${radiusMeters.round()},${name ?? ''}';
+        '${point.lon.toStringAsFixed(4)},${radiusMeters.round()},'
+        '${Language.code},${name ?? ''}';
     final cached = _cache[key];
     if (cached != null) return cached;
 

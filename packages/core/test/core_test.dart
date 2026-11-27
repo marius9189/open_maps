@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:test/test.dart';
 import 'package:open_maps_core/open_maps_core.dart';
@@ -86,6 +87,20 @@ void main() {
       expect(ReviewDraft.tryFromJson(draft(6)), isNull);
     });
 
+    test('ein POI mit nur einem OSM-Link ist nicht leer', () {
+      expect(
+        const PoiDetails(osmUrl: 'https://openstreetmap.org/node/1').isEmpty,
+        isFalse,
+      );
+      // Der Name allein zählt nicht: er steht schon in der Kopfzeile.
+      expect(const PoiDetails(name: 'Bäckerei').isEmpty, isTrue);
+    });
+
+    test('ein leerer Untertyp fällt auf die OSM-Klasse zurück', () {
+      expect(categoryFromOsm('bakery', ''), 'bakery');
+      expect(categoryFromOsm('shop', ''), 'other');
+    });
+
     test('seal nimmt keine Rundenzahl an, die open später ablehnt', () {
       final vault = IdentityVault.seal(
         identity: ReviewIdentity.generate(),
@@ -102,6 +117,40 @@ void main() {
         throwsA(isA<VaultException>()),
       );
     });
+
+    test('fromPkcs8 weist einen falschen Kopf ab', () {
+      // Richtig lang, aber kein Schlüssel: darf nicht als Skalar gelesen
+      // werden, sonst entsteht still ein falscher Schlüssel.
+      expect(
+        () => ReviewIdentity.fromPkcs8(Uint8List(138)),
+        throwsArgumentError,
+      );
+      // Der eigene Umlauf bleibt lesbar.
+      final identity = ReviewIdentity.generate();
+      expect(
+        ReviewIdentity.fromPkcs8(identity.toPkcs8()).fingerprint,
+        identity.fingerprint,
+      );
+    });
+  });
+
+  group('Geo', () {
+    test('Rechteck über den 180. Längengrad umschließt beide Ränder', () {
+      const box = GeoBounds(-10, 170, 10, -170);
+      expect(box.contains(const GeoPoint(0, 175)), isTrue);
+      expect(box.contains(const GeoPoint(0, -175)), isTrue);
+      expect(box.contains(const GeoPoint(0, 0)), isFalse);
+    });
+
+    test('boundsAround bleibt am Pol und über 180 hinaus gültig', () {
+      final pole = boundsAround(const GeoPoint(89.99, 10), 50000);
+      expect(pole.south, greaterThanOrEqualTo(-90));
+      expect(pole.north, lessThanOrEqualTo(90));
+
+      final meridian = boundsAround(const GeoPoint(0, 179.99), 50000);
+      expect(meridian.west, inInclusiveRange(-180, 180));
+      expect(meridian.east, inInclusiveRange(-180, 180));
+    });
   });
 
   group('Suchtext', () {
@@ -111,6 +160,10 @@ void main() {
       expect(normalizeSearchText('  BULLS  '), 'bulls');
       expect(normalizeSearchText('Bäckerei-Str. 3'), 'backerei str 3');
       expect(normalizeSearchText('Café'), 'cafe');
+      // Auch Tschechisch und Polnisch fallen auf ASCII zurück.
+      expect(normalizeSearchText('Řeřicha'), 'rericha');
+      expect(normalizeSearchText('Łódź'), 'lodz');
+      expect(normalizeSearchText('Őrség'), 'orseg');
     });
 
     test('Synonyme ergeben eigene Fassungen des Suchtexts', () {

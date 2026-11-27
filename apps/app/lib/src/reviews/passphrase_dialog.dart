@@ -106,6 +106,9 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
       setState(() => _problem = l10n.passphraseMismatch);
       return;
     }
+    // Dem Browser die neue Passphrase zum Speichern anbieten. Beim Entsperren
+    // wäre es die falsche Gelegenheit.
+    if (widget.create) TextInput.finishAutofillContext();
     Navigator.pop(context, value);
   }
 

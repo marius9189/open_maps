@@ -63,19 +63,27 @@ class StarsInput extends StatelessWidget {
     // abgegebene Bewertung erkennbar bleibt; nur tippen lässt sich nicht mehr.
     if (!enabled) {
       final empty = Theme.of(context).colorScheme.outline;
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: List.generate(5, (i) {
-          final filled = i < (value ?? 0);
-          return Padding(
-            padding: EdgeInsets.symmetric(horizontal: size * 0.12),
-            child: Icon(
-              filled ? Icons.star : Icons.star_border,
-              color: filled ? paint : empty,
-              size: size,
-            ),
-          );
-        }),
+      return Semantics(
+        // Nur lesbar: ohne Label sagt der Screenreader zu den fünf Symbolen
+        // nichts Brauchbares.
+        label: value == null
+            ? null
+            : AppLocalizations.of(context).ratingOfFive(value!),
+        excludeSemantics: true,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: List.generate(5, (i) {
+            final filled = i < (value ?? 0);
+            return Padding(
+              padding: EdgeInsets.symmetric(horizontal: size * 0.12),
+              child: Icon(
+                filled ? Icons.star : Icons.star_border,
+                color: filled ? paint : empty,
+                size: size,
+              ),
+            );
+          }),
+        ),
       );
     }
     return Row(

@@ -76,6 +76,11 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  // `waitUntil` nur hier, solange das Ereignis noch läuft: nach einem `await`
+  // in `handle` ist es beendet, und der Aufruf würde abgelehnt.
+  if (event.request.mode === 'navigate' && meta) {
+    event.waitUntil(refresh());
+  }
   event.respondWith(handle(event));
 });
 
@@ -98,7 +103,6 @@ async function handle(event) {
   }
 
   if (request.mode === 'navigate') {
-    event.waitUntil(refresh());
     return networkFirst(request, await caches.open(current.shell));
   }
 

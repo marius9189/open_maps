@@ -16,7 +16,7 @@ class SembastPlaceStore implements PlaceStore, SettingsStore {
   static Future<SembastPlaceStore> open([String name = 'open_maps.db']) async {
     final db = await databaseFactoryWeb.openDatabase(name);
     final store = SembastPlaceStore._(db);
-    store._emit();
+    await store._emit();
     return store;
   }
 

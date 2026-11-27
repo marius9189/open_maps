@@ -63,15 +63,18 @@ class AppState extends ChangeNotifier {
     // Die veröffentlichten Bewertungen melden sich selbst, wenn sich etwas
     // ändert (veröffentlichen, ändern, löschen, abgleichen). Sichtbare Listen
     // bekommen es dadurch mit, ohne dass jeder Schreibweg daran denken muss.
+    published?.removeListener(notifyListeners);
     published?.addListener(notifyListeners);
+    // Erst hören, dann lesen: ein Schreibvorgang zwischen `all()` und dem
+    // Abonnieren käme sonst nie an.
+    _sub ??= store.watch().listen((next) {
+      places = next;
+      notifyListeners();
+    });
     places = await store.all();
     lists = await store.lists();
     ready = true;
     notifyListeners();
-    _sub = store.watch().listen((next) {
-      places = next;
-      notifyListeners();
-    });
   }
 
   List<Place> get active => places.where((p) => !p.isDeleted).toList();
@@ -182,9 +185,13 @@ class AppState extends ChangeNotifier {
 
   @override
   void dispose() {
-    _sub?.cancel();
+    // Beides ist asynchron; nach `super.dispose()` läuft ohnehin nichts mehr,
+    // deshalb ausdrücklich ohne Warten – aber nicht ohne Fehlerpfad.
+    unawaited(_sub?.cancel());
     published?.removeListener(notifyListeners);
-    store.close();
+    unawaited(store.close().catchError((Object error) {
+      debugPrint('Ablage nicht geschlossen: $error');
+    }));
     super.dispose();
   }
 }

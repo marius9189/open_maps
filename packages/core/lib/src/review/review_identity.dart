@@ -50,6 +50,14 @@ class ReviewIdentity {
     if (der.length == 32) {
       d = _bigInt(der);
     } else if (der.length == _pkcs8Length) {
+      // Kopf und Rumpf prüfen: sonst läse jeder beliebige 138-Byte-Block als
+      // Schlüssel, und ein beschädigter Container ergäbe still einen falschen.
+      if (!_matchesAt(der, 0, _pkcs8Prefix) ||
+          !_matchesAt(der, _pkcs8KeyOffset + 32, _pkcs8Suffix)) {
+        throw ArgumentError(
+          'Kein P-256-PKCS#8-Schlüssel (Kopf oder Rumpf passt nicht)',
+        );
+      }
       d = _bigInt(der.sublist(_pkcs8KeyOffset, _pkcs8KeyOffset + 32));
     } else {
       throw ArgumentError(
@@ -343,3 +351,12 @@ const _pkcs8Suffix = <int>[0xa1, 0x44, 0x03, 0x42, 0x00];
 const _pkcs8KeyOffset = 36;
 const _pkcs8SuffixEnd = 73; // 36 Kopf + 32 Skalar + 5 Byte Rumpf
 const _pkcs8Length = 138;
+
+/// Ob [pattern] an [offset] in [bytes] steht.
+bool _matchesAt(List<int> bytes, int offset, List<int> pattern) {
+  if (offset < 0 || offset + pattern.length > bytes.length) return false;
+  for (var i = 0; i < pattern.length; i++) {
+    if (bytes[offset + i] != pattern[i]) return false;
+  }
+  return true;
+}

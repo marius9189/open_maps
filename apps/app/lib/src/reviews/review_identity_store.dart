@@ -57,6 +57,9 @@ class ReviewIdentityStore {
   }
 
   Future<void> load() async {
+    // Ein neu geladener Umschlag kann eine andere Identität sein: der
+    // entsperrte Schlüssel im Speicher passt dann nicht mehr dazu.
+    _unlocked = null;
     final stored = await _settings.read(nicknameKey);
     _nickname = (stored == null || stored.isEmpty) ? null : stored;
 
