@@ -56,9 +56,6 @@ class Place {
   final DateTime updatedAt;
   final DateTime? deletedAt;
 
-  double get latOrZero => lat;
-  double get lonOrZero => lon;
-
   bool get isDeleted => deletedAt != null;
 
   /// Subjekt für Mangrove: Punkt, Radius, Name.

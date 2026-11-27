@@ -85,9 +85,6 @@ class AppState extends ChangeNotifier {
   /// Automatischer Ordner, unabhängig von der manuellen Zuordnung.
   List<Place> get visited => active.where((p) => p.visited).toList();
 
-  /// Automatischer Ordner: Orte mit eigenem Stern (private Bewertung).
-  List<Place> get rated => active.where((p) => p.myRating != null).toList();
-
   /// Ob zu diesem Ort eine Bewertung bei Mangrove steht.
   bool isPublished(Place place) {
     final record = published?.forSubject(place.geo.build());

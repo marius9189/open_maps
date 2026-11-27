@@ -103,7 +103,7 @@ class OverpassCategorySearch implements CategorySearchProvider {
         );
         _coolingDown.remove(endpoint);
         _preferred = endpoint;
-        return _dedupe(results).take(limit).toList(growable: false);
+        return dedupeSearchResults(results).take(limit).toList(growable: false);
       } catch (_) {
         // Nächsten Endpunkt versuchen.
         _coolingDown[endpoint] = now.add(_cooldown);
@@ -155,21 +155,5 @@ class OverpassCategorySearch implements CategorySearchProvider {
           : null,
       distanceMeters: origin == null ? null : distanceMeters(origin, point),
     );
-  }
-
-  List<SearchResult> _dedupe(List<SearchResult> sorted) {
-    final kept = <SearchResult>[];
-    for (final result in sorted) {
-      final name = normalizeSearchText(result.label);
-      final duplicate = kept.any(
-        (other) =>
-            normalizeSearchText(other.label) == name &&
-            (result.distanceMeters == null ||
-                other.distanceMeters == null ||
-                (result.distanceMeters! - other.distanceMeters!).abs() < 150),
-      );
-      if (!duplicate) kept.add(result);
-    }
-    return kept;
   }
 }

@@ -238,7 +238,7 @@ class PhotonSearch implements SearchProvider {
           .compareTo(b.distanceMeters ?? double.infinity);
     });
 
-    return _dedupe(results).take(limit).toList();
+    return dedupeSearchResults(results).take(limit).toList();
   }
 
   Future<List<SearchResult>> _fetch({
@@ -291,22 +291,6 @@ class PhotonSearch implements SearchProvider {
         .toList();
 
     return results;
-  }
-
-  /// Dieselbe Stelle, derselbe Name: nur einmal zeigen. Photon liefert Ort
-  /// und Grenzobjekt getrennt.
-  List<SearchResult> _dedupe(List<SearchResult> sorted) {
-    final kept = <SearchResult>[];
-    for (final result in sorted) {
-      final name = normalizeSearchText(result.label);
-      final duplicate = kept.any(
-        (other) =>
-            normalizeSearchText(other.label) == name &&
-            distanceMeters(other.point, result.point) < 150,
-      );
-      if (!duplicate) kept.add(result);
-    }
-    return kept;
   }
 
   /// Wie weit „in der Nähe" reicht. Innerhalb davon schlägt ein Teilname den

@@ -427,37 +427,47 @@ class _MapPageState extends State<MapPage> {
     'features': <dynamic>[],
   };
 
-  Future<void> _syncPlaces() async {
+  /// Schreibt eine FeatureCollection in eine Quelle. Der einzige Ort, der
+  /// `setGeoJsonSource` ruft: ein Fehler wird protokolliert, statt in vier
+  /// Aufrufern unterschiedlich behandelt zu werden.
+  Future<void> _setSource(
+    String source,
+    List<Map<String, dynamic>> features, {
+    required String what,
+  }) async {
     final controller = _controller;
     if (controller == null || !_styleReady) return;
-    final features = _state.active
-        .map((place) => <String, dynamic>{
-              'type': 'Feature',
-              'id': place.id,
-              'geometry': {
-                'type': 'Point',
-                'coordinates': [place.lon, place.lat],
-              },
-              'properties': {
-                'id': place.id,
-                'name': place.name,
-                'rating': place.myRating ?? 0,
-              },
-            })
-        .toList();
     try {
-      await controller.setGeoJsonSource(_placesSource, {
+      await controller.setGeoJsonSource(source, {
         'type': 'FeatureCollection',
         'features': features,
       });
     } catch (error) {
-      debugPrint('Orte aktualisieren: $error');
+      debugPrint('$what aktualisieren: $error');
     }
   }
 
-  Future<void> _syncResults() async {
-    final controller = _controller;
-    if (controller == null || !_styleReady) return;
+  Future<void> _syncPlaces() => _setSource(
+        _placesSource,
+        _state.active
+            .map((place) => <String, dynamic>{
+                  'type': 'Feature',
+                  'id': place.id,
+                  'geometry': {
+                    'type': 'Point',
+                    'coordinates': [place.lon, place.lat],
+                  },
+                  'properties': {
+                    'id': place.id,
+                    'name': place.name,
+                    'rating': place.myRating ?? 0,
+                  },
+                })
+            .toList(),
+        what: 'Orte',
+      );
+
+  Future<void> _syncResults() {
     final features = <Map<String, dynamic>>[];
     for (var i = 0; i < _results.length; i++) {
       final result = _results[i];
@@ -475,71 +485,48 @@ class _MapPageState extends State<MapPage> {
         },
       });
     }
-    try {
-      await controller.setGeoJsonSource(_resultsSource, {
-        'type': 'FeatureCollection',
-        'features': features,
-      });
-    } catch (error) {
-      debugPrint('Treffer aktualisieren: $error');
-    }
+    return _setSource(_resultsSource, features, what: 'Treffer');
   }
 
   /// Roter Punkt am gerade geöffneten Ort/POI; verschwindet mit dem Blatt.
-  Future<void> _syncDetailPoint() async {
-    final controller = _controller;
-    if (controller == null || !_styleReady) return;
+  Future<void> _syncDetailPoint() {
     final point = openDetailPoint.value;
-    try {
-      await controller.setGeoJsonSource(
-        _detailSource,
-        point == null
-            ? _emptyCollection
-            : {
-                'type': 'FeatureCollection',
-                'features': [
-                  {
-                    'type': 'Feature',
-                    'geometry': {
-                      'type': 'Point',
-                      'coordinates': [point.lon, point.lat],
-                    },
-                    'properties': {'kind': 'open-detail'},
-                  },
-                ],
+    return _setSource(
+      _detailSource,
+      point == null
+          ? const []
+          : [
+              <String, dynamic>{
+                'type': 'Feature',
+                'geometry': {
+                  'type': 'Point',
+                  'coordinates': [point.lon, point.lat],
+                },
+                'properties': {'kind': 'open-detail'},
               },
-      );
-    } catch (error) {
-      debugPrint('Detail-Punkt aktualisieren: $error');
-    }
+            ],
+      what: 'Detail-Punkt',
+    );
   }
 
-  Future<void> _syncPosition() async {
-    final controller = _controller;
-    if (controller == null || !_styleReady) return;
+  Future<void> _syncPosition() {
     final position = _position;
-    try {
-      await controller.setGeoJsonSource(
-        _positionSource,
-        position == null
-            ? _emptyCollection
-            : {
-                'type': 'FeatureCollection',
-                'features': [
-                  {
-                    'type': 'Feature',
-                    'geometry': {
-                      'type': 'Point',
-                      'coordinates': [position.lon, position.lat],
-                    },
-                    'properties': {'kind': 'position'},
-                  },
-                ],
+    return _setSource(
+      _positionSource,
+      position == null
+          ? const []
+          : [
+              <String, dynamic>{
+                'type': 'Feature',
+                'geometry': {
+                  'type': 'Point',
+                  'coordinates': [position.lon, position.lat],
+                },
+                'properties': {'kind': 'position'},
               },
-      );
-    } catch (error) {
-      debugPrint('Standort aktualisieren: $error');
-    }
+            ],
+      what: 'Standort',
+    );
   }
 
   Future<void> _onMapClick(Point<double> point, LatLng coordinates) async {
