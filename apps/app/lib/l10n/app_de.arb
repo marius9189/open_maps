@@ -186,7 +186,7 @@
   "article": "Artikel",
   "mangroveUnavailable": "Mangrove ist gerade nicht erreichbar.",
   "noReviews": "Noch keine Bewertung bei Mangrove.",
-  "mangroveSource": "Quelle: Mangrove Reviews, CC BY 4.0",
+  "mangroveSource": "Quelle: Mangrove Reviews, CC BY-SA 4.0",
   "reviewsSummary": "{average} · {count, plural, =1{1 Bewertung} other{{count} Bewertungen}}",
   "@reviewsSummary": {
     "placeholders": {
@@ -598,7 +598,7 @@
   },
   "publishOpinionTooLong": "Die Notiz ist länger als 1000 Zeichen – Mangrove nimmt höchstens 1000.",
   "publishConsentTitle": "Bei Mangrove veröffentlichen?",
-  "publishConsentBody": "Was in dieser Karte steht, wird mit deinem Schlüssel signiert und öffentlich eingereicht. Deine private Bewertung oben bleibt unberührt.\n\nLizenz: CC BY 4.0. Andere dürfen die Bewertung weiterverwenden, auch kommerziell, wenn sie die Quelle nennen. Mangrove lässt nur CC BY 4.0, CC BY-SA 4.0 und CC BY-SA 3.0 zu.\n\nUnter demselben Schlüssel erscheinen deine weiteren Bewertungen als eine Person. Löschen entfernt sie später bei Mangrove, nicht aber aus Kopien, die andere schon geladen haben.",
+  "publishConsentBody": "Was in dieser Karte steht, wird mit deinem Schlüssel signiert und öffentlich eingereicht. Deine private Bewertung oben bleibt unberührt.\n\nLizenz: CC BY-SA 4.0. Andere dürfen die Bewertung weiterverwenden, auch kommerziell, wenn sie die Quelle nennen und Bearbeitungen unter derselben Lizenz teilen. Mangrove lässt nur CC BY 4.0, CC BY-SA 4.0 und CC BY-SA 3.0 zu.\n\nUnter demselben Schlüssel erscheinen deine weiteren Bewertungen als eine Person. Löschen entfernt sie später bei Mangrove, nicht aber aus Kopien, die andere schon geladen haben.",
   "publishConsentAccept": "Einverstanden, veröffentlichen",
   "publishLicense": "Lizenz ansehen",
   "backupRequiredTitle": "Signaturschlüssel sichern",

@@ -368,7 +368,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get noReviews => 'Noch keine Bewertung bei Mangrove.';
 
   @override
-  String get mangroveSource => 'Quelle: Mangrove Reviews, CC BY 4.0';
+  String get mangroveSource => 'Quelle: Mangrove Reviews, CC BY-SA 4.0';
 
   @override
   String reviewsSummary(String average, int count) {
@@ -1156,7 +1156,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get publishConsentBody =>
-      'Was in dieser Karte steht, wird mit deinem Schlüssel signiert und öffentlich eingereicht. Deine private Bewertung oben bleibt unberührt.\n\nLizenz: CC BY 4.0. Andere dürfen die Bewertung weiterverwenden, auch kommerziell, wenn sie die Quelle nennen. Mangrove lässt nur CC BY 4.0, CC BY-SA 4.0 und CC BY-SA 3.0 zu.\n\nUnter demselben Schlüssel erscheinen deine weiteren Bewertungen als eine Person. Löschen entfernt sie später bei Mangrove, nicht aber aus Kopien, die andere schon geladen haben.';
+      'Was in dieser Karte steht, wird mit deinem Schlüssel signiert und öffentlich eingereicht. Deine private Bewertung oben bleibt unberührt.\n\nLizenz: CC BY-SA 4.0. Andere dürfen die Bewertung weiterverwenden, auch kommerziell, wenn sie die Quelle nennen und Bearbeitungen unter derselben Lizenz teilen. Mangrove lässt nur CC BY 4.0, CC BY-SA 4.0 und CC BY-SA 3.0 zu.\n\nUnter demselben Schlüssel erscheinen deine weiteren Bewertungen als eine Person. Löschen entfernt sie später bei Mangrove, nicht aber aus Kopien, die andere schon geladen haben.';
 
   @override
   String get publishConsentAccept => 'Einverstanden, veröffentlichen';

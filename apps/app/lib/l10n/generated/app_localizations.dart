@@ -731,7 +731,7 @@ abstract class AppLocalizations {
   /// No description provided for @mangroveSource.
   ///
   /// In de, this message translates to:
-  /// **'Quelle: Mangrove Reviews, CC BY 4.0'**
+  /// **'Quelle: Mangrove Reviews, CC BY-SA 4.0'**
   String get mangroveSource;
 
   /// No description provided for @reviewsSummary.
@@ -2099,7 +2099,7 @@ abstract class AppLocalizations {
   /// No description provided for @publishConsentBody.
   ///
   /// In de, this message translates to:
-  /// **'Was in dieser Karte steht, wird mit deinem Schlüssel signiert und öffentlich eingereicht. Deine private Bewertung oben bleibt unberührt.\n\nLizenz: CC BY 4.0. Andere dürfen die Bewertung weiterverwenden, auch kommerziell, wenn sie die Quelle nennen. Mangrove lässt nur CC BY 4.0, CC BY-SA 4.0 und CC BY-SA 3.0 zu.\n\nUnter demselben Schlüssel erscheinen deine weiteren Bewertungen als eine Person. Löschen entfernt sie später bei Mangrove, nicht aber aus Kopien, die andere schon geladen haben.'**
+  /// **'Was in dieser Karte steht, wird mit deinem Schlüssel signiert und öffentlich eingereicht. Deine private Bewertung oben bleibt unberührt.\n\nLizenz: CC BY-SA 4.0. Andere dürfen die Bewertung weiterverwenden, auch kommerziell, wenn sie die Quelle nennen und Bearbeitungen unter derselben Lizenz teilen. Mangrove lässt nur CC BY 4.0, CC BY-SA 4.0 und CC BY-SA 3.0 zu.\n\nUnter demselben Schlüssel erscheinen deine weiteren Bewertungen als eine Person. Löschen entfernt sie später bei Mangrove, nicht aber aus Kopien, die andere schon geladen haben.'**
   String get publishConsentBody;
 
   /// No description provided for @publishConsentAccept.

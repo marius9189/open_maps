@@ -269,7 +269,7 @@ class ReviewIdentity {
         'metadata': <String, dynamic>{
           // Was der Zustimmungsdialog nennt, steht auch in der Bewertung.
           // Ohne Angabe gälte dieselbe Lizenz, aber so ist es nachlesbar.
-          'license': 'CC-BY-4.0',
+          'license': 'CC-BY-SA-4.0',
           if (nickname != null && nickname.isNotEmpty) 'nickname': nickname,
           if (clientId != null && clientId.isNotEmpty) 'client_id': clientId,
         },
