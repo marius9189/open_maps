@@ -330,10 +330,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wheelchairNo => 'no';
 
   @override
-  String get wikipedia => 'Wikipedia';
+  String get wikipedia => 'Wikipedia nearby';
 
   @override
   String get wikiAttribution => 'Content from Wikipedia · CC BY-SA 4.0';
+
+  @override
+  String get wikiLoadMore => 'Load more';
 
   @override
   String get less => 'less';

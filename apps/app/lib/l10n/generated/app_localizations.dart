@@ -665,7 +665,7 @@ abstract class AppLocalizations {
   /// No description provided for @wikipedia.
   ///
   /// In de, this message translates to:
-  /// **'Wikipedia'**
+  /// **'Wikipedia in der Nähe'**
   String get wikipedia;
 
   /// No description provided for @wikiAttribution.
@@ -673,6 +673,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Inhalte von Wikipedia · CC BY-SA 4.0'**
   String get wikiAttribution;
+
+  /// No description provided for @wikiLoadMore.
+  ///
+  /// In de, this message translates to:
+  /// **'Weitere laden'**
+  String get wikiLoadMore;
 
   /// No description provided for @less.
   ///

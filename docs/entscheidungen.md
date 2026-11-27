@@ -56,12 +56,15 @@ stehen im [README](../README.md).
   Mangrove eine hat; die Kurzfassung kommt aus `/subject/...` und wird pro
   Geo-URI gecacht. Am Ende der Liste lädt „Weitere Treffer laden" jeweils
   zehn mehr (Photon bis 50); die Kamera bleibt dabei stehen.
-- **Wikipedia je Ort:** Geosuche im Umkreis (600 m), eine Vorschau mit
-  Einleitung als reinem Text und Vorschaubild, „mehr" klappt den ganzen
-  Abschnitt auf, „Artikel" öffnet die Seite. Angezeigt wird nur, was zum
-  Ortsnamen passt (Titel enthält den Namen oder beide teilen ein
-  aussagekräftiges Wort) – sonst gewinnt das Nachbargebäude. Inhalte
-  CC BY-SA 4.0, Quelle wird angezeigt.
+- **Wikipedia in der Nähe:** Geosuche im Umkreis (600 m). Der Abschnitt zeigt
+  die drei am besten passenden Artikel als durchwischbare Slideshow
+  (Einleitung als reiner Text, Vorschaubild; „mehr" klappt den Text auf,
+  „Artikel" öffnet die Seite). „Weitere laden" füllt mit den nächstgelegenen
+  Nachbarartikeln auf, bis zu zehn Einträge. Zuerst kommen immer die Treffer
+  zum Ortsnamen (Titel enthält den Namen oder beide teilen ein
+  aussagekräftiges Wort); ohne solchen Treffer bleibt der Abschnitt weg, damit
+  kein Nachbargebäude als Ortsartikel erscheint. Inhalte CC BY-SA 4.0, Quelle
+  wird angezeigt.
 - **POI-Details aus OSM:** Adresse, Öffnungszeiten, Website, Telefon,
   Barrierefreiheit und Betreiber kommen über Nominatim (`lookup` bei bekannter
   OSM-ID, sonst `reverse`, sonst Namenssuche im Umkreis). Dazu der Freitext aus

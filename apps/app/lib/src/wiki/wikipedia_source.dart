@@ -32,7 +32,7 @@ class WikipediaSource implements WikiSource {
       'generator': 'geosearch',
       'ggscoord': '${point.lat}|${point.lon}',
       'ggsradius': '${radiusMeters.round()}',
-      'ggslimit': '${limit + 2}',
+      'ggslimit': '${limit + 5}',
       'prop': 'extracts|pageimages|coordinates',
       'exintro': '1',
       'explaintext': '1',
@@ -58,20 +58,21 @@ class WikipediaSource implements WikiSource {
         return const [];
       }
 
+      final needle = normalizeSearchText(name ?? '');
+
+      // Reine Geosuche liefert auch das Nachbargebäude. Nicht wegwerfen,
+      // sondern als Nachbar kennzeichnen: „Wikipedia in der Nähe“ zeigt zuerst
+      // die Treffer zum Ortsnamen und füllt auf Wunsch mit den nächstgelegenen
+      // Nachbarartikeln auf.
       final articles = pages.values
-          .map((page) => _toArticle(page, point))
+          .map((page) => _toArticle(page, point, name))
           .whereType<WikiArticle>()
           .toList();
 
-      // Reine Geosuche liefert auch das Nachbargebäude. Nur behalten, was
-      // im Namen etwas mit dem Ort zu tun hat.
-      final relevant = name == null
-          ? articles
-          : articles.where((a) => _relevant(name, a.title)).toList();
-
-      // Erst was exakt heißt, dann Wortanfang, dann der Rest nach Nähe.
-      final needle = normalizeSearchText(name ?? '');
-      relevant.sort((a, b) {
+      // Erst was den Ortsnamen trägt, dann was exakt heißt, dann Wortanfang,
+      // dann der Rest nach Nähe.
+      articles.sort((a, b) {
+        if (a.nameMatch != b.nameMatch) return a.nameMatch ? -1 : 1;
         final rankA = _titleRank(a.title, needle);
         final rankB = _titleRank(b.title, needle);
         if (rankA != rankB) return rankA.compareTo(rankB);
@@ -79,7 +80,7 @@ class WikipediaSource implements WikiSource {
             .compareTo(b.distanceMeters ?? double.infinity);
       });
 
-      final result = relevant.take(limit).toList(growable: false);
+      final result = articles.take(limit).toList(growable: false);
       _cache[key] = result;
       return result;
     } catch (_) {
@@ -87,7 +88,7 @@ class WikipediaSource implements WikiSource {
     }
   }
 
-  WikiArticle? _toArticle(Object? page, GeoPoint origin) {
+  WikiArticle? _toArticle(Object? page, GeoPoint origin, String? name) {
     if (page is! Map) return null;
     final title = page['title'];
     final extract = page['extract'];
@@ -116,6 +117,9 @@ class WikipediaSource implements WikiSource {
       thumbnailUrl: thumbUrl,
       point: point,
       distanceMeters: point == null ? null : distanceMeters(origin, point),
+      nameMatch: name == null || name.trim().isEmpty
+          ? true
+          : _relevant(name, title),
     );
   }
 
