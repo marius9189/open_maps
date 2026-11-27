@@ -216,5 +216,5 @@ Nicht übernommen: Routing, Navigation, eigener POI-Bestand, Moderation, Konten,
 | Kategorie-Liste (~80 Einträge) | Vorstufe der 120er-Taxonomie aus Plan 1 |
 | Lokaler Suchindex für Kategorien | Live-Suche über Photon/Overpass ist langsam und unzuverlässig. CoMaps-Niveau braucht einen vorab gebauten Index: regionaler Cache (10–50 MB je Region) vs. Deutschland-Paket (150–400 MB kompakt) vs. eigener Generator/Offline-Extrakt. |
 | Regionale Cache-Pakete | Bundesland oder ~100-km-Umkreis, binär in IndexedDB, alte Pakete verwerfen – Abdeckung, Updatepfad und Eviction-Regeln festlegen. |
-| Overpass als Laufzeitquelle | Öffentliche Instanzen sind überlastet; nur als Fallback oder zum Füllen des lokalen Caches nutzen. |
+| Overpass als Laufzeitquelle | Öffentliche Instanzen sind überlastet und werden nicht als Standard eingetragen. **To do:** vertrauenswürdigen Overpass-Server/API festlegen und in `OverpassCategorySearch` eintragen; bis dahin nutzt die Suche nur vorberechnete Regionen bzw. Photon. |
 | Android-Zeitpunkt | hängt davon ab, ob Web im Alltag reicht |

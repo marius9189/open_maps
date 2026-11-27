@@ -132,12 +132,17 @@ stehen im [README](../README.md).
   Eintrag in `regions.json` plus ein Lauf des Skripts, die kleinste passende
   Box gewinnt.
 - **Kategoriensuche über Overpass:** Umkreis 6 km oder sichtbarer Ausschnitt,
-  ein Endpunkt je Versuch. Ein ausgefallener Spiegel wird eine Minute nicht
-  mehr gefragt, der zuletzt erfolgreiche kommt zuerst – vorher galt eine
-  einzige Störung fünf Minuten lang für alle Endpunkte. Das Zeitlimit von 20 s
-  liegt über dem serverseitigen von 15 s, sonst gilt ein langsamer, aber
-  gesunder Spiegel als tot. Scheitert alles, sucht Photon weiter, jetzt mit dem
-  `osm_tag` der erkannten Kategorie statt nur nach Namen.
+  ein Endpunkt je Versuch. Standardmäßig ist **kein** Endpunkt eingetragen –
+  den öffentlichen Spiegeln wird nicht vertraut; ohne Endpunkt scheitert der
+  Aufruf sofort und die Suche fällt auf Photon zurück. Wer einen geprüften
+  Server hat, übergibt ihn an `OverpassCategorySearch`. **To do:** einen
+  vertrauenswürdigen Overpass-Server/API festlegen (siehe
+  `docs/plan-private.md`, Offene Punkte). Ein ausgefallener Endpunkt wird eine
+  Minute nicht mehr gefragt, der zuletzt erfolgreiche kommt zuerst – vorher
+  galt eine einzige Störung fünf Minuten lang für alle Endpunkte. Das Zeitlimit
+  von 20 s liegt über dem serverseitigen von 15 s, sonst gilt ein langsamer,
+  aber gesunder Spiegel als tot. Scheitert alles, sucht Photon weiter, jetzt mit
+  dem `osm_tag` der erkannten Kategorie statt nur nach Namen.
 - **Suche: Synonyme.** `searchSynonyms` in `packages/core` listet Wörter, die
   dasselbe meinen (heute Hochschulsport, Unisport, Universitätssport). Der
   Adapter fragt je Fassung einmal an (höchstens vier, parallel) und rankt alle
