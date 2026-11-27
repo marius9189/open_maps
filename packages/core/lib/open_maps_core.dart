@@ -5,6 +5,8 @@
 /// außerhalb dieses Pakets.
 library;
 
+export 'src/crypto/secret_box.dart';
+export 'src/data/user_data.dart';
 export 'src/geo.dart';
 export 'src/geouri.dart';
 export 'src/ids.dart';

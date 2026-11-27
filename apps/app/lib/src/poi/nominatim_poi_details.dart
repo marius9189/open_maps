@@ -144,6 +144,7 @@ class NominatimPoiDetailsSource implements PoiDetailsSource {
           text(address['town']) ??
           text(address['village']) ??
           text(address['municipality']),
+      countryCode: text(address['country_code'])?.toUpperCase(),
       website: _url(text(extras['website']) ?? text(extras['contact:website'])),
       phone: text(extras['phone']) ?? text(extras['contact:phone']),
       openingHours: text(extras['opening_hours']),

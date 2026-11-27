@@ -98,7 +98,7 @@ ausgenommen, nicht aber von Eviction. Deshalb bleibt Export/Import nötig (P3).
 | P0 | Karte, Profil, POIs aus dem Basemap-Style, Standort, Kartenmitte | fertig |
 | P1 | Orte anlegen/bearbeiten/löschen, Kategorien, Notizen, eigene Sterne, lokale Suche, Ordner | fertig |
 | P2 | POI-Tap mit Detail, Photon-Suche mit Pins und bleibender Trefferliste, Mangrove lesen | fertig |
-| P3 | Export/Import, PWA-Offline-Shell | Offline-Shell fertig, Export/Import offen |
+| P3 | Export/Import, PWA-Offline-Shell | Offline-Shell und Export/Import fertig |
 | P4 | Veröffentlichen: eigener ES256-Schlüssel, Signieren, Einreichen, Ändern, Löschen, Sicherungsdatei; Android-Target | Veröffentlichen fertig, Android offen |
 
 ## Abhängigkeiten von anderen Servern

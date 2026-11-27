@@ -1158,6 +1158,7 @@ class _MapPageState extends State<MapPage> {
     await _modal(showSettings(
       context: context,
       identity: identity,
+      state: _state,
       published: _state.published,
       source: ownReviewSourceOf(_state.reviews),
       locale: _state.locale,

@@ -15,6 +15,7 @@ class WikiSection extends StatefulWidget {
     required this.point,
     this.name,
     this.nameSearch = true,
+    this.countryCode,
   });
 
   final WikiSource source;
@@ -23,6 +24,10 @@ class WikiSection extends StatefulWidget {
 
   /// Ob zusätzlich per Namenssuche nach Ketten und Läden gesucht wird.
   final bool nameSearch;
+
+  /// Land des POI (z. B. `DE`), damit die Namenssuche auch die Sprachen des
+  /// Landes berücksichtigt.
+  final String? countryCode;
 
   @override
   State<WikiSection> createState() => _WikiSectionState();
@@ -53,6 +58,7 @@ class _WikiSectionState extends State<WikiSection> {
         name: widget.name,
         limit: _maxVisible,
         nameSearch: widget.nameSearch,
+        countryCode: widget.countryCode,
       );
 
   @override
@@ -60,7 +66,8 @@ class _WikiSectionState extends State<WikiSection> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.point != widget.point ||
         oldWidget.name != widget.name ||
-        oldWidget.nameSearch != widget.nameSearch) {
+        oldWidget.nameSearch != widget.nameSearch ||
+        oldWidget.countryCode != widget.countryCode) {
       _visible = null;
       _index = 0;
       if (_controller.hasClients) _controller.jumpToPage(0);
@@ -87,7 +94,12 @@ class _WikiSectionState extends State<WikiSection> {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
     return AsyncSection<List<WikiArticle>>(
-      request: (widget.point, widget.name, widget.nameSearch),
+      request: (
+        widget.point,
+        widget.name,
+        widget.nameSearch,
+        widget.countryCode,
+      ),
       load: _load,
       // Nur ohne jeden Artikel in Reichweite bleibt der Abschnitt weg.
       isEmpty: (articles) => articles.isEmpty,

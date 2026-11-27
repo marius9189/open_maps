@@ -10,5 +10,6 @@ abstract interface class WikiSource {
     double radiusMeters = 600,
     int limit = 3,
     bool nameSearch = true,
+    String? countryCode,
   });
 }

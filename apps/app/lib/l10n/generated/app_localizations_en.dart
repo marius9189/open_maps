@@ -773,6 +773,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passphrase => 'Passphrase';
 
   @override
+  String get passphraseMangrove => 'Mangrove ID passphrase';
+
+  @override
+  String get passphraseWrongMangrove =>
+      'The Mangrove ID passphrase is not correct.';
+
+  @override
   String get passphraseRepeat => 'Repeat passphrase';
 
   @override
@@ -807,6 +814,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsTitle => 'Settings';
+
+  @override
+  String get settingsMangroveTitle => 'Mangrove reviews';
+
+  @override
+  String get settingsMangroveHint => 'Nickname, signing key and your reviews';
+
+  @override
+  String get settingsDataTitle => 'Export/import data';
+
+  @override
+  String get settingsDataHint =>
+      'Places, lists, settings and signing key as one file';
+
+  @override
+  String get settingsWikipediaHint =>
+      'Section in place details and name search';
+
+  @override
+  String get settingsWikipediaTitle => 'Wikipedia';
+
+  @override
+  String get settingsLegalTitle => 'Legal';
+
+  @override
+  String get settingsLegalHint => 'Licences and notices';
+
+  @override
+  String get settingsBack => 'Back';
 
   @override
   String get keySection => 'Signing key';
@@ -845,6 +881,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get keyLocked => 'Key locked.';
+
+  @override
+  String get progressCreatingKey => 'Creating key …';
+
+  @override
+  String get progressRestoringKey => 'Checking backup …';
+
+  @override
+  String get progressUnlocking => 'Unlocking key …';
+
+  @override
+  String get progressEncryptingExport => 'Encrypting export …';
+
+  @override
+  String get progressDecryptingImport => 'Decrypting import …';
 
   @override
   String get keyReplaceTitle => 'Replace the existing key?';
@@ -891,6 +942,156 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get backupImpossibleBody =>
       'This platform has no file dialog, so the key cannot be backed up here. Strongly recommended: back it up in the browser version of the app. Without a backup file the identity is gone as soon as the browser data is cleared – and your reviews can then no longer be edited or deleted.';
+
+  @override
+  String get dataSection => 'My data';
+
+  @override
+  String get dataExplain =>
+      'Places, lists, settings and the signing key as one file. Open as JSON for other tools, or encrypted with its own passphrase. The signing key stays additionally protected by its Mangrove passphrase.';
+
+  @override
+  String get dataExport => 'Export data';
+
+  @override
+  String get dataImport => 'Import data';
+
+  @override
+  String get dataExportTitle => 'Export data';
+
+  @override
+  String get dataExportExplain =>
+      'The export contains your places, lists and settings. You can include the signing key. Unencrypted, everything except the key can be read with any text editor; even then the key is present only as an encrypted envelope. Encrypted, a separate passphrase protects the whole file. This export passphrase is new and independent of your Mangrove ID passphrase.';
+
+  @override
+  String get dataExportPlain => 'Unencrypted';
+
+  @override
+  String get dataExportEncrypted => 'Encrypted';
+
+  @override
+  String get dataExportIncludeIdentity => 'Include Mangrove ID';
+
+  @override
+  String get dataExportIdentityNeedsPassphrase =>
+      'The key stays protected by the Mangrove ID passphrase. That passphrase is still needed to unlock and sign after an import.';
+
+  @override
+  String get dataExportWithoutIdentity =>
+      'Without the tick, the Mangrove ID stays on this device; the export then contains only places, lists and settings.';
+
+  @override
+  String get dataExportPassphraseTitle => 'Passphrase for the export';
+
+  @override
+  String dataExportPassphraseBody(int min) {
+    return 'This passphrase protects only this export file. It is not the passphrase of your Mangrove ID, is not stored anywhere, and without it the file cannot be opened again. At least $min characters.';
+  }
+
+  @override
+  String dataExportSaved(String name) {
+    return 'Data saved as $name.';
+  }
+
+  @override
+  String get dataExportRejected =>
+      'The browser did not accept the download. No export file exists.';
+
+  @override
+  String dataExportFailed(String reason) {
+    return 'Export failed: $reason';
+  }
+
+  @override
+  String get dataPicking => 'Choose an export file …';
+
+  @override
+  String get dataImportPassphraseTitle => 'Open encrypted export';
+
+  @override
+  String get dataImportPassphraseBody =>
+      'The file is encrypted with the export passphrase. That is a different passphrase from the one for your Mangrove ID.';
+
+  @override
+  String get dataImportConfirmTitle => 'Import data?';
+
+  @override
+  String dataImportConfirmBody(int saved, int kept) {
+    return 'The import takes over $saved entries and keeps $kept.';
+  }
+
+  @override
+  String dataImportOverwriteWarning(int overwritten) {
+    return '$overwritten entries overwrite the existing state. If you want to keep the current state, export it first.';
+  }
+
+  @override
+  String get dataImportSettingsChange =>
+      'The settings from the file are taken over as well.';
+
+  @override
+  String get dataImportIncludeIdentity =>
+      'Take over the signing key from the file';
+
+  @override
+  String get dataImportIdentityNeedsPassphrase =>
+      'To take it over, the app now asks for the Mangrove ID passphrase – not the export passphrase – and uses it to fetch your own reviews.';
+
+  @override
+  String get dataImportWithoutIdentity =>
+      'The signing key from the file is not taken over; an existing one on this device stays unchanged.';
+
+  @override
+  String get dataImportIdentityIncluded =>
+      'The signing key from the file is taken over. The app now asks for your Mangrove ID passphrase, checks and unlocks the key, and then fetches your own reviews. This is not the export passphrase.';
+
+  @override
+  String get dataImportUnlockTitle => 'Unlock Mangrove ID';
+
+  @override
+  String get dataImportUnlockBody =>
+      'The signing key will be taken over. Now enter the passphrase of your Mangrove ID, not the export passphrase. This checks and unlocks the key, then fetches your own reviews.';
+
+  @override
+  String get dataImportAbortedTitle => 'Import cancelled';
+
+  @override
+  String get dataImportAbortedBody =>
+      'The import was cancelled. No user data was taken over. You can try again or import the user data without the Mangrove ID.';
+
+  @override
+  String get progressFetchingReviews => 'Fetching your reviews …';
+
+  @override
+  String get dataImportIdentityReplaced =>
+      'Warning: An existing signing key is replaced. Reviews signed with the old key can then no longer be edited or deleted. The list of published reviews is cleared.';
+
+  @override
+  String get dataImportExportFirstHint =>
+      'Before importing, you can back up the current state to a file.';
+
+  @override
+  String get dataImportExportFirst => 'Export first';
+
+  @override
+  String get dataImportConfirm => 'Import and overwrite';
+
+  @override
+  String get dataImportKeyInstalled => 'Signing key taken over.';
+
+  @override
+  String dataImportDone(int saved, int kept) {
+    return 'Data imported: $saved taken over, $kept kept.';
+  }
+
+  @override
+  String get dataImportNothing =>
+      'Nothing to take over – the existing state is the same age or newer everywhere.';
+
+  @override
+  String dataImportFailed(String reason) {
+    return 'Import failed: $reason';
+  }
 
   @override
   String get licensesTitle => 'Licences of bundled packages';

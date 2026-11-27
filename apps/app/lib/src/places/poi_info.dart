@@ -15,6 +15,7 @@ class PoiInfoSection extends StatefulWidget {
     required this.point,
     this.name,
     this.sourceRef,
+    this.onCountryCode,
   });
 
   final PoiDetailsSource source;
@@ -22,16 +23,24 @@ class PoiInfoSection extends StatefulWidget {
   final String? name;
   final String? sourceRef;
 
+  /// Meldet das Land des POI, sobald es bekannt ist – die Wikipedia-Suche
+  /// braucht es für die Sprachen des Landes.
+  final ValueChanged<String?>? onCountryCode;
+
   @override
   State<PoiInfoSection> createState() => _PoiInfoSectionState();
 }
 
 class _PoiInfoSectionState extends State<PoiInfoSection> {
-  Future<PoiDetails?> _load() => widget.source.forPoi(
-        point: widget.point,
-        name: widget.name,
-        sourceRef: widget.sourceRef,
-      );
+  Future<PoiDetails?> _load() async {
+    final details = await widget.source.forPoi(
+      point: widget.point,
+      name: widget.name,
+      sourceRef: widget.sourceRef,
+    );
+    widget.onCountryCode?.call(details?.countryCode);
+    return details;
+  }
 
   @override
   Widget build(BuildContext context) {

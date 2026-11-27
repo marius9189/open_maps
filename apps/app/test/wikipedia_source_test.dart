@@ -1,9 +1,11 @@
 import 'dart:convert';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:open_maps_core/open_maps_core.dart';
+import 'package:open_maps/src/language.dart';
 import 'package:open_maps/src/wiki/wikipedia_source.dart';
 
 /// Prüft, dass Artikel zum Ortsnamen zuerst kommen, Nachbarn nicht mehr
@@ -222,5 +224,325 @@ void main() {
     );
 
     expect(articles.single.title, 'Garnisonschule (Hannover)');
+  });
+
+  test('Landessprache ergänzt die englische Oberfläche',
+      () async {
+    Language.setFrom(const Locale('en'));
+    addTearDown(() => Language.setFrom(const Locale('de')));
+    String? fallbackHost;
+    final source = WikipediaSource(
+      client: MockClient((request) async {
+        final host = request.url.host;
+        final isSearch = request.url.queryParameters['generator'] == 'search';
+        if (!isSearch) {
+          return http.Response(
+            jsonEncode({'query': {'pages': <String, dynamic>{}}}),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
+        if (host == 'en.wikipedia.org') {
+          return http.Response(
+            jsonEncode({'query': {'pages': <String, dynamic>{}}}),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
+        fallbackHost = host;
+        return http.Response(
+          jsonEncode({
+            'query': {
+              'pages': {
+                '1': {
+                  'pageid': 1,
+                  'title': 'Becker + Flöge',
+                  'extract': 'Augenoptikunternehmen in Hannover.',
+                },
+              },
+            },
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+
+    final articles = await source.near(
+      const GeoPoint(52.3759, 9.7320),
+      name: 'becker + flöge',
+      countryCode: 'DE',
+    );
+
+    expect(fallbackHost, 'de.wikipedia.org');
+    expect(articles.first.title, 'Becker + Flöge');
+    expect(
+      articles.first.url,
+      startsWith('https://de.wikipedia.org/wiki/'),
+      reason: 'der Link gehört zur deutschen Wikipedia',
+    );
+  });
+
+  test('ohne Land fällt die Suche auf Englisch zurück, nicht auf Deutsch',
+      () async {
+    Language.setFrom(const Locale('de'));
+    addTearDown(() => Language.setFrom(const Locale('de')));
+    String? fallbackHost;
+    final source = WikipediaSource(
+      client: MockClient((request) async {
+        final host = request.url.host;
+        final isSearch = request.url.queryParameters['generator'] == 'search';
+        if (!isSearch) {
+          return http.Response(
+            jsonEncode({'query': {'pages': <String, dynamic>{}}}),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
+        if (host == 'de.wikipedia.org') {
+          return http.Response(
+            jsonEncode({'query': {'pages': <String, dynamic>{}}}),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
+        fallbackHost = host;
+        return http.Response(
+          jsonEncode({
+            'query': {
+              'pages': {
+                '1': {
+                  'pageid': 1,
+                  'title': 'Becker + Flöge',
+                  'extract': 'Optician in Hanover.',
+                },
+              },
+            },
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+
+    final articles = await source.near(
+      const GeoPoint(52.3759, 9.7320),
+      name: 'becker + flöge',
+    );
+
+    expect(fallbackHost, 'en.wikipedia.org');
+    expect(articles.first.url, startsWith('https://en.wikipedia.org/wiki/'));
+  });
+
+  test('derselbe Artikel erscheint nur einmal, bevorzugt Nutzersprache',
+      () async {
+    Language.setFrom(const Locale('en'));
+    addTearDown(() => Language.setFrom(const Locale('de')));
+    final source = WikipediaSource(
+      client: MockClient((request) async {
+        final host = request.url.host;
+        final isSearch = request.url.queryParameters['generator'] == 'search';
+        if (!isSearch) {
+          return http.Response(
+            jsonEncode({'query': {'pages': <String, dynamic>{}}}),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
+        if (host == 'de.wikipedia.org' || host == 'en.wikipedia.org') {
+          return http.Response(
+            jsonEncode({
+              'query': {
+                'pages': {
+                  '1': {
+                    'pageid': 1,
+                    'title': 'Becker + Flöge',
+                    'extract': 'Augenoptikunternehmen in Hannover.',
+                    'pageprops': {'wikibase_item': 'Q123'},
+                  },
+                },
+              },
+            }),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
+        return http.Response('{}', 200);
+      }),
+    );
+
+    final articles = await source.near(
+      const GeoPoint(52.3759, 9.7320),
+      name: 'becker + flöge',
+      countryCode: 'DE',
+    );
+
+    expect(articles, hasLength(1));
+    expect(
+      articles.single.url,
+      startsWith('https://en.wikipedia.org/wiki/'),
+      reason: 'die Nutzersprache gewinnt bei gleichem Wikidata-Subjekt',
+    );
+  });
+
+  test('aus der Landessprache zählt nur exakter Name oder Adresse',
+      () async {
+    Language.setFrom(const Locale('en'));
+    addTearDown(() => Language.setFrom(const Locale('de')));
+    final source = WikipediaSource(
+      client: MockClient((request) async {
+        final host = request.url.host;
+        final isSearch = request.url.queryParameters['generator'] == 'search';
+        if (!isSearch) {
+          return http.Response(
+            jsonEncode({'query': {'pages': <String, dynamic>{}}}),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
+        if (host == 'en.wikipedia.org') {
+          return http.Response(
+            jsonEncode({'query': {'pages': <String, dynamic>{}}}),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
+        // Nur ein Nachbar in der Landessprache, nicht der gesuchte Name.
+        return http.Response(
+          jsonEncode({
+            'query': {
+              'pages': {
+                '2': page(
+                  id: 2,
+                  title: 'Reitwallstraße',
+                  lat: 52.40,
+                  lon: 9.80,
+                ),
+              },
+            },
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+
+    final articles = await source.near(
+      const GeoPoint(52.3759, 9.7320),
+      name: 'becker + flöge',
+      countryCode: 'DE',
+    );
+
+    expect(articles, isEmpty);
+  });
+
+  test('ein Artikel an derselben Adresse zählt auch in der Landessprache',
+      () async {
+    Language.setFrom(const Locale('en'));
+    addTearDown(() => Language.setFrom(const Locale('de')));
+    final source = WikipediaSource(
+      client: MockClient((request) async {
+        final host = request.url.host;
+        final isSearch = request.url.queryParameters['generator'] == 'search';
+        if (!isSearch) {
+          return http.Response(
+            jsonEncode({'query': {'pages': <String, dynamic>{}}}),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
+        if (host == 'en.wikipedia.org') {
+          return http.Response(
+            jsonEncode({'query': {'pages': <String, dynamic>{}}}),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
+        return http.Response(
+          jsonEncode({
+            'query': {
+              'pages': {
+                '2': page(
+                  id: 2,
+                  title: 'Optikgeschäft am Steintor',
+                  lat: 52.37595,
+                  lon: 9.73205,
+                ),
+              },
+            },
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+
+    final articles = await source.near(
+      const GeoPoint(52.3759, 9.7320),
+      name: 'becker + flöge',
+      countryCode: 'DE',
+    );
+
+    expect(articles.single.title, 'Optikgeschäft am Steintor');
+    expect(articles.single.url, startsWith('https://de.wikipedia.org/wiki/'));
+  });
+
+  test('ein gescheiterter Abruf setzt sich nicht als leer fest', () async {
+    var searchCalls = 0;
+    final source = WikipediaSource(
+      client: MockClient((request) async {
+        final isSearch = request.url.queryParameters['generator'] == 'search';
+        if (!isSearch) {
+          return http.Response(
+            jsonEncode({
+              'query': {
+                'pages': {
+                  '2': page(
+                    id: 2,
+                    title: 'Garnisonschule (Hannover)',
+                    lat: 52.3758,
+                    lon: 9.7321,
+                  ),
+                },
+              },
+            }),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
+        searchCalls++;
+        if (searchCalls == 1) {
+          // Etwa 429 der Wikimedia-API oder ein kurzer Netzfehler.
+          return http.Response('zu viele Anfragen', 429);
+        }
+        return http.Response(
+          jsonEncode({
+            'query': {
+              'pages': {
+                '1': {
+                  'pageid': 1,
+                  'title': 'Becker + Flöge',
+                  'extract': 'Augenoptikunternehmen in Hannover.',
+                },
+              },
+            },
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+
+    final failed = await source.near(
+      const GeoPoint(52.3759, 9.7320),
+      name: 'Becker + Flöge',
+    );
+    expect(failed.map((a) => a.title), isNot(contains('Becker + Flöge')));
+
+    final retried = await source.near(
+      const GeoPoint(52.3759, 9.7320),
+      name: 'Becker + Flöge',
+    );
+    expect(retried.first.title, 'Becker + Flöge');
   });
 }

@@ -46,6 +46,15 @@ Kurz gehalten. Jede Zeile steht hier, weil sie schon einmal schiefgegangen ist.
   (`PublishedReviewStore`, nach Subjekt) bleiben getrennt; keine Seite
   überschreibt die andere.
 - Löschen heißt markieren (`deletedAt`), nicht entfernen – Sync bleibt möglich.
+- **Jede neue Art von Nutzerdaten oder Einstellung gehört in Export und Import.**
+  Wer ein Feld, eine Liste, einen Speicher oder eine Einstellung ergänzt, zieht
+  `UserDataDocument`/`UserSettings`, `AppState.collectUserData`,
+  `previewUserData` und `importUserData` mit – samt Tests und
+  `docs/entscheidungen.md`. Export und Import sind der Weg zur
+  Datenportabilität, keine optionale Zugabe. Grabsteine (`deletedAt`) und
+  `updatedAt` gehören mit, sonst geht die Zusammenführung kaputt; sensible
+  Daten (z. B. die Mangrove-ID) bekommen ein eigenes Häkchen und einen
+  Warnhinweis.
 
 ## Werkzeuge
 

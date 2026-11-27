@@ -117,5 +117,58 @@ void main() {
       expect(store.hasIdentity, isTrue);
       expect(store.isUnlocked, isTrue);
     });
+
+    test('übernimmt einen umhüllten Schlüssel ohne Passphrase', () async {
+      final settings = _MemorySettings();
+      final store = ReviewIdentityStore(
+        settings,
+        iterations: IdentityVault.minIterations,
+      );
+      final vault = IdentityVault.seal(
+        identity: ReviewIdentity.generate(),
+        passphrase: 'ein sehr langes Passwort',
+        iterations: IdentityVault.minIterations,
+      );
+
+      await store.installVault(
+        Map<String, dynamic>.from(vault),
+        replaceExisting: false,
+      );
+
+      expect(store.hasIdentity, isTrue);
+      expect(store.isUnlocked, isFalse);
+      expect(
+        store.fingerprint,
+        ReviewIdentity.fingerprintOfPem(vault['kid'] as String),
+      );
+    });
+
+    test('verweigert das Ersetzen eines Schlüssels ohne Zustimmung', () async {
+      final settings = _MemorySettings();
+      final store = ReviewIdentityStore(
+        settings,
+        iterations: IdentityVault.minIterations,
+      );
+      final first = IdentityVault.seal(
+        identity: ReviewIdentity.generate(),
+        passphrase: 'ein sehr langes Passwort',
+        iterations: IdentityVault.minIterations,
+      );
+      final second = IdentityVault.seal(
+        identity: ReviewIdentity.generate(),
+        passphrase: 'ein sehr langes Passwort',
+        iterations: IdentityVault.minIterations,
+      );
+      await store.installVault(first, replaceExisting: true);
+
+      await expectLater(
+        store.installVault(second, replaceExisting: false),
+        throwsA(isA<VaultException>()),
+      );
+      expect(
+        store.fingerprint,
+        ReviewIdentity.fingerprintOfPem(first['kid'] as String),
+      );
+    });
   });
 }

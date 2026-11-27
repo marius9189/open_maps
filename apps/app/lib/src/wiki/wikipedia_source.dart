@@ -27,12 +27,13 @@ class WikipediaSource implements WikiSource {
     double radiusMeters = 600,
     int limit = 3,
     bool nameSearch = true,
+    String? countryCode,
   }) async {
     // Beide Wege parallel: die Geosuche findet, was Koordinaten in der Nähe
     // hat, die Namenssuche auch Ketten ohne Standort-Koordinaten.
     final results = await Future.wait<List<WikiArticle>>([
       nameSearch
-          ? _byName(point, name, limit: limit)
+          ? _byName(point, name, limit: limit, countryCode: countryCode)
           : Future.value(const <WikiArticle>[]),
       _nearby(point, name: name, radiusMeters: radiusMeters, limit: limit),
     ]);
@@ -41,11 +42,15 @@ class WikipediaSource implements WikiSource {
     if (named.isEmpty) return nearby;
 
     // Der Artikel zum Namen selbst gehört vor die bloßen Nachbarn; doppelte
-    // Titel fallen weg.
-    final seen = <String>{};
+    // Titel und dasselbe Wikidata-Subjekt fallen weg.
+    final seenIds = <String>{};
+    final seenTitles = <String>{};
     final merged = <WikiArticle>[];
     for (final article in [...named, ...nearby]) {
-      if (seen.add(article.title)) merged.add(article);
+      final id = article.wikidataId;
+      if (id != null && !seenIds.add(id)) continue;
+      if (!seenTitles.add(normalizeSearchText(article.title))) continue;
+      merged.add(article);
     }
     _sort(merged, name);
     return merged.length <= limit ? merged : merged.sublist(0, limit);
@@ -54,24 +59,141 @@ class WikipediaSource implements WikiSource {
   /// Artikel, deren Titel den Ortsnamen trägt. Die Geosuche kennt nur, was
   /// Koordinaten in der Nähe hat – „Becker + Flöge" etwa steht nur an einer
   /// Stelle, nicht an jeder Filiale.
+  ///
+  /// Zuerst in der Sprache der Oberfläche. Zusätzlich in den Sprachen des
+  /// Landes, aber nur, wenn dort der Name exakt gleich ist oder der Artikel
+  /// an derselben Adresse liegt. Derselbe Artikel (gleiche Wikidata-Kennung)
+  /// erscheint nur einmal, bevorzugt in der Sprache des Nutzers.
   Future<List<WikiArticle>> _byName(
     GeoPoint point,
     String? name, {
     required int limit,
+    String? countryCode,
   }) async {
     if (name == null || name.trim().isEmpty) return const [];
     final key = 'name,${point.lat.toStringAsFixed(4)},'
-        '${point.lon.toStringAsFixed(4)},${Language.code},$name';
+        '${point.lon.toStringAsFixed(4)},${Language.code},'
+        '${countryCode ?? ''},$name';
     final cached = _cache[key];
     if (cached != null) return cached;
 
-    final uri = Uri.https(_host, '/w/api.php', {
+    final primary = await _searchByName(
+      _host,
+      point,
+      name,
+      limit: limit,
+    );
+    // Ein Fehler (Timeout, 429, Netz) darf sich nicht als „nichts gefunden"
+    // festsetzen: sonst bleibt der Artikel für diese Sitzung verschwunden.
+    if (primary == null) return const [];
+
+    final extra = <WikiArticle>[];
+    final extraResults = await Future.wait([
+      for (final code in _countryLanguages(countryCode))
+        if (code != Language.code)
+          _searchByName(
+            '$code.wikipedia.org',
+            point,
+            name,
+            limit: limit,
+            exactOnly: true,
+          ),
+    ]);
+    for (final found in extraResults) {
+      if (found != null) extra.addAll(found);
+    }
+
+    final merged = <WikiArticle>[];
+    final seenIds = <String>{};
+    final seenTitles = <String>{};
+    for (final article in [...primary, ...extra]) {
+      final id = article.wikidataId;
+      if (id != null && !seenIds.add(id)) continue;
+      if (!seenTitles.add(normalizeSearchText(article.title))) continue;
+      merged.add(article);
+    }
+
+    _cache[key] = merged;
+    return merged;
+  }
+
+  /// Die Sprachen des Landes. Ist kein Land bekannt (oder keins hinterlegt),
+  /// bleibt es bei der Nutzersprache; zusätzlich wird Englisch als Rückfall
+  /// versucht – nicht Deutsch.
+  static List<String> _countryLanguages(String? countryCode) {
+    if (countryCode != null && countryCode.isNotEmpty) {
+      final languages = _countryLanguagesByCode[countryCode.toLowerCase()];
+      if (languages != null && languages.isNotEmpty) return languages;
+    }
+    return Language.code == 'en' ? const [] : const ['en'];
+  }
+
+  static const _countryLanguagesByCode = <String, List<String>>{
+    'de': ['de'],
+    'at': ['de'],
+    'ch': ['de', 'fr', 'it'],
+    'li': ['de'],
+    'lu': ['lb', 'fr', 'de'],
+    'be': ['nl', 'fr', 'de'],
+    'nl': ['nl'],
+    'fr': ['fr'],
+    'it': ['it'],
+    'es': ['es'],
+    'pt': ['pt'],
+    'gb': ['en'],
+    'ie': ['en', 'ga'],
+    'dk': ['da'],
+    'se': ['sv'],
+    'no': ['no'],
+    'fi': ['fi'],
+    'is': ['is'],
+    'pl': ['pl'],
+    'cz': ['cs'],
+    'sk': ['sk'],
+    'hu': ['hu'],
+    'si': ['sl'],
+    'hr': ['hr'],
+    'rs': ['sr'],
+    'ro': ['ro'],
+    'bg': ['bg'],
+    'gr': ['el'],
+    'tr': ['tr'],
+    'ee': ['et'],
+    'lv': ['lv'],
+    'lt': ['lt'],
+    'ua': ['uk'],
+    'ru': ['ru'],
+    'us': ['en'],
+    'ca': ['en', 'fr'],
+    'au': ['en'],
+    'nz': ['en'],
+    'jp': ['ja'],
+    'cn': ['zh'],
+    'br': ['pt'],
+    'mx': ['es'],
+    'ar': ['es'],
+    'za': ['en', 'af'],
+    'in': ['en', 'hi'],
+  };
+
+  /// Namenssuche bei genau einer Wikipedia. `null` heißt: Die Abfrage ist
+  /// gescheitert. [exactOnly] lässt nur exakt gleiche Namen oder Artikel an
+  /// derselben Adresse durch – für die Sprachen des Landes.
+  Future<List<WikiArticle>?> _searchByName(
+    String host,
+    GeoPoint point,
+    String name, {
+    required int limit,
+    bool exactOnly = false,
+  }) async {
+    final uri = Uri.https(host, '/w/api.php', {
       'action': 'query',
       'generator': 'search',
       'gsrsearch': _searchQuery(name),
       'gsrlimit': '${limit + 2}',
       'gsrnamespace': '0',
-      'prop': 'extracts|pageimages|coordinates',
+      'prop': 'extracts|pageimages|coordinates|pageprops',
+      'ppprop': 'wikibase_item',
       'exintro': '1',
       'explaintext': '1',
       'exlimit': 'max',
@@ -81,13 +203,24 @@ class WikipediaSource implements WikiSource {
       'origin': '*',
     });
 
-    // Nur was den Namen trägt: die Volltextsuche findet sonst auch Artikel,
-    // in denen der Name nur irgendwo im Text steht.
-    final result = (await _fetch(uri, point))
-        .where((article) => _relevant(name, article.title))
+    final fetched = await _fetch(uri, point);
+    if (fetched == null) return null;
+    return fetched
+        .where(
+          (article) => exactOnly
+              ? _sameName(name, article.title) || _sameAddress(point, article)
+              : _relevant(name, article.title),
+        )
         .toList(growable: false);
-    _cache[key] = result;
-    return result;
+  }
+
+  bool _sameName(String placeName, String title) =>
+      normalizeSearchText(placeName) == normalizeSearchText(title);
+
+  /// „An derselben Adresse": der Artikelpunkt liegt höchstens 50 m entfernt.
+  bool _sameAddress(GeoPoint origin, WikiArticle article) {
+    final point = article.point;
+    return point != null && distanceMeters(origin, point) <= 50;
   }
 
   /// Geosuche, mit wachsendem Radius, bis genug Artikel beisammen sind.
@@ -134,7 +267,8 @@ class WikipediaSource implements WikiSource {
       'ggscoord': '${point.lat}|${point.lon}',
       'ggsradius': '${radiusMeters.round()}',
       'ggslimit': '${limit + 5}',
-      'prop': 'extracts|pageimages|coordinates',
+      'prop': 'extracts|pageimages|coordinates|pageprops',
+      'ppprop': 'wikibase_item',
       'exintro': '1',
       'explaintext': '1',
       'exlimit': 'max',
@@ -146,6 +280,7 @@ class WikipediaSource implements WikiSource {
     });
 
     final articles = await _fetch(uri, point);
+    if (articles == null) return const [];
     if (articles.isEmpty) {
       _cache[key] = const [];
       return const [];
@@ -156,26 +291,29 @@ class WikipediaSource implements WikiSource {
     return result;
   }
 
-  /// Eine Abfrage ausführen und die Seiten in Artikel verwandeln. Fehler und
-  /// leere Antworten ergeben eine leere Liste.
-  Future<List<WikiArticle>> _fetch(Uri uri, GeoPoint origin) async {
+  /// Eine Abfrage ausführen und die Seiten in Artikel verwandeln.
+  ///
+  /// `null` heißt: Die Abfrage ist gescheitert (Netz, Timeout, 429, kaputte
+  /// Antwort) – das darf nicht als leerer Treffer im Zwischenspeicher landen.
+  /// Eine gültige Antwort ohne Seiten ergibt dagegen `[]`.
+  Future<List<WikiArticle>?> _fetch(Uri uri, GeoPoint origin) async {
     try {
       final response = await _client
           .get(uri, headers: {'Accept': 'application/json'})
           .timeout(const Duration(seconds: 10));
-      if (response.statusCode != 200) return const [];
+      if (response.statusCode != 200) return null;
       final data = jsonDecode(utf8.decode(response.bodyBytes));
-      if (data is! Map) return const [];
+      if (data is! Map) return null;
 
       final pages = data['query']?['pages'];
       if (pages is! Map) return const [];
 
       return pages.values
-          .map((page) => _toArticle(page, origin))
+          .map((page) => _toArticle(page, origin, uri.host))
           .whereType<WikiArticle>()
           .toList();
     } catch (_) {
-      return const [];
+      return null;
     }
   }
 
@@ -208,7 +346,7 @@ class WikipediaSource implements WikiSource {
   static final _searchOperators = RegExp(r'[+\-!(){}<>"~*?:\\/|&]');
   static final _spaces = RegExp(r'\s+');
 
-  WikiArticle? _toArticle(Object? page, GeoPoint origin) {
+  WikiArticle? _toArticle(Object? page, GeoPoint origin, String host) {
     if (page is! Map) return null;
     final title = page['title'];
     final extract = page['extract'];
@@ -228,15 +366,19 @@ class WikipediaSource implements WikiSource {
 
     final thumbnail = page['thumbnail'];
     final thumbUrl = thumbnail is Map ? thumbnail['source'] as String? : null;
+    final props = page['pageprops'];
+    final wikidataId =
+        props is Map ? props['wikibase_item'] as String? : null;
 
     return WikiArticle(
       title: title,
       extract: extract.trim(),
-      url: 'https://$_host/wiki/'
+      url: 'https://$host/wiki/'
           '${Uri.encodeComponent(title.replaceAll(' ', '_'))}',
       thumbnailUrl: thumbUrl,
       point: point,
       distanceMeters: point == null ? null : distanceMeters(origin, point),
+      wikidataId: wikidataId,
     );
   }
 

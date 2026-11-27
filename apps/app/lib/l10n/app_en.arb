@@ -286,6 +286,8 @@
   },
   "keyBodyUnlock": "Enter your passphrase to sign the review.",
   "passphrase": "Passphrase",
+  "passphraseMangrove": "Mangrove ID passphrase",
+  "passphraseWrongMangrove": "The Mangrove ID passphrase is not correct.",
   "passphraseRepeat": "Repeat passphrase",
   "passphraseMismatch": "The passphrases do not match.",
   "passphraseEmpty": "Please enter a passphrase.",
@@ -304,6 +306,15 @@
   "publishLock": "Lock key",
   "backupSaved": "Backup saved as a file.",
   "settingsTitle": "Settings",
+  "settingsMangroveTitle": "Mangrove reviews",
+  "settingsMangroveHint": "Nickname, signing key and your reviews",
+  "settingsDataTitle": "Export/import data",
+  "settingsDataHint": "Places, lists, settings and signing key as one file",
+  "settingsWikipediaHint": "Section in place details and name search",
+  "settingsWikipediaTitle": "Wikipedia",
+  "settingsLegalTitle": "Legal",
+  "settingsLegalHint": "Licences and notices",
+  "settingsBack": "Back",
   "keySection": "Signing key",
   "keyExplain": "The key signs your reviews when you publish them to Mangrove. It stays on this device; Mangrove only receives the public part.",
   "keyNone": "No signing key stored.",
@@ -329,6 +340,11 @@
   "keyRestored": "Key restored.",
   "keyBackupNow": "Back up now",
   "keyLocked": "Key locked.",
+  "progressCreatingKey": "Creating key …",
+  "progressRestoringKey": "Checking backup …",
+  "progressUnlocking": "Unlocking key …",
+  "progressEncryptingExport": "Encrypting export …",
+  "progressDecryptingImport": "Decrypting import …",
   "keyReplaceTitle": "Replace the existing key?",
   "keyReplaceBody": "A key is already stored (fingerprint {fingerprint}). A backup replaces it. Reviews signed with the old key can no longer be edited or deleted afterwards - not even with the new backup. The list of published reviews here is cleared as well. Back up the existing key first if you want to keep it.",
   "@keyReplaceBody": {
@@ -361,6 +377,101 @@
   },
   "backupImpossibleTitle": "Backup not possible here",
   "backupImpossibleBody": "This platform has no file dialog, so the key cannot be backed up here. Strongly recommended: back it up in the browser version of the app. Without a backup file the identity is gone as soon as the browser data is cleared – and your reviews can then no longer be edited or deleted.",
+  "dataSection": "My data",
+  "dataExplain": "Places, lists, settings and the signing key as one file. Open as JSON for other tools, or encrypted with its own passphrase. The signing key stays additionally protected by its Mangrove passphrase.",
+  "dataExport": "Export data",
+  "dataImport": "Import data",
+  "dataExportTitle": "Export data",
+  "dataExportExplain": "The export contains your places, lists and settings. You can include the signing key. Unencrypted, everything except the key can be read with any text editor; even then the key is present only as an encrypted envelope. Encrypted, a separate passphrase protects the whole file. This export passphrase is new and independent of your Mangrove ID passphrase.",
+  "dataExportPlain": "Unencrypted",
+  "dataExportEncrypted": "Encrypted",
+  "dataExportIncludeIdentity": "Include Mangrove ID",
+  "dataExportIdentityNeedsPassphrase": "The key stays protected by the Mangrove ID passphrase. That passphrase is still needed to unlock and sign after an import.",
+  "dataExportWithoutIdentity": "Without the tick, the Mangrove ID stays on this device; the export then contains only places, lists and settings.",
+  "dataExportPassphraseTitle": "Passphrase for the export",
+  "dataExportPassphraseBody": "This passphrase protects only this export file. It is not the passphrase of your Mangrove ID, is not stored anywhere, and without it the file cannot be opened again. At least {min} characters.",
+  "@dataExportPassphraseBody": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "dataExportSaved": "Data saved as {name}.",
+  "@dataExportSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dataExportRejected": "The browser did not accept the download. No export file exists.",
+  "dataExportFailed": "Export failed: {reason}",
+  "@dataExportFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "dataPicking": "Choose an export file …",
+  "dataImportPassphraseTitle": "Open encrypted export",
+  "dataImportPassphraseBody": "The file is encrypted with the export passphrase. That is a different passphrase from the one for your Mangrove ID.",
+  "dataImportConfirmTitle": "Import data?",
+  "dataImportConfirmBody": "The import takes over {saved} entries and keeps {kept}.",
+  "@dataImportConfirmBody": {
+    "placeholders": {
+      "saved": {
+        "type": "int"
+      },
+      "kept": {
+        "type": "int"
+      }
+    }
+  },
+  "dataImportOverwriteWarning": "{overwritten} entries overwrite the existing state. If you want to keep the current state, export it first.",
+  "@dataImportOverwriteWarning": {
+    "placeholders": {
+      "overwritten": {
+        "type": "int"
+      }
+    }
+  },
+  "dataImportSettingsChange": "The settings from the file are taken over as well.",
+  "dataImportIncludeIdentity": "Take over the signing key from the file",
+  "dataImportIdentityNeedsPassphrase": "To take it over, the app now asks for the Mangrove ID passphrase – not the export passphrase – and uses it to fetch your own reviews.",
+  "dataImportWithoutIdentity": "The signing key from the file is not taken over; an existing one on this device stays unchanged.",
+  "dataImportIdentityIncluded": "The signing key from the file is taken over. The app now asks for your Mangrove ID passphrase, checks and unlocks the key, and then fetches your own reviews. This is not the export passphrase.",
+  "dataImportUnlockTitle": "Unlock Mangrove ID",
+  "dataImportUnlockBody": "The signing key will be taken over. Now enter the passphrase of your Mangrove ID, not the export passphrase. This checks and unlocks the key, then fetches your own reviews.",
+  "dataImportAbortedTitle": "Import cancelled",
+  "dataImportAbortedBody": "The import was cancelled. No user data was taken over. You can try again or import the user data without the Mangrove ID.",
+  "progressFetchingReviews": "Fetching your reviews …",
+  "dataImportIdentityReplaced": "Warning: An existing signing key is replaced. Reviews signed with the old key can then no longer be edited or deleted. The list of published reviews is cleared.",
+  "dataImportExportFirstHint": "Before importing, you can back up the current state to a file.",
+  "dataImportExportFirst": "Export first",
+  "dataImportConfirm": "Import and overwrite",
+  "dataImportKeyInstalled": "Signing key taken over.",
+  "dataImportDone": "Data imported: {saved} taken over, {kept} kept.",
+  "@dataImportDone": {
+    "placeholders": {
+      "saved": {
+        "type": "int"
+      },
+      "kept": {
+        "type": "int"
+      }
+    }
+  },
+  "dataImportNothing": "Nothing to take over – the existing state is the same age or newer everywhere.",
+  "dataImportFailed": "Import failed: {reason}",
+  "@dataImportFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "licensesTitle": "Licences of bundled packages",
   "publishNoKeyTitle": "No signing key yet",
   "publishNoKeyBody": "Nothing can be published without a signing key – it is what signs the review. You can create one in the settings and back it up right there. If you would rather not, save the review privately above.",

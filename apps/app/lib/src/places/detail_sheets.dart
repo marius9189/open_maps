@@ -499,16 +499,30 @@ class _PlaceDetails extends StatelessWidget {
   }
 }
 
-class _PlaceDetailsBody extends StatelessWidget {
+class _PlaceDetailsBody extends StatefulWidget {
   const _PlaceDetailsBody({required this.state, required this.place});
 
   final AppState state;
   final Place place;
 
   @override
+  State<_PlaceDetailsBody> createState() => _PlaceDetailsBodyState();
+}
+
+class _PlaceDetailsBodyState extends State<_PlaceDetailsBody> {
+  String? _countryCode;
+
+  void _setCountryCode(String? code) {
+    if (!mounted || code == null || code == _countryCode) return;
+    setState(() => _countryCode = code);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
+    final place = widget.place;
+    final state = widget.state;
     final point = GeoPoint(place.lat, place.lon);
 
     return Column(
@@ -555,6 +569,7 @@ class _PlaceDetailsBody extends StatelessWidget {
             point: point,
             name: place.name,
             sourceRef: place.sourceRef,
+            onCountryCode: _setCountryCode,
           ),
         if (state.wikiNearby)
           WikiSection(
@@ -562,6 +577,7 @@ class _PlaceDetailsBody extends StatelessWidget {
             point: point,
             name: place.name,
             nameSearch: state.wikiNameSearch,
+            countryCode: _countryCode,
           ),
         const Divider(height: 32),
         Text(l10n.reviews, style: theme.textTheme.titleMedium),
@@ -684,6 +700,7 @@ class _PoiDetailsState extends State<_PoiDetails> {
   /// `sourceRef`, sonst über die Duplikatregel (25 m, gleicher Name).
   Place? _existing;
   bool _looking = true;
+  String? _countryCode;
 
   Future<void> _findExisting() async {
     final state = widget.state;
@@ -703,6 +720,11 @@ class _PoiDetailsState extends State<_PoiDetails> {
       _existing = found;
       _looking = false;
     });
+  }
+
+  void _setCountryCode(String? code) {
+    if (!mounted || code == null || code == _countryCode) return;
+    setState(() => _countryCode = code);
   }
 
   /// „Merken": speichert den POI. Danach bleibt das Blatt stehen und der Knopf
@@ -818,6 +840,7 @@ class _PoiDetailsState extends State<_PoiDetails> {
           point: widget.point,
           name: widget.name,
           sourceRef: widget.sourceRef,
+          onCountryCode: _setCountryCode,
         ),
         if (widget.state.wikiNearby)
           WikiSection(
@@ -825,6 +848,7 @@ class _PoiDetailsState extends State<_PoiDetails> {
             point: widget.point,
             name: widget.name,
             nameSearch: widget.state.wikiNameSearch,
+            countryCode: _countryCode,
           ),
         const Divider(height: 32),
         Text(l10n.reviews, style: theme.textTheme.titleMedium),

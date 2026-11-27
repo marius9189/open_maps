@@ -161,6 +161,51 @@ class ReviewIdentityStore {
       ? null
       : const JsonEncoder.withIndent('  ').convert(_vault);
 
+  /// Der umhüllte Schlüssel für den Datenexport – als Kopie, damit niemand
+  /// versehentlich den laufenden Umschlag verändert.
+  Map<String, dynamic>? exportVault() =>
+      _vault == null ? null : Map<String, dynamic>.from(_vault!);
+
+  /// Übernimmt einen umhüllten Schlüssel aus einem Datenimport. [unlocked] ist
+  /// gesetzt, wenn die Passphrase davor schon geprüft wurde; dann entfällt die
+  /// zweite Schlüsselableitung. [replaceExisting] muss ausdrücklich bestätigt
+  /// sein, wenn schon ein Schlüssel liegt.
+  Future<void> installVault(
+    Map<String, dynamic> vault, {
+    required bool replaceExisting,
+    ReviewIdentity? unlocked,
+  }) async {
+    if (!IdentityVault.isVault(vault)) {
+      throw VaultException(
+        'Der Signaturschlüssel in der Datei ist unbrauchbar.',
+      );
+    }
+    if (_vault != null && !replaceExisting) {
+      throw VaultException(
+        'Es liegt schon ein Schlüssel da. Ihn zu ersetzen muss ausdrücklich '
+        'bestätigt werden.',
+      );
+    }
+    await _store(Map<String, dynamic>.from(vault));
+    _unlocked = unlocked;
+    // Wer eine Datei mit Schlüssel einliest, hat eine Sicherung.
+    await markBackedUp();
+  }
+
+  /// Übernimmt einen bereits geprüften, entsperrten Schlüssel, wenn der
+  /// Umschlag in der Ablage derselbe ist. Das spart die zweite
+  /// Schlüsselableitung nach einem Import.
+  void adoptUnlocked(ReviewIdentity identity) {
+    final vault = _vault;
+    if (vault == null) throw VaultException('Kein Schlüssel vorhanden.');
+    final kid = IdentityVault.kidOf(vault);
+    final stored = kid == null ? null : ReviewIdentity.fingerprintOfPem(kid);
+    if (stored != identity.fingerprint) {
+      throw VaultException('Der entsperrte Schlüssel passt nicht zur Ablage.');
+    }
+    _unlocked = identity;
+  }
+
   /// Stellt eine Sicherung wieder her und entsperrt sie gleich.
   ///
   /// Der eingelesene Umschlag wird dabei **neu umschlossen**: mit unserem
