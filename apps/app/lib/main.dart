@@ -27,6 +27,9 @@ Future<void> main() async {
     store: store,
     profile: profile,
     search: PhotonSearch(),
+    // Ohne Endpunkt fragt der Rückfall keinen Server; die Suche fällt dann
+    // auf Photon zurück. Einen geprüften Overpass-Endpunkt hier eintragen,
+    // sobald einer feststeht (siehe docs/plan-private.md).
     categorySearch: PoiFileCategorySearch(fallback: OverpassCategorySearch()),
     reviews: MangroveReviewSource(),
     details: NominatimPoiDetailsSource(),

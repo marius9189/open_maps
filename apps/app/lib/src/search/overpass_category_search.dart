@@ -11,14 +11,12 @@ class OverpassCategorySearch implements CategorySearchProvider {
     http.Client? client,
     List<String>? endpoints,
   })  : _client = client ?? http.Client(),
-        _endpoints = endpoints ?? _defaultEndpoints;
+        _endpoints = endpoints ?? const [];
 
-  static const _defaultEndpoints = [
-    'https://overpass-api.de/api/interpreter',
-    'https://overpass.kumi.systems/api/interpreter',
-    'https://overpass.private.coffee/api/interpreter',
-    'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
-  ];
+  // Kein Standard-Endpunkt: den öffentlichen Spiegeln wird nicht vertraut.
+  // Wer die Suche nutzen will, übergibt einen geprüften Endpunkt.
+  // TODO: vertrauenswürdigen Overpass-Server/API festlegen und eintragen
+  // (siehe docs/plan-private.md, Offene Punkte).
 
   /// Ein ausgefallener Endpunkt wird eine Minute nicht mehr gefragt. Vorher
   /// galt eine einzige Störung fünf Minuten lang für alle Endpunkte – jede
@@ -47,6 +45,9 @@ class OverpassCategorySearch implements CategorySearchProvider {
   }) async {
     final tags = osmTagsForCategory(categoryId);
     if (tags.isEmpty) return const [];
+    if (_endpoints.isEmpty) {
+      throw StateError('Kein Overpass-Endpunkt eingestellt.');
+    }
 
     final origin =
         near ?? within?.center ?? const GeoPoint(52.3759, 9.7320);

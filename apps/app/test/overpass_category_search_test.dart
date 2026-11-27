@@ -154,4 +154,20 @@ void main() {
 
     expect(calls, 1);
   });
+
+  test('ohne Endpunkt wird kein Server gefragt', () async {
+    var calls = 0;
+    final provider = OverpassCategorySearch(
+      client: MockClient((_) async {
+        calls++;
+        return http.Response('{}', 200);
+      }),
+    );
+
+    await expectLater(
+      provider.searchCategory('bakery', near: const GeoPoint(52.3759, 9.7320)),
+      throwsStateError,
+    );
+    expect(calls, 0);
+  });
 }
