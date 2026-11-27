@@ -56,15 +56,21 @@ stehen im [README](../README.md).
   Mangrove eine hat; die Kurzfassung kommt aus `/subject/...` und wird pro
   Geo-URI gecacht. Am Ende der Liste lädt „Weitere Treffer laden" jeweils
   zehn mehr (Photon bis 50); die Kamera bleibt dabei stehen.
-- **Wikipedia in der Nähe:** Geosuche im Umkreis (600 m). Der Abschnitt zeigt
-  die drei am besten passenden Artikel als durchwischbare Slideshow
-  (Einleitung als reiner Text, Vorschaubild; „mehr" klappt den Text auf,
-  „Artikel" öffnet die Seite). „Weitere laden" füllt mit den nächstgelegenen
-  Nachbarartikeln auf, bis zu zehn Einträge. Zuerst kommen immer die Treffer
-  zum Ortsnamen (Titel enthält den Namen oder beide teilen ein
-  aussagekräftiges Wort); ohne solchen Treffer bleibt der Abschnitt weg, damit
-  kein Nachbargebäude als Ortsartikel erscheint. Inhalte CC BY-SA 4.0, Quelle
-  wird angezeigt.
+- **Wikipedia in der Nähe:** Geosuche im Umkreis. Der Abschnitt zeigt drei
+  Artikel als durchwischbare Slideshow (Einleitung als reiner Text,
+  Vorschaubild; „mehr" klappt den Text auf, „Artikel" öffnet die Seite), per
+  Pfeil oder Wischen blätterbar; „Weitere laden" als letzte Kachel füllt auf
+  bis zu zehn Artikel auf. Zuerst stehen die Treffer zum Ortsnamen (Titel
+  enthält den Namen oder beide teilen ein aussagekräftiges Wort), dahinter die
+  nächstgelegenen Nachbarartikel. Reichen 600 m nicht für drei Artikel, wächst
+  der Radius über 5 km auf 10 km (mehr erlaubt die Geosuche nicht). Neben der
+  Geosuche läuft eine Namenssuche der Wikipedia, damit auch Ketten und Läden
+  mit eigenem Artikel erscheinen, deren Artikel keine Koordinaten am Standort
+  hat (etwa „Becker + Flöge"); solche Namenstreffer stehen vorn. Inhalte
+  CC BY-SA 4.0, Quelle wird angezeigt. Der ganze Abschnitt lässt sich in den
+  Einstellungen abschalten, die Namenssuche darin eigens; die Wahlen liegen als
+  `wikiNearby` und `wikiNameSearch` in den Einstellungen und gelten für alle
+  Orte.
 - **POI-Details aus OSM:** Adresse, Öffnungszeiten, Website, Telefon,
   Barrierefreiheit und Betreiber kommen über Nominatim (`lookup` bei bekannter
   OSM-ID, sonst `reverse`, sonst Namenssuche im Umkreis). Dazu der Freitext aus

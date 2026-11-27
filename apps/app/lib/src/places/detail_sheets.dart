@@ -8,6 +8,7 @@ import 'package:pointer_interceptor/pointer_interceptor.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../app_state.dart';
 import '../categories.dart';
+import '../widgets/copy_menu.dart';
 import '../widgets/reviews_section.dart';
 import 'own_review.dart';
 import 'publish_review.dart';
@@ -434,11 +435,15 @@ class _PanelHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleMedium,
+                CopyMenu(
+                  value: title,
+                  label: AppLocalizations.of(context).nameLabel,
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium,
+                  ),
                 ),
                 if (subtitle != null)
                   Text(
@@ -551,7 +556,13 @@ class _PlaceDetailsBody extends StatelessWidget {
             name: place.name,
             sourceRef: place.sourceRef,
           ),
-        WikiSection(source: state.wiki, point: point, name: place.name),
+        if (state.wikiNearby)
+          WikiSection(
+            source: state.wiki,
+            point: point,
+            name: place.name,
+            nameSearch: state.wikiNameSearch,
+          ),
         const Divider(height: 32),
         Text(l10n.reviews, style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
@@ -565,6 +576,10 @@ class _PlaceDetailsBody extends StatelessWidget {
             syncSource: ownReviewSourceOf(state.reviews),
             locale: state.locale,
             onLocaleChanged: state.setLocale,
+            wikiNearby: state.wikiNearby,
+            onWikiNearbyChanged: state.setWikiNearby,
+            wikiNameSearch: state.wikiNameSearch,
+            onWikiNameSearchChanged: state.setWikiNameSearch,
             onWritten: (subject) => _forgetCachedReviews(state, subject),
           ),
         ],
@@ -804,11 +819,13 @@ class _PoiDetailsState extends State<_PoiDetails> {
           name: widget.name,
           sourceRef: widget.sourceRef,
         ),
-        WikiSection(
-          source: widget.state.wiki,
-          point: widget.point,
-          name: widget.name,
-        ),
+        if (widget.state.wikiNearby)
+          WikiSection(
+            source: widget.state.wiki,
+            point: widget.point,
+            name: widget.name,
+            nameSearch: widget.state.wikiNameSearch,
+          ),
         const Divider(height: 32),
         Text(l10n.reviews, style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
@@ -826,6 +843,10 @@ class _PoiDetailsState extends State<_PoiDetails> {
             syncSource: ownReviewSourceOf(widget.state.reviews),
             locale: widget.state.locale,
             onLocaleChanged: widget.state.setLocale,
+            wikiNearby: widget.state.wikiNearby,
+            onWikiNearbyChanged: widget.state.setWikiNearby,
+            wikiNameSearch: widget.state.wikiNameSearch,
+            onWikiNameSearchChanged: widget.state.setWikiNameSearch,
             onWritten: (subject) =>
                 _forgetCachedReviews(widget.state, subject),
           ),

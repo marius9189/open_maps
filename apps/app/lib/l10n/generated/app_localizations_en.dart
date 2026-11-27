@@ -339,6 +339,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wikiLoadMore => 'Load more';
 
   @override
+  String get wikiNearbyExplain => 'Shows nearby articles on places.';
+
+  @override
+  String get wikiNameSearch => 'Name search';
+
+  @override
+  String get wikiNameSearchExplain =>
+      'Also show articles for chains and shops with their own Wikipedia article.';
+
+  @override
   String get less => 'less';
 
   @override

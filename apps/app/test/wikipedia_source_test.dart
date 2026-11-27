@@ -6,9 +6,8 @@ import 'package:http/testing.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 import 'package:open_maps/src/wiki/wikipedia_source.dart';
 
-/// Prüft, dass Artikel zum Ortsnamen zuerst kommen und Nachbarn nur
-/// gekennzeichnet angehängt werden – die reine Geosuche liefert sonst das
-/// Nachbargebäude.
+/// Prüft, dass Artikel zum Ortsnamen zuerst kommen, Nachbarn nicht mehr
+/// ausgefiltert werden und der Umkreis wächst, wenn zu wenig da ist.
 void main() {
   Map<String, dynamic> page({
     required int id,
@@ -40,7 +39,7 @@ void main() {
     });
   }
 
-  test('fremder Artikel im Umkreis zählt nur als Nachbar', () async {
+  test('fremder Artikel im Umkreis kommt trotzdem durch', () async {
     final source = WikipediaSource(
       client: client([
         page(id: 1, title: 'Altenburgisches Palais', lat: 52.3758, lon: 9.7321),
@@ -52,7 +51,7 @@ void main() {
       name: "Bull's Kitchen",
     );
 
-    expect(articles.single.nameMatch, isFalse);
+    expect(articles.single.title, 'Altenburgisches Palais');
   });
 
   test('passender Artikel steht vor dem Nachbarn', () async {
@@ -72,8 +71,6 @@ void main() {
       'Am Steintor (Hannover)',
       'Altenburgisches Palais',
     ]);
-    expect(articles.first.nameMatch, isTrue);
-    expect(articles.last.nameMatch, isFalse);
   });
 
   test('Namensbezug schlägt Nähe', () async {
@@ -105,6 +102,125 @@ void main() {
     );
 
     expect(articles.single.title, 'Neues Rathaus (Hannover)');
-    expect(articles.single.nameMatch, isTrue);
+  });
+
+  test('weiter suchen, wenn der enge Umkreis zu wenig hat', () async {
+    final source = WikipediaSource(
+      client: MockClient((request) async {
+        final radius =
+            int.parse(request.url.queryParameters['ggsradius'] ?? '0');
+        final pages = radius <= 600
+            ? [page(id: 1, title: 'Rathaus', lat: 52.37, lon: 9.73)]
+            : [
+                page(id: 1, title: 'Rathaus', lat: 52.37, lon: 9.73),
+                page(id: 2, title: 'Altes Rathaus', lat: 52.38, lon: 9.74),
+                page(id: 3, title: 'Rathausplatz', lat: 52.39, lon: 9.75),
+              ];
+        return http.Response(
+          jsonEncode({
+            'query': {
+              'pages': {for (final p in pages) '${p['pageid']}': p},
+            },
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+
+    final articles = await source.near(
+      const GeoPoint(52.37, 9.73),
+      name: 'Rathaus',
+    );
+
+    expect(articles, hasLength(3));
+  });
+
+  test('Artikel zum Namen kommt vor den Nachbarn', () async {
+    String? searchQuery;
+    final source = WikipediaSource(
+      client: MockClient((request) async {
+        final isSearch = request.url.queryParameters['generator'] == 'search';
+        if (isSearch) {
+          searchQuery = request.url.queryParameters['gsrsearch'];
+        }
+        final pages = isSearch
+            ? <Map<String, dynamic>>[
+                {
+                  'pageid': 1,
+                  'title': 'Becker + Flöge',
+                  'extract': 'Apotheke in Hannover.',
+                },
+              ]
+            : [
+                page(
+                  id: 2,
+                  title: 'Garnisonschule (Hannover)',
+                  lat: 52.3758,
+                  lon: 9.7321,
+                ),
+              ];
+        return http.Response(
+          jsonEncode({
+            'query': {
+              'pages': {for (final p in pages) '${p['pageid']}': p},
+            },
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+
+    final articles = await source.near(
+      const GeoPoint(52.3759, 9.7320),
+      name: 'becker + flöge',
+    );
+
+    // Der Kettenartikel hat keine Koordinaten am Standort, kommt aber über die
+    // Namenssuche.
+    expect(articles.first.title, 'Becker + Flöge');
+    // Das `+` darf nicht als Suchoperator beim Aufruf landen.
+    expect(searchQuery, 'becker flöge');
+  });
+
+  test('ohne Namenssuche bleibt es bei der Geosuche', () async {
+    final source = WikipediaSource(
+      client: MockClient((request) async {
+        final pages = request.url.queryParameters['generator'] == 'search'
+            ? <Map<String, dynamic>>[
+                {
+                  'pageid': 1,
+                  'title': 'Becker + Flöge',
+                  'extract': 'Apotheke in Hannover.',
+                },
+              ]
+            : [
+                page(
+                  id: 2,
+                  title: 'Garnisonschule (Hannover)',
+                  lat: 52.3758,
+                  lon: 9.7321,
+                ),
+              ];
+        return http.Response(
+          jsonEncode({
+            'query': {
+              'pages': {for (final p in pages) '${p['pageid']}': p},
+            },
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+
+    final articles = await source.near(
+      const GeoPoint(52.3759, 9.7320),
+      name: 'becker + flöge',
+      nameSearch: false,
+    );
+
+    expect(articles.single.title, 'Garnisonschule (Hannover)');
   });
 }

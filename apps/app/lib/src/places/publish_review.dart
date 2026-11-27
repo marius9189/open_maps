@@ -29,6 +29,10 @@ class PublishReviewSection extends StatefulWidget {
     this.syncSource,
     this.locale,
     this.onLocaleChanged,
+    this.wikiNearby = true,
+    this.onWikiNearbyChanged,
+    this.wikiNameSearch = true,
+    this.onWikiNameSearchChanged,
     this.onWritten,
     this.client,
     this.files = const BrowserBackupFiles(),
@@ -45,6 +49,12 @@ class PublishReviewSection extends StatefulWidget {
   /// Sprache der Oberfläche, damit die Einstellungen sie anbieten können.
   final Locale? locale;
   final ValueChanged<Locale?>? onLocaleChanged;
+
+  /// Wikipedia-Schalter, damit die Einstellungen ihn zeigen können.
+  final bool wikiNearby;
+  final ValueChanged<bool>? onWikiNearbyChanged;
+  final bool wikiNameSearch;
+  final ValueChanged<bool>? onWikiNameSearchChanged;
 
   /// Wird nach jedem Schreiben mit dem Subjekt gerufen, damit die Umgebung
   /// Zwischenspeicher verwerfen und Listen neu holen kann.
@@ -430,6 +440,10 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
       source: widget.syncSource,
       locale: widget.locale,
       onLocaleChanged: widget.onLocaleChanged,
+      wikiNearby: widget.wikiNearby,
+      onWikiNearbyChanged: widget.onWikiNearbyChanged,
+      wikiNameSearch: widget.wikiNameSearch,
+      onWikiNameSearchChanged: widget.onWikiNameSearchChanged,
       files: widget.files,
     );
     if (mounted) setState(_load);
@@ -750,6 +764,10 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
                       source: widget.syncSource,
                       locale: widget.locale,
                       onLocaleChanged: widget.onLocaleChanged,
+                      wikiNearby: widget.wikiNearby,
+                      onWikiNearbyChanged: widget.onWikiNearbyChanged,
+                      wikiNameSearch: widget.wikiNameSearch,
+                      onWikiNameSearchChanged: widget.onWikiNameSearchChanged,
                       files: widget.files,
                     );
                     if (mounted) setState(_load);

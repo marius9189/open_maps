@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:open_maps_core/open_maps_core.dart';
-import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../widgets/async_section.dart';
+import '../widgets/copy_menu.dart';
 
 /// Adresse, Öffnungszeiten, Website und Telefon zu einem Ort. Kommt aus
 /// OpenStreetMap; Fehler bleiben still, die Bewertungen stehen darüber.
@@ -130,7 +129,7 @@ class _Body extends StatelessWidget {
   }
 }
 
-class _Row extends StatefulWidget {
+class _Row extends StatelessWidget {
   const _Row({
     required this.icon,
     required this.label,
@@ -143,65 +142,29 @@ class _Row extends StatefulWidget {
   final String value;
   final String? link;
 
-  @override
-  State<_Row> createState() => _RowState();
-}
-
-class _RowState extends State<_Row> {
-  final _menu = MenuController();
-
-  Future<void> _copy() async {
-    await Clipboard.setData(ClipboardData(text: widget.value));
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppLocalizations.of(context).copied(widget.label))),
-    );
-  }
-
-  Future<void> _open() async {
-    final target = widget.link;
+  Future<void> _open(BuildContext context) async {
+    final target = link;
     if (target == null) return;
     final uri = Uri.tryParse(target);
     if (uri == null) return;
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
-  /// Langes Drücken (Touch) oder Rechtsklick (Desktop) öffnet „Feld
-  /// kopieren". Kein Knopf in der Zeile: der nahm das Feld selbst in Beschlag.
-  /// `MenuAnchor` statt `showMenu`: sein Menü landet im Overlay hinter dem
-  /// Detail-Blatt, das selbst ein Overlay-Eintrag ist – mit `showMenu` wäre es
-  /// unsichtbar darüber.
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
-      child: MenuAnchor(
-        controller: _menu,
-        menuChildren: [
-          // Das Menü ist ein eigener Overlay-Eintrag über der HTML-Karte.
-          PointerInterceptor(
-            child: MenuItemButton(
-              onPressed: _copy,
-              child: Text(AppLocalizations.of(context).copyLabel(widget.label)),
-            ),
-          ),
-        ],
-        builder: (context, controller, child) => GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onLongPressStart: (details) =>
-              _openMenuAt(context, controller, details.globalPosition),
-          onSecondaryTapDown: (details) =>
-              _openMenuAt(context, controller, details.globalPosition),
-          child: child!,
-        ),
+      child: CopyMenu(
+        value: value,
+        label: label,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 2),
               child: Icon(
-                widget.icon,
+                icon,
                 size: 18,
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -212,20 +175,20 @@ class _RowState extends State<_Row> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    widget.label,
+                    label,
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                   InkWell(
-                    onTap: widget.link == null ? null : _open,
+                    onTap: link == null ? null : () => _open(context),
                     child: Text(
-                      widget.value,
+                      value,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: widget.link == null
+                        color: link == null
                             ? null
                             : theme.colorScheme.primary,
-                        decoration: widget.link == null
+                        decoration: link == null
                             ? null
                             : TextDecoration.underline,
                       ),
@@ -237,17 +200,6 @@ class _RowState extends State<_Row> {
           ],
         ),
       ),
-    );
-  }
-
-  void _openMenuAt(
-    BuildContext context,
-    MenuController controller,
-    Offset globalPosition,
-  ) {
-    final box = context.findRenderObject() as RenderBox?;
-    controller.open(
-      position: box == null ? null : box.globalToLocal(globalPosition),
     );
   }
 }

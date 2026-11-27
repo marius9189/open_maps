@@ -9,5 +9,6 @@ abstract interface class WikiSource {
     String? name,
     double radiusMeters = 600,
     int limit = 3,
+    bool nameSearch = true,
   });
 }

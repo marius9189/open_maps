@@ -1162,6 +1162,10 @@ class _MapPageState extends State<MapPage> {
       source: ownReviewSourceOf(_state.reviews),
       locale: _state.locale,
       onLocaleChanged: _state.setLocale,
+      wikiNearby: _state.wikiNearby,
+      onWikiNearbyChanged: _state.setWikiNearby,
+      wikiNameSearch: _state.wikiNameSearch,
+      onWikiNameSearchChanged: _state.setWikiNameSearch,
     ));
     if (mounted) setState(() {});
   }
