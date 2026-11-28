@@ -354,7 +354,7 @@ void main() {
 
     Future<void> tapPublish(WidgetTester tester) async {
       await tester.tap(
-        find.widgetWithText(FilledButton, 'Bei Mangrove veröffentlichen'),
+        find.widgetWithText(FilledButton, 'Veröffentlichen'),
       );
       await tester.pumpAndSettle();
     }
@@ -387,19 +387,13 @@ void main() {
         reason: 'die Karte sagt es schon vorher',
       );
 
-      await tapPublish(tester);
-      expect(find.text('Noch kein Signaturschlüssel'), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byType(AlertDialog),
-          matching: find.textContaining('privat'),
-        ),
-        findsOneWidget,
-        reason: 'der Hinweis nennt die Alternative',
-      );
+      // Ohne Schlüssel wird kein Formular gezeigt, nur Hinweis und Weg zu den
+      // Einstellungen.
+      expect(find.byType(StarsInput), findsNothing);
+      expect(find.widgetWithText(FilledButton, 'Veröffentlichen'), findsNothing);
       expect(calls, 0);
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Zum Einstellungsmenü'));
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Zum Einstellungsmenü'));
       await tester.pumpAndSettle();
       expect(find.text('Einstellungen'), findsOneWidget);
       expect(identity.hasIdentity, isFalse);
@@ -665,14 +659,14 @@ void main() {
       // möglich, und dafür braucht es Sterne und Text.
       expect(find.byType(TextField), findsOneWidget);
       expect(
-        find.widgetWithText(FilledButton, 'Bei Mangrove veröffentlichen'),
+        find.widgetWithText(FilledButton, 'Veröffentlichen'),
         findsOneWidget,
       );
       expect(
         tester
             .widget<FilledButton>(find.widgetWithText(
               FilledButton,
-              'Bei Mangrove veröffentlichen',
+              'Veröffentlichen',
             ))
             .onPressed,
         isNotNull,
@@ -848,7 +842,8 @@ void main() {
       expect(find.text('privat geändert'), findsNothing);
     });
 
-    testWidgets('verlangt erst Sterne', (tester) async {      final identity = ReviewIdentityStore(_MemorySettings(), iterations: IdentityVault.minIterations);
+    testWidgets('verlangt erst Sterne', (tester) async {
+      final identity = await _readyIdentity();
       await pump(
         tester,
         identity: identity,
@@ -857,7 +852,6 @@ void main() {
 
       await tapPublish(tester);
       expect(find.text('Erst Sterne vergeben.'), findsOneWidget);
-      expect(identity.hasIdentity, isFalse);
     });
 
     testWidgets('fragt vor dem Signieren nach der Passphrase', (tester) async {
