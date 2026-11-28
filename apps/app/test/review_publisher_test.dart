@@ -382,20 +382,25 @@ void main() {
       );
 
       expect(
-        find.textContaining('Kein Signaturschlüssel'),
+        find.textContaining('Mangrove nimmt nur signierte'),
         findsOneWidget,
-        reason: 'die Karte sagt es schon vorher',
+        reason: 'der Hinweis nennt den Grund',
       );
 
-      // Ohne Schlüssel wird kein Formular gezeigt, nur Hinweis und Weg zu den
-      // Einstellungen.
+      // Ohne Schlüssel wird kein Formular gezeigt, nur Hinweis und Weg zum
+      // Schlüssel.
       expect(find.byType(StarsInput), findsNothing);
       expect(find.widgetWithText(FilledButton, 'Veröffentlichen'), findsNothing);
       expect(calls, 0);
 
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Zum Einstellungsmenü'));
+      await tester.tap(find.widgetWithText(
+        OutlinedButton,
+        'Schlüssel anlegen oder importieren',
+      ));
       await tester.pumpAndSettle();
-      expect(find.text('Einstellungen'), findsOneWidget);
+      // Direkt bei den Mangrove-Bewertungen, nicht in der Übersicht.
+      expect(find.text('Mangrove-Bewertungen'), findsOneWidget);
+      expect(find.text('Kein Signaturschlüssel hinterlegt.'), findsOneWidget);
       expect(identity.hasIdentity, isFalse);
     });
 

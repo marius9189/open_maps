@@ -15,6 +15,15 @@ import '../widgets/progress_dialog.dart';
 import '../widgets/smooth_size.dart';
 import 'services_page.dart';
 
+/// Womit das Einstellungsblatt öffnet.
+enum SettingsStart {
+  overview,
+
+  /// Direkt beim Signaturschlüssel (Mangrove-Bewertungen) – etwa aus dem
+  /// Hinweis „Schlüssel anlegen oder importieren".
+  mangroveKey,
+}
+
 /// Einstellungen der App. Heute steht hier der Signaturschlüssel, mit dem
 /// Bewertungen bei Mangrove veröffentlicht werden (anlegen, sichern,
 /// wiederherstellen, sperren), der Nickname und die Lizenzhinweise.
@@ -31,6 +40,7 @@ Future<void> showSettings({
   bool wikiNameSearch = true,
   ValueChanged<bool>? onWikiNameSearchChanged,
   BackupFiles files = const BrowserBackupFiles(),
+  SettingsStart start = SettingsStart.overview,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -49,6 +59,7 @@ Future<void> showSettings({
       wikiNameSearch: wikiNameSearch,
       onWikiNameSearchChanged: onWikiNameSearchChanged,
       files: files,
+      start: start,
     ),
   );
 }
@@ -66,10 +77,14 @@ class _SettingsSheet extends StatefulWidget {
     this.onWikiNearbyChanged,
     this.wikiNameSearch = true,
     this.onWikiNameSearchChanged,
+    this.start = SettingsStart.overview,
   });
 
   final ReviewIdentityStore identity;
   final BackupFiles files;
+
+  /// Womit das Blatt öffnet.
+  final SettingsStart start;
 
   /// Für Datenexport und -import. Fehlt er, gibt es den Abschnitt nicht.
   final AppState? state;
@@ -129,6 +144,10 @@ class _SettingsSheetState extends State<_SettingsSheet> {
     _wikiNearby = widget.wikiNearby;
     _wikiNameSearch = widget.wikiNameSearch;
     _osmAsk = widget.state?.osmAskBeforeAnonymous ?? true;
+    _page = switch (widget.start) {
+      SettingsStart.overview => null,
+      SettingsStart.mangroveKey => _SettingsPage.mangrove,
+    };
   }
 
   @override
