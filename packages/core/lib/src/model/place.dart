@@ -27,6 +27,7 @@ class Place {
     this.visited = false,
     this.source = PlaceSource.self,
     this.sourceRef,
+    this.hiddenOnMap = false,
     this.visibility = 'private',
     required this.createdAt,
     required this.updatedAt,
@@ -50,6 +51,11 @@ class Place {
   /// z. B. `osm:node/123` oder `photon:...`. Nur Provenienz.
   final String? sourceRef;
 
+  /// Nicht auf der Karte und nicht in der Suche. Der Ort bleibt in „Meine
+  /// Orte" und in der Meldungsliste; dort lässt er sich wieder einblenden.
+  /// Gedacht für gemeldete Orte, die als Vorschlag auf der Karte stören.
+  final bool hiddenOnMap;
+
   /// In der Vorstufe immer `private`; die Spalte existiert für Plan 1.
   final String visibility;
   final DateTime createdAt;
@@ -72,6 +78,7 @@ class Place {
     Object? listId = _unset,
     bool? visited,
     Object? sourceRef = _unset,
+    bool? hiddenOnMap,
     DateTime? updatedAt,
     Object? deletedAt = _unset,
   }) {
@@ -88,6 +95,7 @@ class Place {
       visited: visited ?? this.visited,
       source: source,
       sourceRef: sourceRef == _unset ? this.sourceRef : sourceRef as String?,
+      hiddenOnMap: hiddenOnMap ?? this.hiddenOnMap,
       visibility: visibility,
       createdAt: createdAt,
       updatedAt: updatedAt ?? DateTime.now().toUtc(),
@@ -108,6 +116,7 @@ class Place {
         'visited': visited,
         'source': source.name,
         if (sourceRef != null) 'sourceRef': sourceRef,
+        if (hiddenOnMap) 'hiddenOnMap': true,
         'visibility': visibility,
         'createdAt': createdAt.toIso8601String(),
         'updatedAt': updatedAt.toIso8601String(),
@@ -136,6 +145,7 @@ class Place {
       visited: boolValue(json['visited']) ?? false,
       source: placeSourceFromName(stringValue(json['source'])),
       sourceRef: stringValue(json['sourceRef']),
+      hiddenOnMap: boolValue(json['hiddenOnMap']) ?? false,
       visibility: stringValue(json['visibility']) ?? 'private',
       createdAt: _date(json['createdAt']) ?? epoch,
       updatedAt: _date(json['updatedAt']) ?? epoch,

@@ -4,7 +4,12 @@ import 'package:open_maps_core/open_maps_core.dart';
 
 import 'src/app.dart';
 import 'src/app_state.dart';
+import 'src/osm/osm_auth.dart';
+import 'src/osm/osm_redirect_stub.dart'
+    if (dart.library.js_interop) 'src/osm/osm_redirect_web.dart';
 import 'src/poi/nominatim_poi_details.dart';
+import 'src/reports/osm_notes.dart';
+import 'src/reports/poi_report_store.dart';
 import 'src/reviews/mangrove_reviews.dart';
 import 'src/reviews/mangrove_summaries.dart';
 import 'src/reviews/published_review_store.dart';
@@ -23,6 +28,14 @@ Future<void> main() async {
   final store = await SembastPlaceStore.open();
   final profile = await loadProviderProfile('assets/providers/openfreemap.json');
 
+  // Ohne `--dart-define=OSM_CLIENT_ID` und `OSM_REDIRECT_URI` bleibt die
+  // Anmeldung aus; Meldungen gehen dann anonym raus (siehe README).
+  late final OsmAuth osm;
+  osm = OsmAuth(
+    settings: store,
+    config: OsmAuthConfig.fromEnvironment(),
+  );
+
   final state = AppState(
     store: store,
     profile: profile,
@@ -38,8 +51,17 @@ Future<void> main() async {
     settings: store,
     identity: ReviewIdentityStore(store),
     published: PublishedReviewStore(store),
+    reports: PoiReportStore(store, sink: OsmNotes(token: () => osm.token)),
+    osm: osm,
   );
   await state.init();
+
+  // Rücksprung aus der OSM-Anmeldung: `?code=…&state=…` noch vor dem ersten
+  // Frame einlösen, damit die Oberfläche den angemeldeten Zustand zeigt.
+  if (osm.isConfigured) {
+    final signedIn = await osm.handleRedirect();
+    if (signedIn) cleanOsmRedirect();
+  }
 
   // Vorübergehender Prüfpunkt: ?demo=1 legt einen Ort an, damit sich die
   // eigene Ebene ohne Klick prüfen lässt.

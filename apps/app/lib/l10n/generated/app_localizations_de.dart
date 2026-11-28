@@ -955,7 +955,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get dataExplain =>
-      'Orte, Listen, Einstellungen und der Signaturschlüssel als eine Datei. Offen als JSON für andere Werkzeuge oder verschlüsselt mit einer eigenen Passphrase. Der Signaturschlüssel bleibt dabei zusätzlich durch seine Mangrove-Passphrase geschützt.';
+      'Orte, Listen, Meldungen an OpenStreetMap, Einstellungen und der Signaturschlüssel als eine Datei. Offen als JSON für andere Werkzeuge oder verschlüsselt mit einer eigenen Passphrase. Der Signaturschlüssel bleibt dabei zusätzlich durch seine Mangrove-Passphrase geschützt; das OSM-Token ist nie dabei.';
 
   @override
   String get dataExport => 'Daten exportieren';
@@ -1179,4 +1179,206 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get continueLabel => 'Weiter';
+
+  @override
+  String get settingsOsmTitle => 'OpenStreetMap-Konto';
+
+  @override
+  String get settingsOsmHint =>
+      'Optional: Meldungen mit Namen, Antworten per E-Mail';
+
+  @override
+  String get settingsOsmNotConnected => 'Nicht verknüpft';
+
+  @override
+  String settingsOsmConnected(String name) {
+    return 'Verknüpft als $name';
+  }
+
+  @override
+  String get settingsOsmConnect => 'Konto verknüpfen';
+
+  @override
+  String get settingsOsmDisconnect => 'Abmelden';
+
+  @override
+  String get settingsOsmUnconfigured =>
+      'In diesem Bau ist keine OAuth-Anwendung hinterlegt. Wie man sie einschaltet, steht im README unter „OpenStreetMap-Konto“.';
+
+  @override
+  String get settingsOsmTokenNote =>
+      'Das Zugangstoken bleibt auf diesem Gerät und wird nicht exportiert. Nach einem Import bitte erneut anmelden.';
+
+  @override
+  String get settingsOsmAsk => 'Vor anonymen Meldungen fragen';
+
+  @override
+  String get settingsOsmAskHint =>
+      'Fragt, ob du dich vorher anmelden möchtest. Dieser Schalter hebt „Nie mehr fragen“ wieder auf.';
+
+  @override
+  String get settingsReportsTitle => 'Meine Meldungen';
+
+  @override
+  String get settingsReportsHint =>
+      'Was an OpenStreetMap gemeldet wurde und wie es dort steht';
+
+  @override
+  String get reportsEmpty => 'Noch nichts gemeldet.';
+
+  @override
+  String get reportsStatusDraft => 'Entwurf';
+
+  @override
+  String get reportsStatusSent => 'Offen bei OSM';
+
+  @override
+  String get reportsStatusResolved => 'Bei OSM geschlossen';
+
+  @override
+  String get reportsStatusFailed => 'Nicht gesendet';
+
+  @override
+  String get reportsSend => 'Senden';
+
+  @override
+  String get reportsOpen => 'Notiz öffnen';
+
+  @override
+  String get reportsShowOnMap => 'Auf Karte zeigen';
+
+  @override
+  String reportsLastComment(String text) {
+    return 'Letzter Kommentar: $text';
+  }
+
+  @override
+  String get reportsRefresh => 'Status prüfen';
+
+  @override
+  String reportsRefreshDone(int count) {
+    return 'Status geprüft, $count geändert.';
+  }
+
+  @override
+  String reportsReportedOn(String date) {
+    return 'Gemeldet am $date';
+  }
+
+  @override
+  String get reportTitle => 'Meldung an OpenStreetMap';
+
+  @override
+  String get reportIntro => 'Was stimmt nicht?';
+
+  @override
+  String get reportKindClosed => 'Geschlossen';
+
+  @override
+  String get reportKindMoved => 'Umgezogen';
+
+  @override
+  String get reportKindHours => 'Öffnungszeiten';
+
+  @override
+  String get reportKindName => 'Name';
+
+  @override
+  String get reportKindAddress => 'Adresse';
+
+  @override
+  String get reportKindDuplicate => 'Doppelt';
+
+  @override
+  String get reportKindOther => 'Sonstiges';
+
+  @override
+  String get reportKindNewPlace => 'Neuer Ort';
+
+  @override
+  String get reportValueHours => 'Neue Öffnungszeiten';
+
+  @override
+  String get reportValueName => 'Neuer Name';
+
+  @override
+  String get reportValueAddress => 'Neue Adresse';
+
+  @override
+  String get reportValuePosition => 'Neue Adresse oder Position';
+
+  @override
+  String get reportHintLabel => 'Hinweis (optional)';
+
+  @override
+  String get reportPreviewTitle => 'So geht die Meldung raus';
+
+  @override
+  String get reportPublicWarning =>
+      'Die Meldung ist öffentlich und lässt sich nicht zurücknehmen – auch nicht durch dich. Sie steht danach auf openstreetmap.org.';
+
+  @override
+  String get reportSend => 'An OpenStreetMap senden';
+
+  @override
+  String reportSent(int id) {
+    return 'Meldung gesendet. Notiz $id.';
+  }
+
+  @override
+  String get reportSendFailed =>
+      'Nicht gesendet. Die Meldung bleibt gespeichert und lässt sich erneut senden.';
+
+  @override
+  String get reportRateLimited =>
+      'OpenStreetMap nimmt gerade keine Notizen von dieser Adresse an. Bitte später erneut versuchen.';
+
+  @override
+  String get reportAuthExpired =>
+      'Die Anmeldung gilt nicht mehr. Bitte erneut anmelden – die Meldung bleibt gespeichert.';
+
+  @override
+  String get reportLoginTitle => 'Anonym melden?';
+
+  @override
+  String get reportLoginBody =>
+      'Mit einem OpenStreetMap-Konto bekommst du Antworten per E-Mail, und es wird keine IP-Adresse gespeichert.';
+
+  @override
+  String get reportLoginAction => 'Mit OSM anmelden';
+
+  @override
+  String get reportAnonymousAction => 'Anonym senden';
+
+  @override
+  String get reportNeverAsk => 'Nie mehr fragen';
+
+  @override
+  String get reportLoginThenSend =>
+      'Die Meldung liegt als Entwurf bereit. Unter Einstellungen → Meine Meldungen kannst du sie senden.';
+
+  @override
+  String get poiReportAction => 'Etwas stimmt nicht?';
+
+  @override
+  String get poiReportNewPlace => 'Bei OSM vorschlagen';
+
+  @override
+  String get osmEditAction => 'In OSM bearbeiten';
+
+  @override
+  String get osmEditHint =>
+      'Öffnet den OSM-Editor im Browser, auf dieses Objekt. Zum Speichern braucht es ein OSM-Konto.';
+
+  @override
+  String get proposalLabel => 'Vorschlag';
+
+  @override
+  String get placeHideOnMap => 'Auf Karte ausblenden';
+
+  @override
+  String get placeShowOnMap => 'Auf Karte einblenden';
+
+  @override
+  String get editorSaveAndReport => 'Speichern und vorschlagen';
 }

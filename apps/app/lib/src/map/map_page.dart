@@ -296,6 +296,8 @@ class _MapPageState extends State<MapPage> {
           circleRadius: ['interpolate', ['linear'], ['zoom'], 10, 5, 16, 8],
           circleColor: [
             'case',
+            ['>', ['get', 'proposed'], 0],
+            '#0f766e',
             ['>', ['get', 'rating'], 0],
             '#f59e0b',
             '#ffffff',
@@ -450,6 +452,7 @@ class _MapPageState extends State<MapPage> {
   Future<void> _syncPlaces() => _setSource(
         _placesSource,
         _state.active
+            .where((place) => !place.hiddenOnMap)
             .map((place) => <String, dynamic>{
                   'type': 'Feature',
                   'id': place.id,
@@ -461,6 +464,8 @@ class _MapPageState extends State<MapPage> {
                     'id': place.id,
                     'name': place.name,
                     'rating': place.myRating ?? 0,
+                    'proposed':
+                        _state.reportFor(placeId: place.id) != null ? 1 : 0,
                   },
                 })
             .toList(),
@@ -898,14 +903,17 @@ class _MapPageState extends State<MapPage> {
           categoryLabel: (id) => categoryName(l10n, id),
         )
         .where((place) =>
-            within == null ||
-            within.contains(GeoPoint(place.lat, place.lon)))
+            !place.hiddenOnMap &&
+            (within == null ||
+                within.contains(GeoPoint(place.lat, place.lon))))
         .take(5)
         .map(
           (place) => SearchResult(
             label: place.name,
             subtitle: [
               l10n.ownPlace,
+              if (_state.reportFor(placeId: place.id) != null)
+                l10n.proposalLabel,
               categoryName(l10n, place.categoryId),
               if ((place.note ?? '').isNotEmpty) place.note!,
             ].join(' · '),

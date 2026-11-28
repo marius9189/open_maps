@@ -378,7 +378,7 @@
   "backupImpossibleTitle": "Backup not possible here",
   "backupImpossibleBody": "This platform has no file dialog, so the key cannot be backed up here. Strongly recommended: back it up in the browser version of the app. Without a backup file the identity is gone as soon as the browser data is cleared – and your reviews can then no longer be edited or deleted.",
   "dataSection": "My data",
-  "dataExplain": "Places, lists, settings and the signing key as one file. Open as JSON for other tools, or encrypted with its own passphrase. The signing key stays additionally protected by its Mangrove passphrase.",
+  "dataExplain": "Places, lists, reports to OpenStreetMap, settings and the signing key as one file. Open as JSON for other tools, or encrypted with its own passphrase. The signing key stays additionally protected by its Mangrove passphrase; the OSM token is never included.",
   "dataExport": "Export data",
   "dataImport": "Import data",
   "dataExportTitle": "Export data",
@@ -508,5 +508,104 @@
   "backupRequiredBody": "The key lives only in this browser profile. Once it is gone you can no longer edit or delete your reviews – Mangrove requires the same key for that.\n\nDownload the file now and keep it safe.",
   "backupRequiredDownload": "Download backup",
   "backupRequiredDone": "Backup downloaded.",
-  "continueLabel": "Continue"
+  "continueLabel": "Continue",
+
+  "settingsOsmTitle": "OpenStreetMap account",
+  "settingsOsmHint": "Optional: reports under your name, replies by email",
+  "settingsOsmNotConnected": "Not linked",
+  "settingsOsmConnected": "Linked as {name}",
+  "@settingsOsmConnected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsOsmConnect": "Link account",
+  "settingsOsmDisconnect": "Sign out",
+  "settingsOsmUnconfigured": "This build has no OAuth application configured. How to enable it is described in the README under “OpenStreetMap account”.",
+  "settingsOsmTokenNote": "The access token stays on this device and is not exported. Please sign in again after an import.",
+  "settingsOsmAsk": "Ask before anonymous reports",
+  "settingsOsmAskHint": "Asks whether you want to sign in first. This switch undoes “Never ask again”.",
+  "settingsReportsTitle": "My reports",
+  "settingsReportsHint": "What was reported to OpenStreetMap and how it is doing",
+
+  "reportsEmpty": "Nothing reported yet.",
+  "reportsStatusDraft": "Draft",
+  "reportsStatusSent": "Open at OSM",
+  "reportsStatusResolved": "Closed at OSM",
+  "reportsStatusFailed": "Not sent",
+  "reportsSend": "Send",
+  "reportsOpen": "Open note",
+  "reportsShowOnMap": "Show on map",
+  "reportsLastComment": "Last comment: {text}",
+  "@reportsLastComment": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "reportsRefresh": "Check status",
+  "reportsRefreshDone": "Status checked, {count} changed.",
+  "@reportsRefreshDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reportsReportedOn": "Reported on {date}",
+  "@reportsReportedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+
+  "reportTitle": "Report to OpenStreetMap",
+  "reportIntro": "What is wrong?",
+  "reportKindClosed": "Closed",
+  "reportKindMoved": "Moved",
+  "reportKindHours": "Opening hours",
+  "reportKindName": "Name",
+  "reportKindAddress": "Address",
+  "reportKindDuplicate": "Duplicate",
+  "reportKindOther": "Other",
+  "reportKindNewPlace": "New place",
+  "reportValueHours": "New opening hours",
+  "reportValueName": "New name",
+  "reportValueAddress": "New address",
+  "reportValuePosition": "New address or position",
+  "reportHintLabel": "Note (optional)",
+  "reportPreviewTitle": "This is what will be sent",
+  "reportPublicWarning": "The report is public and cannot be withdrawn, not even by you. It will be visible on openstreetmap.org.",
+  "reportSend": "Send to OpenStreetMap",
+  "reportSent": "Report sent. Note {id}.",
+  "@reportSent": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "reportSendFailed": "Not sent. The report is kept and can be sent again.",
+  "reportRateLimited": "OpenStreetMap is not accepting notes from this address right now. Please try again later.",
+  "reportAuthExpired": "The sign-in is no longer valid. Please sign in again – the report is kept.",
+  "reportLoginTitle": "Report anonymously?",
+  "reportLoginBody": "With an OpenStreetMap account you get replies by email, and no IP address is stored.",
+  "reportLoginAction": "Sign in with OSM",
+  "reportAnonymousAction": "Send anonymously",
+  "reportNeverAsk": "Never ask again",
+  "reportLoginThenSend": "The report is saved as a draft. Send it under Settings → My reports.",
+
+  "poiReportAction": "Something wrong?",
+  "poiReportNewPlace": "Propose to OSM",
+  "osmEditAction": "Edit in OSM",
+  "osmEditHint": "Opens the OSM editor in the browser on this object. Saving needs an OSM account.",
+  "proposalLabel": "Proposal",
+  "placeHideOnMap": "Hide on map",
+  "placeShowOnMap": "Show on map",
+  "editorSaveAndReport": "Save and propose"
 }

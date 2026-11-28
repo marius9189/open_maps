@@ -2,9 +2,10 @@
 
 Vorstufe zur großen Karten-App (`docs/plan-full.md`): Orte antippen, merken,
 Notizen und eigene Sterne vergeben, Bewertungen aus Mangrove lesen und – auf
-Knopfdruck – selbst welche veröffentlichen.
-Kein eigener Server, kein Konto; veröffentlicht wird nur ausdrücklich und
-signiert.
+Knopfdruck – selbst welche veröffentlichen. Korrekturen und neue Orte gehen als
+Notiz an OpenStreetMap; die App führt dazu ihr eigenes Journal.
+Kein eigener Server, kein Konto bei uns; wer will, verknüpft sein
+OpenStreetMap-Konto, anonym melden geht immer.
 
 Entscheidungen und Abweichungen vom Plan: [`docs/entscheidungen.md`](docs/entscheidungen.md).
 
@@ -30,11 +31,15 @@ apps/app                     Flutter-Client (Web)
   lib/src/places             Editor und Detail-Sheets
   lib/src/search             Photon-Adapter (SearchProvider)
   lib/src/poi                Nominatim-Adapter (PoiDetailsSource)
+  lib/src/reports            OSM-Notizen, Meldungsjournal, Melde-Blatt
+  lib/src/osm                OAuth-Anmeldung (abgeschaltet, siehe unten)
   lib/src/wiki               Wikipedia-Adapter (WikiSource)
   lib/src/reviews            Mangrove lesen, veröffentlichen, Schlüsselablage
   lib/src/storage            lokale Ablage (PlaceStore), Profil, Sicherungsdatei
 packages/core                Modelle und Schnittstellen, Flutter-frei
-  lib/src/model              Place, PlaceList, Review, ProviderProfile, Kategorien
+  lib/src/model              Place, PlaceList, PoiReport, Review, ProviderProfile, Kategorien
+  lib/src/report             Notiztext für OSM-Meldungen (reine Funktion)
+  lib/src/oauth              PKCE für OAuth 2.0
   lib/src/repo               PlaceStore, ReviewSource, ReviewPublisher, SearchProvider
 tools/serve.js               statischer Testserver
 tools/web                    Bau für die Auslieferung, Start-Cache, Prüfung
@@ -100,6 +105,7 @@ ausgenommen, nicht aber von Eviction. Deshalb bleibt Export/Import nötig (P3).
 | P2 | POI-Tap mit Detail, Photon-Suche mit Pins und bleibender Trefferliste, Mangrove lesen | fertig |
 | P3 | Export/Import, PWA-Offline-Shell | Offline-Shell und Export/Import fertig |
 | P4 | Veröffentlichen: eigener ES256-Schlüssel, Signieren, Einreichen, Ändern, Löschen, Sicherungsdatei; Android-Target | Veröffentlichen fertig, Android offen |
+| P5 | POI-Meldungen als OSM-Notiz, Journal in den Einstellungen, eigene Orte ausblenden, OSM-Konto (abgeschaltet) | fertig, Anmeldung wartet auf eine registrierte Redirect-URI |
 
 ## Abhängigkeiten von anderen Servern
 
@@ -117,13 +123,106 @@ die signierte Bewertung.
 | Overpass API | kein Standard-Endpunkt (bewusst offen); siehe `docs/plan-private.md` | Kategoriensuche als Rückfall, wenn keine vorberechnete Region passt oder noch keine geladen ist | Kategoriensuche entfällt | OSM-Daten, ODbL |
 | Wikipedia | `https://<sprache>.wikipedia.org/w/api.php`, Bilder von `upload.wikimedia.org` | Slideshow der drei besten Artikel (Einleitung, Bild), per „Weitere laden" bis zehn; Geosuche mit wachsendem Umkreis (bis 10 km) plus Namenssuche für Ketten (beide in den Einstellungen schaltbar); Sprache folgt der Oberfläche (de/en) | Abschnitt entfällt | CC BY-SA |
 | Mangrove Reviews | `https://api.mangrove.reviews` | Bewertungen lesen, Kurzfassung für Pins, eigene Bewertung signiert veröffentlichen, ändern, löschen | Bewertungen fehlen; Veröffentlichen nicht möglich | je Eintrag CC BY 4.0, CC BY-SA 4.0 oder 3.0; eigene Bewertungen CC BY-SA 4.0 |
-| OpenStreetMap | `https://www.openstreetmap.org` | nur der Link im Info-Block, keine Anfrage | – | ODbL |
+| OpenStreetMap (Notes) | `https://api.openstreetmap.org/api/0.6/notes` | Meldungen: Korrektur an einem POI oder neuer Ort geht als Notiz raus; Stand und Kommentare werden gelesen | Meldungen bleiben als Entwurf/fehlgeschlagen liegen und lassen sich später senden | ODbL; anonym erlaubt, außer IP-Sperre und ModerationZone |
+| OpenStreetMap (Anmeldung) | `https://www.openstreetmap.org/oauth2/…` | optional: Notiz unter dem eigenen OSM-Namen, Antworten per E-Mail, Kommentare | Anmeldung nicht verfügbar; anonyme Meldungen bleiben | OAuth 2.0 mit PKCE, Scope `write_notes read_prefs` |
 
 Nicht extern: App-Shell und Kategoriedateien liegen auf demselben Host
 (`pois/<region>/<kategorie>.json`, Service Worker). Der Signaturschlüssel
 bleibt auf dem Gerät; Mangrove bekommt nur die signierte Bewertung.
 
 Attribution wird aus dem Provider-Profil bzw. je Bewertung angezeigt.
+
+## POI-Meldungen
+
+Korrekturen und neue Orte gehen als **OSM-Notiz** raus; die App führt ein
+lokales Journal darüber.
+
+- **Korrektur:** Ortsblatt → „Etwas stimmt nicht?" → Typ (geschlossen,
+  umgezogen, Öffnungszeiten, Name, Adresse, doppelt, sonstiges) → Angabe und
+  optionaler Hinweis → Vorschau → senden.
+- **Direkt in OSM bearbeiten:** Ist Art und Kennung des Objekts bekannt (der
+  Info-Block löst sie über Nominatim auf, auch wenn die Kachel nur eine Zahl
+  liefert), steht dort „In OSM bearbeiten". Der Link öffnet den iD-Editor auf
+  genau diesem Objekt; ein OSM-Konto braucht es erst beim Speichern. Der Weg
+  über die Notiz bleibt für alle ohne Konto.
+- **Neuer Ort:** im Editor „Speichern und vorschlagen", oder im Ortsblatt
+  „Bei OSM vorschlagen". Der Ort ist sofort lokal gespeichert; die Meldung ist
+  ein eigener, ausdrücklicher Schritt. Der Knopf erscheint nur, wenn der Ort
+  keine OSM-Herkunft hat – ein Treffer aus der Suche existiert dort bereits,
+  und ein über die Dublettenregel gefundener Datensatz wird nicht erneut
+  gemeldet.
+- **Öffentlich und nicht zurücknehmbar.** Der Hinweis steht über dem
+  Senden-Knopf, nicht in einem zweiten Dialog. Scheitert der Versand oder
+  antwortet OSM mit 429, bleibt der Text erhalten und lässt sich von Hand
+  erneut senden – es gibt keinen Hintergrundversand.
+- **Journal:** Einstellungen → „Meine Meldungen": Datum, Typ, Stand (Entwurf,
+  offen, bei OSM geschlossen, nicht gesendet), letzter Kommentar, „Notiz
+  öffnen", „Senden". Beim Öffnen wird nur geholt, was älter als eine Stunde
+  ist; „Status prüfen" fragt alles frisch. Die Abfragen laufen parallel, und
+  ohne Änderung wird nichts gemeldet – sonst lüde jedes Öffnen die Karte neu.
+- **Eigene Orte ausblenden:** Ein gemeldeter Ort ist ein normaler eigener Ort
+  und erscheint in Suche und Karte – petrolfarben statt amber, in der Suche mit
+  dem Zusatz „Vorschlag". `hiddenOnMap` nimmt ihn einzeln von Karte und Suche
+  wieder weg; „Meine Orte" und die Meldungsliste behalten ihn. Schalter im
+  Ortsblatt (Chip) und in der Meldungsliste.
+
+Alles davon steht im Datenexport: Orte samt `hiddenOnMap`, die Meldungen mit
+Notiz und Stand, der Schalter „Nie mehr fragen" und der zuletzt verknüpfte
+OSM-Name. Das Token nicht.
+
+## OpenStreetMap-Konto (abgeschaltet)
+
+Die Anmeldung ist optional; anonym melden geht immer. Vor einer anonymen
+Meldung fragt die App einmal, ob man sich vorher anmelden möchte – mit
+„Nie mehr fragen" als Häkchen; der Schalter in den Einstellungen holt die
+Frage zurück.
+
+**In diesem Bau ist die Anmeldung aus**, weil es noch keine registrierte
+Redirect-URI gibt. Der Abschnitt in den Einstellungen erklärt das; ohne
+Konfiguration erscheint kein Anmeldeknopf.
+
+Anschalten:
+
+1. Auf <https://www.openstreetmap.org/oauth2/applications> eine Anwendung
+   anlegen. **„Confidential application?" nicht anhaken** – der Client ist
+   öffentlich, der Schutz ist PKCE. Scopes: `write_notes`, `read_prefs`.
+   Redirect-URI exakt eintragen; für lokal zusätzlich
+   `http://127.0.0.1:<port>`.
+2. Bauen mit beiden Werten; fehlt einer, bleibt der Weg aus:
+
+   ```bash
+   node tools/web/build.js \
+     --dart-define=OSM_CLIENT_ID=… \
+     --dart-define=OSM_REDIRECT_URI=https://…
+   ```
+
+3. Rücksprung: `?code=…&state=…` wird in `main()` vor dem ersten Frame
+   eingelöst.
+
+Ablauf: PKCE S256, `state` und Verifier liegen bis zum Rücksprung in der
+Ablage, das Token danach in IndexedDB – im Web gibt es keinen sicheren
+Speicher, „Abmelden" widerruft es bei OSM. Mit Konto erscheint die Notiz unter
+dem OSM-Namen, Antworten kommen per E-Mail und sind im Meldungsblatt lesbar.
+
+**Sicherheit.** Kein Client-Secret, `state` geprüft, Scope nur
+`write_notes read_prefs`. Das Token wird nie exportiert, nie geloggt und nie
+in eine Adresse geschrieben; Notizen *lesen* läuft ohne Token (`least
+privilege`), nur das Anlegen trägt es. Der `code` aus dem Rücksprung fliegt
+beim Start aus der Adresse, bevor die Karte etwas nachlädt; die
+`Referrer-Policy` ist im Dokument festgeschrieben. Ein 401 wirft das Token
+weg und lässt die Meldung als Entwurf stehen, statt still anonym zu senden.
+Notiz-Links werden vor dem Öffnen geprüft (nur
+`https://www.openstreetmap.org/note/<nr>`) – sie können aus einem Import
+stammen. Die Geräteposition verlässt die App nicht; in der Notiz steht die
+Position des angetippten Ortes. **Grenze:** Web-Speicher ist für XSS lesbar –
+das ist der Preis eines Clients ohne Backend; der Widerruf im OSM-Profil
+bleibt der Notausgang.
+
+**Tests und lokale Läufe benutzen eine Fake-Konfiguration** (oder gar keine):
+`test/osm_auth_test.dart` legt `state` und Verifier selbst ab und beantwortet
+Token- und Benutzerabruf mit `MockClient`; `test/osm_notes_test.dart` prüft
+Notiztext und Antwortauswertung gegen denselben Mock. Kein Test berührt das
+Netz oder braucht einen OAuth-Client.
 
 ## Prüfen
 

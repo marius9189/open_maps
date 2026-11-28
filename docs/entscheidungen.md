@@ -415,3 +415,33 @@ stehen im [README](../README.md).
   Fassung entsteht aus den Hashes in `precache_manifest.json`
   (`--web-content-hash`), nicht aus einer Versionsnummer im Code: ein neuer Bau
   braucht kein neues `sw.js`.
+
+- **POI-Meldungen sind OSM-Notizen, kein direkter Datensatz-Edit.** Ein
+  Korrekturvorschlag ist ein Gespräch mit Mappern, keine Schreiboperation:
+  Notizen sind anonym erlaubt (außer IP-Sperre und ModerationZone), CORS ist
+  offen, und die API liefert Stand und Kommentare zurück. Die App hält den
+  eigenen Vorschlag als `PoiReport` fest, damit er in der Liste, im Ortsblatt
+  und im Export steht. Später wird daraus eine `place_edits`-Zeile im
+  kanonischen Bestand – dieselben Felder, ein anderer `PoiReportSink`.
+- **Der Notiztext entsteht in `packages/core`** (`OsmNoteText`), obwohl er nur
+  eine Zeichenkette ist. Er muss in beiden Sprachen und je Meldungstyp prüfbar
+  sein, ohne Widgets und ohne Netz; die Formulierungen sind der Teil, der über
+  die Qualität der Meldung entscheidet.
+- **Ein Fehlschlag wird nicht automatisch wiederholt.** Notizen sind
+  Mensch-zu-Mensch; ein Zeitgeber würde im Hintergrund Dinge veröffentlichen,
+  die der Nutzer nicht mehr sieht. Der Text bleibt gespeichert, „Erneut senden"
+  steht im Ortsblatt und in der Meldungsliste. 429 von OSM ist der
+  Regelfall für eine gesperrte Adresse und bekommt eine eigene Meldung.
+- **`hiddenOnMap` statt Löschen.** Ein gemeldeter Ort soll auf der Karte nicht
+  stören, aber auch nicht verschwinden: Karte und Suche filtern ihn, „Meine
+  Orte" und die Meldungsliste behalten ihn, der Schalter holt ihn zurück. Das
+  Feld reist im `Place`-JSON mit und braucht keinen eigenen Exportweg.
+- **Das OSM-Konto ist optional und hinter Konfiguration.** Ohne
+  `OSM_CLIENT_ID`/`OSM_REDIRECT_URI` gibt es keinen Anmeldeknopf; der Code
+  bleibt gebaut und getestet. Ein Zugangsmittel ist das Token der einzige
+  Nutzerdatensatz, der bewusst nicht exportiert wird; der zuletzt verknüpfte
+  Name schon, damit ein Import „bitte erneut anmelden" sagen kann statt
+  „angemeldet".
+- **Die Meldungsliste sitzt in den Einstellungen, nicht in „Meine Orte".**
+  „Meine Orte" sammelt Orte, die Meldungsliste verwaltet Vorschläge samt Stand
+  und Sichtbarkeit. Zwei verschiedene Dinge, zwei Einstiege.

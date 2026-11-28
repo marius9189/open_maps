@@ -3,6 +3,7 @@ import 'package:open_maps_core/open_maps_core.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../osm/osm_edit.dart';
 import '../widgets/async_section.dart';
 import '../widgets/copy_menu.dart';
 
@@ -16,6 +17,7 @@ class PoiInfoSection extends StatefulWidget {
     this.name,
     this.sourceRef,
     this.onCountryCode,
+    this.onOsmRef,
   });
 
   final PoiDetailsSource source;
@@ -26,6 +28,11 @@ class PoiInfoSection extends StatefulWidget {
   /// Meldet das Land des POI, sobald es bekannt ist – die Wikipedia-Suche
   /// braucht es für die Sprachen des Landes.
   final ValueChanged<String?>? onCountryCode;
+
+  /// Meldet die vollständige OSM-Kennung (`osm:node/123`), sobald sie
+  /// feststeht. Der Kachel-Layer liefert nur eine Zahl; erst hier wird daraus
+  /// ein Objekt, auf das sich Meldung und Bearbeiten beziehen können.
+  final ValueChanged<String?>? onOsmRef;
 
   @override
   State<PoiInfoSection> createState() => _PoiInfoSectionState();
@@ -39,6 +46,7 @@ class _PoiInfoSectionState extends State<PoiInfoSection> {
       sourceRef: widget.sourceRef,
     );
     widget.onCountryCode?.call(details?.countryCode);
+    widget.onOsmRef?.call(details?.osmRef);
     return details;
   }
 
@@ -50,21 +58,27 @@ class _PoiInfoSectionState extends State<PoiInfoSection> {
       isEmpty: (details) => details.isEmpty,
       builder: (context, details) => Padding(
         padding: const EdgeInsets.only(top: 12),
-        child: _Body(details: details),
+        child: _Body(details: details, point: widget.point),
       ),
     );
   }
 }
 
 class _Body extends StatelessWidget {
-  const _Body({required this.details});
+  const _Body({required this.details, required this.point});
 
   final PoiDetails details;
+  final GeoPoint point;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
+    final edit = osmEditUri(
+      type: details.osmType,
+      id: details.osmId,
+      point: point,
+    );
     final rows = <Widget>[
       if (details.description != null)
         _Row(
@@ -126,6 +140,20 @@ class _Body extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ...rows,
+        if (edit != null)
+          Tooltip(
+            message: l10n.osmEditHint,
+            child: TextButton.icon(
+              onPressed: () =>
+                  launchUrl(edit, mode: LaunchMode.externalApplication),
+              icon: const Icon(Icons.edit_outlined, size: 18),
+              label: Text(l10n.osmEditAction),
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                visualDensity: VisualDensity.compact,
+              ),
+            ),
+          ),
         if (rows.isNotEmpty) const SizedBox(height: 4),
         Text(
           l10n.osmContributors,

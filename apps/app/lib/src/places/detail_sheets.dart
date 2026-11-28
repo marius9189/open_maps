@@ -16,6 +16,7 @@ import '../reviews/mangrove_reviews.dart';
 import '../reviews/review_events.dart';
 import 'place_editor.dart';
 import 'poi_info.dart';
+import '../reports/report_section.dart';
 import 'wiki_section.dart';
 
 /// Schließt das gerade offene Detail-Blatt, falls es eines gibt.
@@ -512,9 +513,18 @@ class _PlaceDetailsBody extends StatefulWidget {
 class _PlaceDetailsBodyState extends State<_PlaceDetailsBody> {
   String? _countryCode;
 
+  /// Erst die Details aus Nominatim wissen, ob es ein Node oder Way ist; der
+  /// gemerkte Ort trägt oft nur die Zahl aus der Kachel.
+  String? _resolvedRef;
+
   void _setCountryCode(String? code) {
     if (!mounted || code == null || code == _countryCode) return;
     setState(() => _countryCode = code);
+  }
+
+  void _setOsmRef(String? ref) {
+    if (!mounted || ref == null || ref == _resolvedRef) return;
+    setState(() => _resolvedRef = ref);
   }
 
   @override
@@ -541,6 +551,20 @@ class _PlaceDetailsBodyState extends State<_PlaceDetailsBody> {
                 label: Text(l10n.visited),
                 visualDensity: VisualDensity.compact,
               ),
+            ActionChip(
+              avatar: Icon(
+                place.hiddenOnMap ? Icons.visibility : Icons.visibility_off,
+                size: 16,
+              ),
+              label: Text(
+                place.hiddenOnMap
+                    ? l10n.placeShowOnMap
+                    : l10n.placeHideOnMap,
+              ),
+              visualDensity: VisualDensity.compact,
+              onPressed: () =>
+                  state.setHiddenOnMap(place, !place.hiddenOnMap),
+            ),
           ],
         ),
         const SizedBox(height: 12),
@@ -570,7 +594,17 @@ class _PlaceDetailsBodyState extends State<_PlaceDetailsBody> {
             name: place.name,
             sourceRef: place.sourceRef,
             onCountryCode: _setCountryCode,
+            onOsmRef: _setOsmRef,
           ),
+        PoiReportSection(
+          state: state,
+          title: place.name,
+          point: point,
+          osmRef: _resolvedRef ?? place.sourceRef,
+          placeId: place.id,
+          categoryId: place.categoryId,
+          newPlace: place.sourceRef == null,
+        ),
         if (state.wikiNearby)
           WikiSection(
             source: state.wiki,
@@ -701,6 +735,12 @@ class _PoiDetailsState extends State<_PoiDetails> {
   Place? _existing;
   bool _looking = true;
   String? _countryCode;
+  String? _resolvedRef;
+
+  void _setOsmRef(String? ref) {
+    if (!mounted || ref == null || ref == _resolvedRef) return;
+    setState(() => _resolvedRef = ref);
+  }
 
   Future<void> _findExisting() async {
     final state = widget.state;
@@ -841,6 +881,15 @@ class _PoiDetailsState extends State<_PoiDetails> {
           name: widget.name,
           sourceRef: widget.sourceRef,
           onCountryCode: _setCountryCode,
+          onOsmRef: _setOsmRef,
+        ),
+        PoiReportSection(
+          state: widget.state,
+          title: widget.name,
+          point: widget.point,
+          osmRef: _resolvedRef ?? widget.sourceRef,
+          placeId: _existing?.id,
+          categoryId: widget.categoryId,
         ),
         if (widget.state.wikiNearby)
           WikiSection(

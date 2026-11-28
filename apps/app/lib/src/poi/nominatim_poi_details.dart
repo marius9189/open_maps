@@ -131,8 +131,14 @@ class NominatimPoiDetailsSource implements PoiDetailsSource {
       return trimmed.isEmpty ? null : trimmed;
     }
 
-    final osmType = text(json['osm_type']);
-    final osmId = json['osm_id'];
+    final rawType = text(json['osm_type'])?.toLowerCase();
+    final osmType = rawType == 'node' || rawType == 'way' || rawType == 'relation'
+        ? rawType
+        : null;
+    final rawId = json['osm_id'];
+    final osmId = rawId is num
+        ? rawId.toInt()
+        : int.tryParse(rawId?.toString() ?? '');
 
     return PoiDetails(
       name: text(json['name']),
@@ -151,8 +157,10 @@ class NominatimPoiDetailsSource implements PoiDetailsSource {
       operator: text(extras['operator']),
       wheelchair: _wheelchair(text(extras['wheelchair'])),
       cuisine: text(extras['cuisine']),
+      osmType: osmType,
+      osmId: osmId,
       osmUrl: osmType != null && osmId != null
-          ? 'https://www.openstreetmap.org/${osmType.toLowerCase()}/$osmId'
+          ? 'https://www.openstreetmap.org/$osmType/$osmId'
           : null,
     );
   }

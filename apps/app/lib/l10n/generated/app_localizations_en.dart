@@ -948,7 +948,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dataExplain =>
-      'Places, lists, settings and the signing key as one file. Open as JSON for other tools, or encrypted with its own passphrase. The signing key stays additionally protected by its Mangrove passphrase.';
+      'Places, lists, reports to OpenStreetMap, settings and the signing key as one file. Open as JSON for other tools, or encrypted with its own passphrase. The signing key stays additionally protected by its Mangrove passphrase; the OSM token is never included.';
 
   @override
   String get dataExport => 'Export data';
@@ -1172,4 +1172,206 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get continueLabel => 'Continue';
+
+  @override
+  String get settingsOsmTitle => 'OpenStreetMap account';
+
+  @override
+  String get settingsOsmHint =>
+      'Optional: reports under your name, replies by email';
+
+  @override
+  String get settingsOsmNotConnected => 'Not linked';
+
+  @override
+  String settingsOsmConnected(String name) {
+    return 'Linked as $name';
+  }
+
+  @override
+  String get settingsOsmConnect => 'Link account';
+
+  @override
+  String get settingsOsmDisconnect => 'Sign out';
+
+  @override
+  String get settingsOsmUnconfigured =>
+      'This build has no OAuth application configured. How to enable it is described in the README under “OpenStreetMap account”.';
+
+  @override
+  String get settingsOsmTokenNote =>
+      'The access token stays on this device and is not exported. Please sign in again after an import.';
+
+  @override
+  String get settingsOsmAsk => 'Ask before anonymous reports';
+
+  @override
+  String get settingsOsmAskHint =>
+      'Asks whether you want to sign in first. This switch undoes “Never ask again”.';
+
+  @override
+  String get settingsReportsTitle => 'My reports';
+
+  @override
+  String get settingsReportsHint =>
+      'What was reported to OpenStreetMap and how it is doing';
+
+  @override
+  String get reportsEmpty => 'Nothing reported yet.';
+
+  @override
+  String get reportsStatusDraft => 'Draft';
+
+  @override
+  String get reportsStatusSent => 'Open at OSM';
+
+  @override
+  String get reportsStatusResolved => 'Closed at OSM';
+
+  @override
+  String get reportsStatusFailed => 'Not sent';
+
+  @override
+  String get reportsSend => 'Send';
+
+  @override
+  String get reportsOpen => 'Open note';
+
+  @override
+  String get reportsShowOnMap => 'Show on map';
+
+  @override
+  String reportsLastComment(String text) {
+    return 'Last comment: $text';
+  }
+
+  @override
+  String get reportsRefresh => 'Check status';
+
+  @override
+  String reportsRefreshDone(int count) {
+    return 'Status checked, $count changed.';
+  }
+
+  @override
+  String reportsReportedOn(String date) {
+    return 'Reported on $date';
+  }
+
+  @override
+  String get reportTitle => 'Report to OpenStreetMap';
+
+  @override
+  String get reportIntro => 'What is wrong?';
+
+  @override
+  String get reportKindClosed => 'Closed';
+
+  @override
+  String get reportKindMoved => 'Moved';
+
+  @override
+  String get reportKindHours => 'Opening hours';
+
+  @override
+  String get reportKindName => 'Name';
+
+  @override
+  String get reportKindAddress => 'Address';
+
+  @override
+  String get reportKindDuplicate => 'Duplicate';
+
+  @override
+  String get reportKindOther => 'Other';
+
+  @override
+  String get reportKindNewPlace => 'New place';
+
+  @override
+  String get reportValueHours => 'New opening hours';
+
+  @override
+  String get reportValueName => 'New name';
+
+  @override
+  String get reportValueAddress => 'New address';
+
+  @override
+  String get reportValuePosition => 'New address or position';
+
+  @override
+  String get reportHintLabel => 'Note (optional)';
+
+  @override
+  String get reportPreviewTitle => 'This is what will be sent';
+
+  @override
+  String get reportPublicWarning =>
+      'The report is public and cannot be withdrawn, not even by you. It will be visible on openstreetmap.org.';
+
+  @override
+  String get reportSend => 'Send to OpenStreetMap';
+
+  @override
+  String reportSent(int id) {
+    return 'Report sent. Note $id.';
+  }
+
+  @override
+  String get reportSendFailed =>
+      'Not sent. The report is kept and can be sent again.';
+
+  @override
+  String get reportRateLimited =>
+      'OpenStreetMap is not accepting notes from this address right now. Please try again later.';
+
+  @override
+  String get reportAuthExpired =>
+      'The sign-in is no longer valid. Please sign in again – the report is kept.';
+
+  @override
+  String get reportLoginTitle => 'Report anonymously?';
+
+  @override
+  String get reportLoginBody =>
+      'With an OpenStreetMap account you get replies by email, and no IP address is stored.';
+
+  @override
+  String get reportLoginAction => 'Sign in with OSM';
+
+  @override
+  String get reportAnonymousAction => 'Send anonymously';
+
+  @override
+  String get reportNeverAsk => 'Never ask again';
+
+  @override
+  String get reportLoginThenSend =>
+      'The report is saved as a draft. Send it under Settings → My reports.';
+
+  @override
+  String get poiReportAction => 'Something wrong?';
+
+  @override
+  String get poiReportNewPlace => 'Propose to OSM';
+
+  @override
+  String get osmEditAction => 'Edit in OSM';
+
+  @override
+  String get osmEditHint =>
+      'Opens the OSM editor in the browser on this object. Saving needs an OSM account.';
+
+  @override
+  String get proposalLabel => 'Proposal';
+
+  @override
+  String get placeHideOnMap => 'Hide on map';
+
+  @override
+  String get placeShowOnMap => 'Show on map';
+
+  @override
+  String get editorSaveAndReport => 'Save and propose';
 }
