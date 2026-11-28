@@ -154,7 +154,7 @@ Ohne Angabe läuft alles gegen Produktion. Beim Bauen umschaltbar:
 betreffen die Testdatenbank. Produktion nur ausdrücklich mit
 `--dart-define=OSM_PRODUCTION=true` – dann müssen auch Client-ID und
 Redirect-URI zu Produktion gehören. Was gerade gilt, steht in der App unter
-Einstellungen → Externe Dienste.
+Einstellungen → App → Externe Dienste.
 
 **Gegen den Dev-Server testen** (eigene Datenbank, nichts landet auf openstreetmap.org) – das ist zurzeit der Standard, es braucht also keine Angabe:
 
@@ -189,7 +189,7 @@ lokales Journal darüber.
   Senden-Knopf, nicht in einem zweiten Dialog. Scheitert der Versand oder
   antwortet OSM mit 429, bleibt der Text erhalten und lässt sich von Hand
   erneut senden – es gibt keinen Hintergrundversand.
-- **Journal:** Einstellungen → „Meine OSM-Meldungen": Datum, Typ, Stand (Entwurf,
+- **Journal:** Einstellungen → OpenStreetMap → „Meine OSM-Meldungen": Datum, Typ, Stand (Entwurf,
   offen, bei OSM geschlossen, nicht gesendet), letzter Kommentar, „Notiz
   öffnen", „Senden". Beim Öffnen wird nur geholt, was älter als eine Stunde
   ist; „Status prüfen" fragt alles frisch. Die Abfragen laufen parallel, und

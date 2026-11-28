@@ -1217,6 +1217,18 @@ class AppLocalizationsDe extends AppLocalizations {
       'Fragt, ob du dich vorher anmelden möchtest. Dieser Schalter hebt „Nie mehr fragen“ wieder auf.';
 
   @override
+  String get settingsAppTitle => 'App';
+
+  @override
+  String get settingsAppHint => 'Sprache, Daten, Dienste und Rechtliches';
+
+  @override
+  String get settingsOsmGroupTitle => 'OpenStreetMap';
+
+  @override
+  String get settingsOsmGroupHint => 'Konto und Meldungen';
+
+  @override
   String get settingsReportsTitle => 'Meine OSM-Meldungen';
 
   @override
@@ -1436,7 +1448,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get reportLoginThenSend =>
-      'Die Meldung liegt als Entwurf bereit. Unter Einstellungen → Meine OSM-Meldungen kannst du sie senden.';
+      'Die Meldung liegt als Entwurf bereit. Unter Einstellungen → OpenStreetMap → Meine OSM-Meldungen kannst du sie senden.';
 
   @override
   String get poiReportAction => 'Korrektur vorschlagen';

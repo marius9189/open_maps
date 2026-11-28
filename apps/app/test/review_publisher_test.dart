@@ -1429,6 +1429,7 @@ void main() {
         identity: identity,
         onLocaleChanged: (value) => chosen = value,
       );
+      await openSection(tester, 'App');
       await openSection(tester, 'Sprache');
 
       expect(find.text('Sprache'), findsOneWidget);
@@ -1576,13 +1577,22 @@ void main() {
       );
 
       for (final title in [
+        'App',
         'Mangrove-Bewertungen',
+        'OpenStreetMap',
         'Wikipedia',
-        'Sprache',
-        'Rechtliches',
       ]) {
         expect(find.widgetWithText(ListTile, title), findsOneWidget);
       }
+
+      await openSection(tester, 'App');
+      for (final title in ['Sprache', 'Rechtliches']) {
+        expect(find.widgetWithText(ListTile, title), findsOneWidget);
+      }
+
+      // Zurück in die Übersicht, dann in die nächste Gruppe.
+      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.pumpAndSettle();
 
       await openSection(tester, 'Wikipedia');
       expect(
@@ -1599,6 +1609,7 @@ void main() {
     testWidgets('bietet die Lizenzhinweise der Pakete an', (tester) async {
       final store = await _readyIdentity();
       await pumpSheet(tester, identity: store);
+      await openSection(tester, 'App');
       await openSection(tester, 'Rechtliches');
 
       expect(
