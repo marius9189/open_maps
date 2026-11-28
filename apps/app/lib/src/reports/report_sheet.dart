@@ -3,6 +3,7 @@ import 'package:open_maps_core/open_maps_core.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../app_state.dart';
+import '../widgets/smooth_size.dart';
 import 'osm_notes.dart';
 import 'report_labels.dart';
 
@@ -304,10 +305,11 @@ class _ReportSheetState extends State<_ReportSheet> {
         right: 16,
         bottom: MediaQuery.viewInsetsOf(context).bottom + 16,
       ),
-      child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+      child: SmoothSize(
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
             Text(l10n.reportTitle, style: theme.textTheme.titleLarge),
             const SizedBox(height: 4),
             Text(
@@ -426,6 +428,7 @@ class _ReportSheetState extends State<_ReportSheet> {
               ],
             ),
           ],
+        ),
         ),
       ),
     );
