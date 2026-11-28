@@ -2378,6 +2378,36 @@ abstract class AppLocalizations {
   /// **'Hinweis (optional)'**
   String get reportHintLabel;
 
+  /// No description provided for @reportNewPlaceDetails.
+  ///
+  /// In de, this message translates to:
+  /// **'Weitere Angaben (optional)'**
+  String get reportNewPlaceDetails;
+
+  /// No description provided for @reportAddressLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Adresse'**
+  String get reportAddressLabel;
+
+  /// No description provided for @reportWebsiteLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Website'**
+  String get reportWebsiteLabel;
+
+  /// No description provided for @reportPhoneLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Telefon'**
+  String get reportPhoneLabel;
+
+  /// No description provided for @reportHoursLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Öffnungszeiten'**
+  String get reportHoursLabel;
+
   /// No description provided for @reportPreviewTitle.
   ///
   /// In de, this message translates to:
@@ -2501,7 +2531,7 @@ abstract class AppLocalizations {
   /// No description provided for @editorSaveAndReport.
   ///
   /// In de, this message translates to:
-  /// **'Speichern und vorschlagen'**
+  /// **'An OSM vorschlagen …'**
   String get editorSaveAndReport;
 }
 

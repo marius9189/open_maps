@@ -49,6 +49,12 @@ class OsmNoteText {
             ? 'Kategorie: ${report.categoryId}'
             : 'Category: ${report.categoryId}');
       }
+      final attributes = report.attributes ?? const {};
+      for (final key in _attributeOrder) {
+        final value = attributes[key];
+        if (value == null || value.trim().isEmpty) continue;
+        lines.add('${_attributeLabel(key, de)}: ${_clean(value, 300)}');
+      }
     } else {
       final reason = _reason(report.kind, de);
       if (reason != null) lines.add('${de ? 'Grund' : 'Reason'}: $reason');
@@ -66,6 +72,22 @@ class OsmNoteText {
     final text = lines.join('\n');
     return text.length <= maxLength ? text : text.substring(0, maxLength);
   }
+
+  /// Reihenfolge der Zeilen für eine Neuanlage; nur ausgefüllte erscheinen.
+  static const _attributeOrder = [
+    'addr',
+    'website',
+    'phone',
+    'opening_hours',
+  ];
+
+  static String _attributeLabel(String key, bool de) => switch (key) {
+        'addr' => de ? 'Adresse' : 'Address',
+        'website' => de ? 'Website' : 'Website',
+        'phone' => de ? 'Telefon' : 'Phone',
+        'opening_hours' => de ? 'Öffnungszeiten' : 'Opening hours',
+        _ => key,
+      };
 
   static String? _reason(PoiReportKind kind, bool de) => switch (kind) {
         PoiReportKind.closed =>

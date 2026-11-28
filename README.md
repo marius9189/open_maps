@@ -167,12 +167,14 @@ lokales Journal darüber.
   liefert), steht dort „In OSM bearbeiten". Der Link öffnet den iD-Editor auf
   genau diesem Objekt; ein OSM-Konto braucht es erst beim Speichern. Der Weg
   über die Notiz bleibt für alle ohne Konto.
-- **Neuer Ort:** im Editor „Speichern und vorschlagen", oder im Ortsblatt
+- **Neuer Ort:** im Editor „An OSM vorschlagen …", oder im Ortsblatt
   „Bei OSM vorschlagen". Der Ort ist sofort lokal gespeichert; die Meldung ist
-  ein eigener, ausdrücklicher Schritt. Der Knopf erscheint nur, wenn der Ort
-  keine OSM-Herkunft hat – ein Treffer aus der Suche existiert dort bereits,
-  und ein über die Dublettenregel gefundener Datensatz wird nicht erneut
-  gemeldet.
+  ein eigener, ausdrücklicher Schritt: Im nächsten Blatt stehen Name und
+  Kategorie, dazu optional Adresse, Website, Telefon und Öffnungszeiten, darunter
+  die Vorschau – gesendet wird erst mit „An OpenStreetMap senden". Der Knopf
+  erscheint nur, wenn der Ort keine OSM-Herkunft hat – ein Treffer aus der Suche
+  existiert dort bereits, und ein über die Dublettenregel gefundener Datensatz
+  wird nicht erneut gemeldet.
 - **Öffentlich und nicht zurücknehmbar.** Der Hinweis steht über dem
   Senden-Knopf, nicht in einem zweiten Dialog. Scheitert der Versand oder
   antwortet OSM mit 429, bleibt der Text erhalten und lässt sich von Hand

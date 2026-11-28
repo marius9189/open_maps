@@ -1311,6 +1311,21 @@ class AppLocalizationsDe extends AppLocalizations {
   String get reportHintLabel => 'Hinweis (optional)';
 
   @override
+  String get reportNewPlaceDetails => 'Weitere Angaben (optional)';
+
+  @override
+  String get reportAddressLabel => 'Adresse';
+
+  @override
+  String get reportWebsiteLabel => 'Website';
+
+  @override
+  String get reportPhoneLabel => 'Telefon';
+
+  @override
+  String get reportHoursLabel => 'Öffnungszeiten';
+
+  @override
   String get reportPreviewTitle => 'So geht die Meldung raus';
 
   @override
@@ -1380,5 +1395,5 @@ class AppLocalizationsDe extends AppLocalizations {
   String get placeShowOnMap => 'Auf Karte einblenden';
 
   @override
-  String get editorSaveAndReport => 'Speichern und vorschlagen';
+  String get editorSaveAndReport => 'An OSM vorschlagen …';
 }
