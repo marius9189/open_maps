@@ -160,7 +160,32 @@ void main() {
       ),
     );
 
-    expect(find.text('Etwas stimmt nicht?'), findsOneWidget);
+    expect(find.text('Korrektur vorschlagen'), findsOneWidget);
+  });
+
+  testWidgets('Bearbeiten und Korrektur stehen nebeneinander', (tester) async {
+    final reports = PoiReportStore(_MemorySettings(), sink: _FakeSink());
+    await reports.load();
+
+    await tester.pumpWidget(
+      _app(
+        PoiReportSection(
+          state: _state(reports),
+          title: 'Café',
+          point: const GeoPoint(52.37, 9.73),
+          osmRef: 'osm:node/1',
+        ),
+      ),
+    );
+
+    expect(find.text('In OSM bearbeiten'), findsOneWidget);
+    expect(find.text('Korrektur vorschlagen'), findsOneWidget);
+    // Der Hinweis nennt den Unterschied: Konto und direkte Änderung.
+    expect(find.textContaining('OSM-Konto'), findsOneWidget);
+
+    final edit = tester.getCenter(find.text('In OSM bearbeiten'));
+    final report = tester.getCenter(find.text('Korrektur vorschlagen'));
+    expect((edit.dy - report.dy).abs(), lessThan(1));
   });
 
   testWidgets('das Melde-Blatt zeigt Vorschau und Warnung und sendet',

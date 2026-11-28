@@ -2615,26 +2615,32 @@ abstract class AppLocalizations {
   /// No description provided for @poiReportAction.
   ///
   /// In de, this message translates to:
-  /// **'Etwas stimmt nicht?'**
+  /// **'Korrektur vorschlagen'**
   String get poiReportAction;
 
   /// No description provided for @poiReportNewPlace.
   ///
   /// In de, this message translates to:
-  /// **'Bei OSM vorschlagen'**
+  /// **'Ort vorschlagen'**
   String get poiReportNewPlace;
+
+  /// No description provided for @poiActionsHint.
+  ///
+  /// In de, this message translates to:
+  /// **'In OSM bearbeiten ändert die Karte direkt (OSM-Konto nötig). Eine Korrektur geht als Notiz an OSM – auch ohne Konto.'**
+  String get poiActionsHint;
+
+  /// No description provided for @poiReportHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Geht als Notiz an OpenStreetMap – auch ohne Konto.'**
+  String get poiReportHint;
 
   /// No description provided for @osmEditAction.
   ///
   /// In de, this message translates to:
   /// **'In OSM bearbeiten'**
   String get osmEditAction;
-
-  /// No description provided for @osmEditHint.
-  ///
-  /// In de, this message translates to:
-  /// **'Öffnet den OSM-Editor im Browser, auf dieses Objekt. Zum Speichern braucht es ein OSM-Konto.'**
-  String get osmEditHint;
 
   /// No description provided for @proposalLabel.
   ///
