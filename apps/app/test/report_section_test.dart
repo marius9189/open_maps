@@ -199,12 +199,59 @@ void main() {
     );
     expect(find.textContaining('amenity=cafe'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('An OpenStreetMap senden'));
     await tester.tap(find.text('An OpenStreetMap senden'));
     await tester.pumpAndSettle();
 
     expect(sink.sent, hasLength(1));
     expect(reports.all.single.state, PoiReportState.sent);
     expect(reports.all.single.noteId, 5);
+  });
+
+  testWidgets('Vorschlag fragt Adresse, Website, Telefon und Zeiten ab',
+      (tester) async {
+    final sink = _FakeSink();
+    final reports = PoiReportStore(_MemorySettings(), sink: sink);
+    await reports.load();
+    final state = _state(reports);
+
+    await tester.pumpWidget(
+      _app(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showReportSheet(
+              context: context,
+              state: state,
+              title: 'Café Kranz',
+              point: const GeoPoint(52.37, 9.73),
+              categoryId: 'cafe',
+              newPlace: true,
+            ),
+            child: const Text('melden'),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('melden'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.widgetWithText(TextField, 'Adresse'),
+        'Lister Meile 12');
+    await tester.enterText(find.widgetWithText(TextField, 'Telefon'),
+        '+49 511 123');
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('An OpenStreetMap senden'));
+    await tester.tap(find.text('An OpenStreetMap senden'));
+    await tester.pumpAndSettle();
+
+    final sent = sink.sent.single;
+    expect(sent.attributes, {
+      'addr': 'Lister Meile 12',
+      'phone': '+49 511 123',
+    });
+    expect(reports.all.single.attributes?['addr'], 'Lister Meile 12');
   });
 
   testWidgets('eine vorhandene Meldung bleibt im Ortsblatt verlinkt',
@@ -267,7 +314,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Der Ort kennt seine OSM-Herkunft; ein „neuer Ort" wäre falsch.
-    expect(find.text('Speichern und vorschlagen'), findsNothing);
+    expect(find.text('An OSM vorschlagen …'), findsNothing);
     expect(find.text('Speichern'), findsOneWidget);
   });
 
@@ -305,7 +352,7 @@ void main() {
 
     await tester.tap(find.text('anlegen'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Speichern und vorschlagen'));
+    await tester.tap(find.text('An OSM vorschlagen …'));
     await tester.pumpAndSettle();
 
     // Dublettenregel greift, der Ort hat OSM-Herkunft: nichts zu melden.

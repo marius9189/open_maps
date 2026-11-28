@@ -52,6 +52,7 @@ void main() {
             osmRef: 'osm:node/1',
             placeId: 'p1',
             newValue: 'Mo–Fr 7–18',
+            attributes: {'addr': 'Lister Meile 12'},
             message: 'seit Montag',
             text: 'Korrektur …',
             noteId: 42,
@@ -84,6 +85,7 @@ void main() {
       expect(restored.reports.single.osmRef, 'osm:node/1');
       expect(restored.reports.single.placeId, 'p1');
       expect(restored.reports.single.newValue, 'Mo–Fr 7–18');
+      expect(restored.reports.single.attributes?['addr'], 'Lister Meile 12');
       expect(restored.reports.single.message, 'seit Montag');
       expect(restored.reports.single.text, 'Korrektur …');
       expect(restored.reports.single.lastComment, 'Danke, eingetragen.');

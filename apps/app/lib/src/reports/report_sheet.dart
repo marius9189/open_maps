@@ -71,6 +71,10 @@ class _ReportSheetState extends State<_ReportSheet> {
   late final DateTime _createdAt;
   late final TextEditingController _value;
   late final TextEditingController _message;
+  late final TextEditingController _address;
+  late final TextEditingController _website;
+  late final TextEditingController _phone;
+  late final TextEditingController _hours;
   bool _sending = false;
   String? _error;
 
@@ -85,12 +89,21 @@ class _ReportSheetState extends State<_ReportSheet> {
     _createdAt = widget.draft?.createdAt ?? DateTime.now().toUtc();
     _value = TextEditingController(text: widget.draft?.newValue ?? '');
     _message = TextEditingController(text: widget.draft?.message ?? '');
+    final attributes = widget.draft?.attributes ?? const {};
+    _address = TextEditingController(text: attributes['addr'] ?? '');
+    _website = TextEditingController(text: attributes['website'] ?? '');
+    _phone = TextEditingController(text: attributes['phone'] ?? '');
+    _hours = TextEditingController(text: attributes['opening_hours'] ?? '');
   }
 
   @override
   void dispose() {
     _value.dispose();
     _message.dispose();
+    _address.dispose();
+    _website.dispose();
+    _phone.dispose();
+    _hours.dispose();
     super.dispose();
   }
 
@@ -118,6 +131,15 @@ class _ReportSheetState extends State<_ReportSheet> {
   PoiReport _build() {
     final newValue = _hasValue ? _value.text.trim() : null;
     final message = _message.text.trim();
+    final attributes = <String, String>{
+      for (final entry in {
+        'addr': _address.text.trim(),
+        'website': _website.text.trim(),
+        'phone': _phone.text.trim(),
+        'opening_hours': _hours.text.trim(),
+      }.entries)
+        if (entry.value.isNotEmpty) entry.key: entry.value,
+    };
     final report = PoiReport(
       id: _id,
       kind: _kind,
@@ -127,6 +149,7 @@ class _ReportSheetState extends State<_ReportSheet> {
       osmRef: widget.osmRef,
       placeId: widget.placeId,
       newValue: newValue == null || newValue.isEmpty ? null : newValue,
+      attributes: widget.newPlace && attributes.isNotEmpty ? attributes : null,
       message: message.isEmpty ? null : message,
       createdAt: _createdAt,
       updatedAt: DateTime.now().toUtc(),
@@ -258,6 +281,17 @@ class _ReportSheetState extends State<_ReportSheet> {
         _ => l10n.reportHintLabel,
       };
 
+  Widget _attributeField(TextEditingController controller, String label) =>
+      TextField(
+        controller: controller,
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+          isDense: true,
+        ),
+        onChanged: (_) => setState(() {}),
+      );
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -307,6 +341,21 @@ class _ReportSheetState extends State<_ReportSheet> {
                 ),
                 onChanged: (_) => setState(() {}),
               ),
+            ],
+            if (widget.newPlace) ...[
+              const SizedBox(height: 16),
+              Text(
+                l10n.reportNewPlaceDetails,
+                style: theme.textTheme.labelLarge,
+              ),
+              const SizedBox(height: 8),
+              _attributeField(_address, l10n.reportAddressLabel),
+              const SizedBox(height: 8),
+              _attributeField(_website, l10n.reportWebsiteLabel),
+              const SizedBox(height: 8),
+              _attributeField(_phone, l10n.reportPhoneLabel),
+              const SizedBox(height: 8),
+              _attributeField(_hours, l10n.reportHoursLabel),
             ],
             const SizedBox(height: 12),
             TextField(

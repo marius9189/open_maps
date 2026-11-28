@@ -51,6 +51,7 @@ class PoiReport {
     this.osmRef,
     this.placeId,
     this.newValue,
+    this.attributes,
     this.message,
     this.text = '',
     this.noteId,
@@ -81,6 +82,11 @@ class PoiReport {
 
   /// Neuer Wert des betroffenen Feldes (Name, Adresse, Öffnungszeiten).
   final String? newValue;
+
+  /// Weitere Angaben zu einer Neuanlage, nach OSM-Schlüsseln: `addr`,
+  /// `website`, `phone`, `opening_hours`. Nur gesetzt, was jemand ausgefüllt
+  /// hat; die Notiz zeigt sie als eigene Zeilen.
+  final Map<String, String>? attributes;
 
   /// Freitext des Meldenden.
   final String? message;
@@ -120,6 +126,7 @@ class PoiReport {
     String? id,
     String? title,
     String? newValue,
+    Map<String, String>? attributes,
     String? message,
     String? text,
     Object? noteId = _unset,
@@ -140,6 +147,7 @@ class PoiReport {
       osmRef: osmRef,
       placeId: placeId,
       newValue: newValue ?? this.newValue,
+      attributes: attributes ?? this.attributes,
       message: message ?? this.message,
       text: text ?? this.text,
       noteId: noteId == _unset ? this.noteId : noteId as int?,
@@ -167,6 +175,8 @@ class PoiReport {
         if (osmRef != null) 'osmRef': osmRef,
         if (placeId != null) 'placeId': placeId,
         if (newValue != null) 'newValue': newValue,
+        if (attributes != null && attributes!.isNotEmpty)
+          'attributes': attributes,
         if (message != null) 'message': message,
         if (text.isNotEmpty) 'text': text,
         if (noteId != null) 'noteId': noteId,
@@ -200,6 +210,7 @@ class PoiReport {
       osmRef: stringValue(json['osmRef']),
       placeId: stringValue(json['placeId']),
       newValue: stringValue(json['newValue']),
+      attributes: _stringMap(json['attributes']),
       message: stringValue(json['message']),
       text: stringValue(json['text']) ?? '',
       noteId: intValue(json['noteId']),
@@ -222,6 +233,7 @@ class PoiReport {
     String? osmRef,
     String? placeId,
     String? newValue,
+    Map<String, String>? attributes,
     String? message,
   }) {
     final now = DateTime.now().toUtc();
@@ -234,6 +246,7 @@ class PoiReport {
       osmRef: osmRef,
       placeId: placeId,
       newValue: newValue,
+      attributes: attributes,
       message: message,
       createdAt: now,
       updatedAt: now,
@@ -243,6 +256,20 @@ class PoiReport {
 
 DateTime? _date(Object? value) =>
     value is String ? DateTime.tryParse(value)?.toUtc() : null;
+
+Map<String, String>? _stringMap(Object? value) {
+  final map = mapValue(value);
+  if (map == null) return null;
+  final out = <String, String>{};
+  for (final entry in map.entries) {
+    final key = entry.key;
+    final text = entry.value;
+    if (key is String && text is String && text.trim().isNotEmpty) {
+      out[key] = text;
+    }
+  }
+  return out.isEmpty ? null : out;
+}
 
 /// „nicht übergeben" in `copyWith`; `null` heißt dort ausdrücklich „leeren".
 const _unset = Object();

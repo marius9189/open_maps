@@ -114,5 +114,40 @@ void main() {
       expect(text, isNot(contains('OSM:')));
       expect(text, contains('Position:'));
     });
+
+    test('eine Neuanlage nimmt die weiteren Angaben mit', () {
+      final text = OsmNoteText.build(
+        _report(
+          kind: PoiReportKind.newPlace,
+          title: 'Café Kranz',
+          osmRef: null,
+          categoryId: 'cafe',
+        ).copyWith(
+          attributes: {
+            'addr': 'Lister Meile 12, 30159 Hannover',
+            'website': 'https://cafe-kranz.example',
+            'opening_hours': 'Mo–Fr 09:00–18:00',
+          },
+        ),
+        locale: 'de',
+      );
+
+      expect(text, contains('Adresse: Lister Meile 12, 30159 Hannover'));
+      expect(text, contains('Website: https://cafe-kranz.example'));
+      expect(text, contains('Öffnungszeiten: Mo–Fr 09:00–18:00'));
+      // Nicht ausgefüllt, also keine leere Zeile.
+      expect(text, isNot(contains('Telefon')));
+    });
+
+    test('englische Fassung der weiteren Angaben', () {
+      final text = OsmNoteText.build(
+        _report(kind: PoiReportKind.newPlace, osmRef: null).copyWith(
+          attributes: {'phone': '+49 511 123'},
+        ),
+        locale: 'en',
+      );
+
+      expect(text, contains('Phone: +49 511 123'));
+    });
   });
 }

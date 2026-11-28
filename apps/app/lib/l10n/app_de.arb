@@ -676,6 +676,11 @@
   "reportValueAddress": "Neue Adresse",
   "reportValuePosition": "Neue Adresse oder Position",
   "reportHintLabel": "Hinweis (optional)",
+  "reportNewPlaceDetails": "Weitere Angaben (optional)",
+  "reportAddressLabel": "Adresse",
+  "reportWebsiteLabel": "Website",
+  "reportPhoneLabel": "Telefon",
+  "reportHoursLabel": "Öffnungszeiten",
   "reportPreviewTitle": "So geht die Meldung raus",
   "reportPublicWarning": "Die Meldung ist öffentlich und lässt sich nicht zurücknehmen – auch nicht durch dich. Sie steht danach auf openstreetmap.org.",
   "reportSend": "An OpenStreetMap senden",
@@ -704,5 +709,5 @@
   "proposalLabel": "Vorschlag",
   "placeHideOnMap": "Auf Karte ausblenden",
   "placeShowOnMap": "Auf Karte einblenden",
-  "editorSaveAndReport": "Speichern und vorschlagen"
+  "editorSaveAndReport": "An OSM vorschlagen …"
 }
