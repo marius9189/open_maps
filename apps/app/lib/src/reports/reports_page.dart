@@ -145,12 +145,13 @@ class _ReportsPageState extends State<ReportsPage> {
             onOpen: report.noteUrl == null
                 ? null
                 : () => _open(report.noteUrl!),
-            onHiddenChanged: (hidden) async {
+            onHiddenChanged: (visible) async {
               final place = report.placeId == null
                   ? null
                   : widget.state.byId(report.placeId!);
               if (place == null) return;
-              await widget.state.setHiddenOnMap(place, hidden);
+              // Der Schalter sagt „sichtbar"; gespeichert wird das Gegenteil.
+              await widget.state.setHiddenOnMap(place, !visible);
               if (mounted) setState(() {});
             },
           ),
@@ -176,6 +177,8 @@ class _ReportRow extends StatelessWidget {
   final bool sending;
   final VoidCallback onSend;
   final VoidCallback? onOpen;
+
+  /// Bekommt den neuen Wert des Schalters: `true` heißt sichtbar.
   final ValueChanged<bool> onHiddenChanged;
 
   @override
