@@ -789,11 +789,19 @@ class _SettingsSheetState extends State<_SettingsSheet> {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
     return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-        child: _page == null
-            ? _buildMenu(theme, l10n)
-            : _buildDetail(theme, l10n, _page!),
+      // Die Unterseiten sind unterschiedlich hoch; ohne Animation springt das
+      // Blatt beim Wechsel. `AnimatedSize` lässt es wachsen und schrumpfen,
+      // der Inhalt bleibt oben verankert.
+      child: AnimatedSize(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeInOutCubic,
+        alignment: Alignment.topCenter,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          child: _page == null
+              ? _buildMenu(theme, l10n)
+              : _buildDetail(theme, l10n, _page!),
+        ),
       ),
     );
   }
