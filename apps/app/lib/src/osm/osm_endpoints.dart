@@ -31,12 +31,21 @@ class OsmEndpoints {
   );
 
   static const _host = String.fromEnvironment('OSM_HOST');
+  static const _production = bool.fromEnvironment('OSM_PRODUCTION');
 
-  /// Ohne `OSM_HOST` Produktion; sonst alles über diesen Host (der Dev-Server
-  /// liefert Website und API unter derselben Adresse).
-  static OsmEndpoints fromEnvironment() => _host.isEmpty
-      ? production
-      : OsmEndpoints(webBase: 'https://$_host', apiBase: 'https://$_host');
+  /// **Standard ist der Dev-Server**, bis auf Weiteres: Meldungen und Links
+  /// zeigen auf die Testdatenbank. Produktion nur ausdrücklich mit
+  /// `--dart-define=OSM_PRODUCTION=true` (dann gehören auch die OAuth-Client-ID
+  /// und die Redirect-URI zu Produktion). `OSM_HOST` setzt einen eigenen Host
+  /// für Website und API gemeinsam.
+  static OsmEndpoints fromEnvironment() {
+    if (_host.isNotEmpty) {
+      return OsmEndpoints(webBase: 'https://$_host', apiBase: 'https://$_host');
+    }
+    return _production ? production : dev;
+  }
+
+  bool get isProduction => webBase == production.webBase;
 
   Uri notesUri() => Uri.parse('$apiBase/api/0.6/notes');
 

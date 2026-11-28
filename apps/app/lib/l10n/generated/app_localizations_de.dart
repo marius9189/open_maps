@@ -1224,6 +1224,72 @@ class AppLocalizationsDe extends AppLocalizations {
       'Was an OpenStreetMap gemeldet wurde und wie es dort steht';
 
   @override
+  String get settingsServicesTitle => 'Externe Dienste';
+
+  @override
+  String get settingsServicesHint => 'Wohin die App Anfragen schickt';
+
+  @override
+  String get servicesExplain =>
+      'Die App hat keinen eigenen Server. Jede Anfrage geht direkt aus dem Browser an einen dieser Dienste; hier steht, welche Adresse gerade gilt.';
+
+  @override
+  String get servicesDevNotice =>
+      'OpenStreetMap läuft auf dem Testserver: Meldungen, Kommentare und alle Links betreffen die Testdatenbank, nicht die echte Karte.';
+
+  @override
+  String get servicesProduction => 'Produktion';
+
+  @override
+  String get servicesDev => 'Testserver';
+
+  @override
+  String get serviceMap => 'Karte';
+
+  @override
+  String get serviceMapPurpose => 'Kartenstil, Straßen und POIs';
+
+  @override
+  String get serviceSearch => 'Suche';
+
+  @override
+  String get serviceSearchPurpose => 'Adress- und POI-Suche';
+
+  @override
+  String get serviceDetails => 'Ortsdetails';
+
+  @override
+  String get serviceDetailsPurpose =>
+      'Adresse, Öffnungszeiten, Website, Telefon';
+
+  @override
+  String get serviceWikipedia => 'Wikipedia';
+
+  @override
+  String get serviceWikipediaPurpose => 'Artikel in der Nähe';
+
+  @override
+  String get serviceReviews => 'Mangrove Reviews';
+
+  @override
+  String get serviceReviewsPurpose => 'Bewertungen lesen und veröffentlichen';
+
+  @override
+  String get serviceOsm => 'OpenStreetMap';
+
+  @override
+  String get serviceOsmPurpose => 'Meldungen an die Karte, Anmeldung';
+
+  @override
+  String get serviceOverpass => 'Overpass';
+
+  @override
+  String get serviceOverpassPurpose => 'Kategoriensuche als Rückfall';
+
+  @override
+  String get serviceNoEndpoint => 'kein Endpunkt eingetragen';
+
+  @override
   String get reportsEmpty => 'Noch nichts gemeldet.';
 
   @override

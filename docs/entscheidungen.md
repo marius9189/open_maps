@@ -447,7 +447,12 @@ stehen im [README](../README.md).
   und Sichtbarkeit. Zwei verschiedene Dinge, zwei Einstiege.
 - **Alle fremden Adressen stehen in einer Datei je Umgebung.** `Services`
   (`apps/app/lib/src/config/services.dart`) bündelt Photon, Nominatim,
-  Wikipedia und Mangrove, `OsmEndpoints` zusätzlich Website/API/OAuth und die
-  daraus gebauten Notiz- und Editor-Links. Adapter kennen keine Hosts mehr;
-  `packages/core` bleibt URL-frei. Tests und der OSM-Dev-Server tauschen die
-  Werte über `--dart-define`, ohne Codeänderung.
+  Wikipedia, Mangrove und die Overpass-Endpunkte, `OsmEndpoints` zusätzlich
+  Website/API/OAuth und die daraus gebauten Notiz- und Editor-Links. Adapter
+  kennen keine Hosts mehr; `packages/core` bleibt URL-frei. Tests und Umgebungen
+  tauschen die Werte über `--dart-define`, ohne Codeänderung.
+- **Bis auf Weiteres ist OSM auf dem Dev-Server die Vorgabe.** Notizen,
+  Statusabruf und Links betreffen die Testdatenbank; Produktion nur mit
+  `OSM_PRODUCTION=true`. Welche Adressen gerade gelten, zeigt die App unter
+  Einstellungen → Externe Dienste – dieselbe `Services`-Instanz, mit der die
+  Adapter laufen, keine zweite Liste.

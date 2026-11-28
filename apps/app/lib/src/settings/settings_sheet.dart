@@ -12,6 +12,7 @@ import '../reviews/review_identity_store.dart';
 import '../reports/reports_page.dart';
 import '../storage/backup_files.dart';
 import '../widgets/progress_dialog.dart';
+import 'services_page.dart';
 
 /// Einstellungen der App. Heute steht hier der Signaturschlüssel, mit dem
 /// Bewertungen bei Mangrove veröffentlicht werden (anlegen, sichern,
@@ -854,6 +855,15 @@ class _SettingsSheetState extends State<_SettingsSheet> {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _open(_SettingsPage.osm),
           ),
+        if (widget.state != null)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.dns_outlined),
+            title: Text(l10n.settingsServicesTitle),
+            subtitle: Text(l10n.settingsServicesHint),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _open(_SettingsPage.services),
+          ),
         if (widget.onWikiNearbyChanged != null)
           ListTile(
             contentPadding: EdgeInsets.zero,
@@ -894,6 +904,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
       _SettingsPage.data => l10n.settingsDataTitle,
       _SettingsPage.reports => l10n.settingsReportsTitle,
       _SettingsPage.osm => l10n.settingsOsmTitle,
+      _SettingsPage.services => l10n.settingsServicesTitle,
       _SettingsPage.wikipedia => l10n.settingsWikipediaTitle,
       _SettingsPage.language => l10n.languageSection,
       _SettingsPage.legal => l10n.settingsLegalTitle,
@@ -903,6 +914,10 @@ class _SettingsSheetState extends State<_SettingsSheet> {
       _SettingsPage.data => _buildData(theme, l10n),
       _SettingsPage.reports => ReportsPage(state: widget.state!),
       _SettingsPage.osm => _buildOsm(theme, l10n),
+      _SettingsPage.services => ServicesPage(
+          services: widget.state!.services,
+          profile: widget.state!.profile,
+        ),
       _SettingsPage.wikipedia => _buildWikipedia(theme, l10n),
       _SettingsPage.language => _buildLanguage(theme, l10n),
       _SettingsPage.legal => _buildLegal(l10n),
@@ -1218,7 +1233,16 @@ class _SettingsSheetState extends State<_SettingsSheet> {
 }
 
 /// Die Unterseiten der Einstellungen.
-enum _SettingsPage { mangrove, data, reports, osm, wikipedia, language, legal }
+enum _SettingsPage {
+  mangrove,
+  data,
+  reports,
+  osm,
+  services,
+  wikipedia,
+  language,
+  legal,
+}
 
 /// Ergebnis des Export-Dialogs: Verschlüsselung und ob die Mangrove-ID
 /// mitkommt.
