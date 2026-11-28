@@ -1457,14 +1457,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get poiReportNewPlace => 'Ort vorschlagen';
 
   @override
-  String get poiActionsHint =>
-      'In OSM bearbeiten ändert die Karte direkt (OSM-Konto nötig). Eine Korrektur geht als Notiz an OSM – auch ohne Konto.';
-
-  @override
-  String get poiReportHint =>
-      'Geht als Notiz an OpenStreetMap – auch ohne Konto.';
-
-  @override
   String get osmEditAction => 'In OSM bearbeiten';
 
   @override

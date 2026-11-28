@@ -1449,14 +1449,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get poiReportNewPlace => 'Suggest a place';
 
   @override
-  String get poiActionsHint =>
-      'Edit in OSM changes the map directly (OSM account needed). A correction goes to OSM as a note – no account needed.';
-
-  @override
-  String get poiReportHint =>
-      'Goes to OpenStreetMap as a note – no account needed.';
-
-  @override
   String get osmEditAction => 'Edit in OSM';
 
   @override

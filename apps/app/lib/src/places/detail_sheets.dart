@@ -8,6 +8,7 @@ import 'package:pointer_interceptor/pointer_interceptor.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../app_state.dart';
 import '../categories.dart';
+import '../widgets/attribution.dart';
 import '../widgets/copy_menu.dart';import '../widgets/reviews_section.dart';
 import 'own_review.dart';
 import 'publish_review.dart';
@@ -682,12 +683,7 @@ class _PlaceDetailsBodyState extends State<_PlaceDetailsBody> {
         const SizedBox(height: 12),
         ReviewsSection(subject: place.geo.build(), source: state.reviews),
         const SizedBox(height: 12),
-        Text(
-          _sourceLine(l10n, place),
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
+        AttributionText(_sourceLine(l10n, place)),
       ],
     );
   }

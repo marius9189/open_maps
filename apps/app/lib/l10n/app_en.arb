@@ -633,8 +633,6 @@
 
   "poiReportAction": "Suggest a correction",
   "poiReportNewPlace": "Suggest a place",
-  "poiActionsHint": "Edit in OSM changes the map directly (OSM account needed). A correction goes to OSM as a note – no account needed.",
-  "poiReportHint": "Goes to OpenStreetMap as a note – no account needed.",
   "osmEditAction": "Edit in OSM",
   "proposalLabel": "Proposal",
   "placeHideOnMap": "Hide on map",

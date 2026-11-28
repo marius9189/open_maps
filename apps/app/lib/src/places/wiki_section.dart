@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../widgets/async_section.dart';
+import '../widgets/attribution.dart';
 
 /// Wikipedia in der Nähe: die passendsten Artikel als durchwischbare
 /// Slideshow, auf Wunsch mit Nachbarartikeln aufgefüllt.
@@ -223,12 +224,7 @@ class _WikiSectionState extends State<WikiSection> {
                   ],
                 ),
               ],
-              Text(
-                l10n.wikiAttribution,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
+              AttributionText(l10n.wikiAttribution),
             ],
           ),
         );

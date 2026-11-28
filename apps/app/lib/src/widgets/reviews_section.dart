@@ -4,7 +4,8 @@ import 'package:open_maps_core/open_maps_core.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../reviews/review_events.dart';
-import '../widgets/stars.dart';
+import 'attribution.dart';
+import 'stars.dart';
 
 /// Bewertungen zu einem Subjekt, gelesen aus Mangrove.
 /// Eigene Sterne stehen bewusst getrennt daneben, nie darin gemischt.
@@ -86,12 +87,7 @@ class _ReviewsSectionState extends State<ReviewsSection> {
                 style: theme.textTheme.bodyMedium,
               ),
               const SizedBox(height: 4),
-              Text(
-                l10n.mangroveSource,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
+              AttributionText(l10n.mangroveSource),
             ],
           );
         }
@@ -119,12 +115,7 @@ class _ReviewsSectionState extends State<ReviewsSection> {
             const SizedBox(height: 8),
             ...reviews.take(10).map((r) => _ReviewTile(review: r)),
             const SizedBox(height: 4),
-            Text(
-              l10n.reviewsLicense,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
+            AttributionText(l10n.reviewsLicense),
           ],
         );
       },

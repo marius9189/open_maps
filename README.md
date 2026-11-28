@@ -173,10 +173,9 @@ lokales Journal darüber.
   optionaler Hinweis → Vorschau → senden.
 - **Direkt in OSM bearbeiten:** Ist Art und Kennung des Objekts bekannt (der
   Info-Block löst sie über Nominatim auf, auch wenn die Kachel nur eine Zahl
-  liefert), steht „In OSM bearbeiten" neben der Korrektur. Der Link öffnet den
-  iD-Editor auf genau diesem Objekt; ein OSM-Konto braucht es erst beim
-  Speichern. Die Zeile darunter sagt den Unterschied: bearbeiten ändert die
-  Karte direkt, eine Korrektur geht als Notiz an OSM – auch anonym.
+  liefert), steht „In OSM bearbeiten" neben „Korrektur vorschlagen". Der Link
+  öffnet den iD-Editor auf genau diesem Objekt; ein OSM-Konto braucht es erst
+  beim Speichern. Der Weg über die Notiz bleibt für alle ohne Konto.
 - **Neuer Ort:** im Editor „An OSM vorschlagen …", oder im Ortsblatt
   „Bei OSM vorschlagen". Der Ort ist sofort lokal gespeichert; die Meldung ist
   ein eigener, ausdrücklicher Schritt: Im nächsten Blatt stehen Name und
