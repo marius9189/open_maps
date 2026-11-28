@@ -1210,7 +1210,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Asks whether you want to sign in first. This switch undoes “Never ask again”.';
 
   @override
-  String get settingsReportsTitle => 'My reports';
+  String get settingsReportsTitle => 'My OSM reports';
 
   @override
   String get settingsReportsHint =>
@@ -1428,7 +1428,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportLoginThenSend =>
-      'The report is saved as a draft. Send it under Settings → My reports.';
+      'The report is saved as a draft. Send it under Settings → My OSM reports.';
 
   @override
   String get poiReportAction => 'Suggest a correction';

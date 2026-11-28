@@ -527,7 +527,7 @@
   "settingsOsmTokenNote": "The access token stays on this device and is not exported. Please sign in again after an import.",
   "settingsOsmAsk": "Ask before anonymous reports",
   "settingsOsmAskHint": "Asks whether you want to sign in first. This switch undoes “Never ask again”.",
-  "settingsReportsTitle": "My reports",
+  "settingsReportsTitle": "My OSM reports",
   "settingsReportsHint": "What was reported to OpenStreetMap and how it is doing",
   "settingsServicesTitle": "External services",
   "settingsServicesHint": "Where the app sends requests",
@@ -625,7 +625,7 @@
   "reportLoginAction": "Sign in with OSM",
   "reportAnonymousAction": "Send anonymously",
   "reportNeverAsk": "Never ask again",
-  "reportLoginThenSend": "The report is saved as a draft. Send it under Settings → My reports.",
+  "reportLoginThenSend": "The report is saved as a draft. Send it under Settings → My OSM reports.",
 
   "poiReportAction": "Suggest a correction",
   "poiReportNewPlace": "Suggest a place",

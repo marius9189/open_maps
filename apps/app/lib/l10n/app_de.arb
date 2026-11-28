@@ -624,7 +624,7 @@
   "settingsOsmTokenNote": "Das Zugangstoken bleibt auf diesem Gerät und wird nicht exportiert. Nach einem Import bitte erneut anmelden.",
   "settingsOsmAsk": "Vor anonymen Meldungen fragen",
   "settingsOsmAskHint": "Fragt, ob du dich vorher anmelden möchtest. Dieser Schalter hebt „Nie mehr fragen“ wieder auf.",
-  "settingsReportsTitle": "Meine Meldungen",
+  "settingsReportsTitle": "Meine OSM-Meldungen",
   "settingsReportsHint": "Was an OpenStreetMap gemeldet wurde und wie es dort steht",
   "settingsServicesTitle": "Externe Dienste",
   "settingsServicesHint": "Wohin die App Anfragen schickt",
@@ -722,7 +722,7 @@
   "reportLoginAction": "Mit OSM anmelden",
   "reportAnonymousAction": "Anonym senden",
   "reportNeverAsk": "Nie mehr fragen",
-  "reportLoginThenSend": "Die Meldung liegt als Entwurf bereit. Unter Einstellungen → Meine Meldungen kannst du sie senden.",
+  "reportLoginThenSend": "Die Meldung liegt als Entwurf bereit. Unter Einstellungen → Meine OSM-Meldungen kannst du sie senden.",
 
   "poiReportAction": "Korrektur vorschlagen",
   "poiReportNewPlace": "Ort vorschlagen",
