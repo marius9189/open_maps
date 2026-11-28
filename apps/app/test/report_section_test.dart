@@ -8,6 +8,7 @@ import 'package:open_maps/src/reports/osm_notes.dart';
 import 'package:open_maps/src/reports/poi_report_store.dart';
 import 'package:open_maps/src/reports/report_section.dart';
 import 'package:open_maps/src/reports/report_sheet.dart';
+import 'package:open_maps/src/reports/reports_page.dart';
 import 'package:open_maps/src/places/place_editor.dart';
 import 'package:open_maps/src/storage/settings_store.dart';
 import 'package:open_maps_core/open_maps_core.dart';
@@ -385,6 +386,43 @@ void main() {
     expect(reports.all, isEmpty);
     expect(sink.sent, isEmpty);
     expect(store.places.values.single.id, existing.id);
+  });
+
+  testWidgets('Schalter in der Meldungsliste blendet den Ort aus',
+      (tester) async {
+    final place = Place.create(
+      lat: 52.37,
+      lon: 9.73,
+      name: 'Neuer Ort',
+      categoryId: 'cafe',
+    );
+    final store = _Store()..places[place.id] = place;
+    final reports = PoiReportStore(_MemorySettings(), sink: _FakeSink());
+    await reports.load();
+    await reports.save(
+      PoiReport.create(
+        kind: PoiReportKind.newPlace,
+        title: place.name,
+        point: const GeoPoint(52.37, 9.73),
+        placeId: place.id,
+      ).copyWith(
+        state: PoiReportState.sent,
+        noteId: 5,
+        noteUrl: 'https://www.openstreetmap.org/note/5',
+      ),
+    );
+    final state = _state(reports, store: store);
+    state.places = [place];
+
+    await tester.pumpWidget(_app(ReportsPage(state: state)));
+    await tester.pumpAndSettle();
+
+    expect(store.places[place.id]!.hiddenOnMap, isFalse);
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+
+    // Der Schalter ist an = sichtbar; ausschalten blendet aus.
+    expect(store.places[place.id]!.hiddenOnMap, isTrue);
   });
 
   test('Export und Import tragen Meldungen, Sichtbarkeit und OSM-Schalter',
