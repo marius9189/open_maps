@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:open_maps_core/open_maps_core.dart';
 
+import '../config/services.dart';
 import 'review_events.dart';
 
 /// Die eigenen Bewertungen bei Mangrove abrufen: alles, was mit dem eigenen
@@ -24,10 +25,13 @@ OwnReviewSource? ownReviewSourceOf(Object? source) =>
 /// Mangrove Reviews lesen. Schreiben kommt später als zweiter Adapter
 /// (`ReviewPublisher`), die Inhalte bleiben dieselben.
 class MangroveReviewSource implements ReviewSource, ReviewCacheInvalidator, OwnReviewSource {
-  MangroveReviewSource({http.Client? client, this.timeout = const Duration(seconds: 10)})
-      : _client = client ?? http.Client();
+  MangroveReviewSource({
+    http.Client? client,
+    this.services = const Services(),
+    this.timeout = const Duration(seconds: 10),
+  }) : _client = client ?? http.Client();
 
-  static const base = 'https://api.mangrove.reviews';
+  final Services services;
   final http.Client _client;
   final Duration timeout;
   final Map<String, _Cached> _cache = {};
@@ -79,7 +83,7 @@ class MangroveReviewSource implements ReviewSource, ReviewCacheInvalidator, OwnR
 
   /// Eine Abfrage an `/reviews`, die einen Fehler meldet statt leer zu bleiben.
   Future<Map<String, dynamic>> _get(Map<String, String> query) async {
-    final uri = Uri.parse('$base/reviews').replace(queryParameters: query);
+    final uri = services.mangrove('/reviews', query);
     final response = await _client
         .get(uri, headers: {'Accept': 'application/json'})
         .timeout(timeout);

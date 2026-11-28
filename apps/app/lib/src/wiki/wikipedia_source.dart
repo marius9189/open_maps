@@ -3,21 +3,25 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:open_maps_core/open_maps_core.dart';
 
+import '../config/services.dart';
 import '../language.dart';
 
 /// Wikipedia über die Geosuche und die Namenssuche: Artikel im Umkreis plus
 /// Artikel, deren Titel den Ortsnamen trägt (Ketten, bekannte Läden). Ergebnis
 /// je Punkt und Radius gecacht.
 class WikipediaSource implements WikiSource {
-  WikipediaSource({http.Client? client}) : _client = client ?? http.Client();
+  WikipediaSource({http.Client? client, this.services = const Services()})
+      : _client = client ?? http.Client();
 
-  static String get _host => '${Language.code}.wikipedia.org';
+  final Services services;
+  final http.Client _client;
+
+  String get _host => services.wikipediaHost(Language.code);
 
   /// Radien, die der Reihe nach versucht werden, bis genug Artikel da sind.
   /// Weiter als 10 km erlaubt die Geosuche der Wikipedia nicht.
   static const _widerRadii = [5000.0, 10000.0];
 
-  final http.Client _client;
   final Map<String, List<WikiArticle>> _cache = {};
 
   @override
@@ -92,7 +96,7 @@ class WikipediaSource implements WikiSource {
       for (final code in _countryLanguages(countryCode))
         if (code != Language.code)
           _searchByName(
-            '$code.wikipedia.org',
+            services.wikipediaHost(code),
             point,
             name,
             limit: limit,

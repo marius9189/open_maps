@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:open_maps_core/open_maps_core.dart';
 
+import '../config/services.dart';
 import 'review_events.dart';
 
 /// Holt nur die Kurzfassung (`/subject/...`) – klein genug für jede Zeile
@@ -13,10 +14,12 @@ import 'review_events.dart';
 /// Löschen ebenso). Deshalb genügt es, den Zwischenspeicher zu verwerfen –
 /// danach holt die nächste Ansicht den neuen Stand.
 class MangroveReviewSummarySource implements ReviewSummarySource, ReviewCacheInvalidator {
-  MangroveReviewSummarySource({http.Client? client})
-      : _client = client ?? http.Client();
+  MangroveReviewSummarySource({
+    http.Client? client,
+    this.services = const Services(),
+  }) : _client = client ?? http.Client();
 
-  static const base = 'https://api.mangrove.reviews';
+  final Services services;
   final http.Client _client;
   final Map<String, ReviewSummary?> _cache = {};
 
@@ -30,7 +33,7 @@ class MangroveReviewSummarySource implements ReviewSummarySource, ReviewCacheInv
     if (_cache.containsKey(geoUri)) return _cache[geoUri];
 
     try {
-      final uri = Uri.parse('$base/subject/${Uri.encodeComponent(geoUri)}');
+      final uri = services.mangrove('/subject/${Uri.encodeComponent(geoUri)}');
       final response = await _client
           .get(uri, headers: {'Accept': 'application/json'})
           .timeout(const Duration(seconds: 8));

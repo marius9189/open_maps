@@ -6,6 +6,7 @@ import 'package:open_maps_core/open_maps_core.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../storage/settings_store.dart';
+import 'osm_endpoints.dart';
 
 /// Werte, die eine Anwendung bei OpenStreetMap braucht. Ohne sie bleibt der
 /// ganze Anmeldeweg aus – der Abschnitt in den Einstellungen erklärt das.
@@ -37,17 +38,16 @@ class OsmAuthConfig {
 class OsmAuth extends ChangeNotifier {
   OsmAuth({
     required SettingsStore settings,
+    required this.endpoints,
     OsmAuthConfig? config,
     http.Client? client,
   })  : _settings = settings,
         _config = config,
         _client = client ?? http.Client();
 
-  static const authorizeUrl = 'https://www.openstreetmap.org/oauth2/authorize';
-  static const tokenUrl = 'https://www.openstreetmap.org/oauth2/token';
-  static const revokeUrl = 'https://www.openstreetmap.org/oauth2/revoke';
-  static const _api = 'https://api.openstreetmap.org';
   static const scopes = 'write_notes read_prefs';
+
+  final OsmEndpoints endpoints;
 
   static const _tokenKey = 'osm.token';
   static const _usernameKey = 'osm.username';
@@ -85,7 +85,7 @@ class OsmAuth extends ChangeNotifier {
     await _settings.write(_stateKey, state);
     await _settings.write(_verifierKey, verifier);
 
-    final uri = Uri.parse(authorizeUrl).replace(queryParameters: {
+    final uri = endpoints.authorizeUri({
       'response_type': 'code',
       'client_id': config.clientId,
       'redirect_uri': config.redirectUri,
@@ -114,7 +114,7 @@ class OsmAuth extends ChangeNotifier {
     if (expected == null || expected != state || verifier == null) return false;
 
     final response = await _client.post(
-      Uri.parse(tokenUrl),
+      endpoints.tokenUri(),
       headers: {'Content-Type': 'application/x-www-form-urlencoded'},
       body: {
         'grant_type': 'authorization_code',
@@ -145,7 +145,7 @@ class OsmAuth extends ChangeNotifier {
     if (token != null) {
       try {
         await _client.post(
-          Uri.parse(revokeUrl),
+          endpoints.revokeUri(),
           headers: {'Content-Type': 'application/x-www-form-urlencoded'},
           body: {'token': token, 'client_id': _config?.clientId ?? ''},
         ).timeout(const Duration(seconds: 10));
@@ -171,7 +171,7 @@ class OsmAuth extends ChangeNotifier {
     if (token == null) return;
     try {
       final response = await _client.get(
-        Uri.parse('$_api/api/0.6/user/details.json'),
+        endpoints.userDetailsUri(),
         headers: {'Authorization': 'Bearer $token'},
       ).timeout(const Duration(seconds: 12));
       if (response.statusCode != 200) return;

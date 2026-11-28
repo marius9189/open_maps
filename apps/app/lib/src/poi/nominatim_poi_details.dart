@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:open_maps_core/open_maps_core.dart';
 
+import '../config/services.dart';
 import '../language.dart';
 
 /// Holt Adresse, Öffnungszeiten, Website und Telefon aus OpenStreetMap.
@@ -12,10 +13,12 @@ import '../language.dart';
 /// den Namen in der Umgebung gesucht. Nominatim erlaubt eine Anfrage pro
 /// Sekunde – die hält der Adapter selbst ein.
 class NominatimPoiDetailsSource implements PoiDetailsSource {
-  NominatimPoiDetailsSource({http.Client? client})
-      : _client = client ?? http.Client();
+  NominatimPoiDetailsSource({
+    http.Client? client,
+    this.services = const Services(),
+  }) : _client = client ?? http.Client();
 
-  static const _host = 'nominatim.openstreetmap.org';
+  final Services services;
   final http.Client _client;
   final Map<String, Future<PoiDetails?>> _cache = {};
   DateTime _lastRequest = DateTime.fromMillisecondsSinceEpoch(0);
@@ -92,7 +95,7 @@ class NominatimPoiDetailsSource implements PoiDetailsSource {
 
   Future<Object?> _get(String path, Map<String, String> params) async {
     await _respectRateLimit();
-    final uri = Uri.https(_host, path, params);
+    final uri = services.nominatim(path, params);
     try {
       final response = await _client.get(
         uri,
@@ -160,7 +163,7 @@ class NominatimPoiDetailsSource implements PoiDetailsSource {
       osmType: osmType,
       osmId: osmId,
       osmUrl: osmType != null && osmId != null
-          ? 'https://www.openstreetmap.org/$osmType/$osmId'
+          ? services.osm.objectUri(osmType, osmId).toString()
           : null,
     );
   }

@@ -31,6 +31,7 @@ apps/app                     Flutter-Client (Web)
   lib/src/places             Editor und Detail-Sheets
   lib/src/search             Photon-Adapter (SearchProvider)
   lib/src/poi                Nominatim-Adapter (PoiDetailsSource)
+  lib/src/config             Adressen der Dienste (Services)
   lib/src/reports            OSM-Notizen, Meldungsjournal, Melde-Blatt
   lib/src/osm                OAuth-Anmeldung (abgeschaltet, siehe unten)
   lib/src/wiki               Wikipedia-Adapter (WikiSource)
@@ -131,6 +132,27 @@ Nicht extern: App-Shell und Kategoriedateien liegen auf demselben Host
 bleibt auf dem Gerät; Mangrove bekommt nur die signierte Bewertung.
 
 Attribution wird aus dem Provider-Profil bzw. je Bewertung angezeigt.
+
+### Adressen austauschen
+
+Alle fremden Dienste stehen an zwei Stellen: `apps/app/lib/src/config/services.dart` (Photon, Nominatim, Wikipedia-Hostmuster, Mangrove) und `apps/app/lib/src/osm/osm_endpoints.dart` (OSM-Website, API, OAuth, Notiz- und Editor-Links). Adapter bekommen diese Werte, statt ihre Hosts selbst zu kennen; `packages/core` bleibt URL-frei.
+
+Ohne Angabe läuft alles gegen Produktion. Beim Bauen umschaltbar:
+
+| Angabe | Wirkung |
+|---|---|
+| `PHOTON_BASE` | Photon, z. B. ein eigener Spiegel |
+| `NOMINATIM_BASE` | Nominatim |
+| `WIKIPEDIA_HOST` | Hostmuster der Wikipedia, `{lang}` wird ersetzt (Standard `{lang}.wikipedia.org`) |
+| `MANGROVE_BASE` | Mangrove-API |
+| `OSM_HOST` | OSM-Website, API und OAuth gemeinsam; der Dev-Server liefert alle drei unter einem Host |
+
+**Gegen den Dev-Server testen** (eigene Datenbank, nichts landet auf openstreetmap.org):
+
+1. Konto auf <https://master.apis.dev.openstreetmap.org> anlegen.
+2. Dort unter „OAuth 2 applications" eine Anwendung registrieren – nicht vertraulich, Scopes `write_notes read_prefs`, Redirect-URI `http://127.0.0.1:8099/`.
+3. Bauen mit `--dart-define=OSM_HOST=master.apis.dev.openstreetmap.org`, `OSM_CLIENT_ID=…` und `OSM_REDIRECT_URI=http://127.0.0.1:8099/`.
+4. Notizen, Statusabruf, Notiz- und Editor-Link zeigen dann auf den Dev-Server. Die Datenbank dort wird gelegentlich zurückgesetzt – nicht als Ablage missbrauchen.
 
 ## POI-Meldungen
 

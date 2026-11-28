@@ -4,6 +4,7 @@ import 'package:open_maps_core/open_maps_core.dart';
 
 import 'src/app.dart';
 import 'src/app_state.dart';
+import 'src/config/services.dart';
 import 'src/osm/osm_auth.dart';
 import 'src/osm/osm_redirect_stub.dart'
     if (dart.library.js_interop) 'src/osm/osm_redirect_web.dart';
@@ -28,30 +29,38 @@ Future<void> main() async {
   final store = await SembastPlaceStore.open();
   final profile = await loadProviderProfile('assets/providers/openfreemap.json');
 
+  // Alle fremden Dienste auf einmal; `--dart-define` schaltet um (README).
+  final services = Services.fromEnvironment();
+
   // Ohne `--dart-define=OSM_CLIENT_ID` und `OSM_REDIRECT_URI` bleibt die
   // Anmeldung aus; Meldungen gehen dann anonym raus (siehe README).
   late final OsmAuth osm;
   osm = OsmAuth(
     settings: store,
+    endpoints: services.osm,
     config: OsmAuthConfig.fromEnvironment(),
   );
 
   final state = AppState(
     store: store,
     profile: profile,
-    search: PhotonSearch(),
+    services: services,
+    search: PhotonSearch(services: services),
     // Ohne Endpunkt fragt der Rückfall keinen Server; die Suche fällt dann
     // auf Photon zurück. Einen geprüften Overpass-Endpunkt hier eintragen,
     // sobald einer feststeht (siehe docs/plan-private.md).
     categorySearch: PoiFileCategorySearch(fallback: OverpassCategorySearch()),
-    reviews: MangroveReviewSource(),
-    details: NominatimPoiDetailsSource(),
-    summaries: MangroveReviewSummarySource(),
-    wiki: WikipediaSource(),
+    reviews: MangroveReviewSource(services: services),
+    details: NominatimPoiDetailsSource(services: services),
+    summaries: MangroveReviewSummarySource(services: services),
+    wiki: WikipediaSource(services: services),
     settings: store,
     identity: ReviewIdentityStore(store),
     published: PublishedReviewStore(store),
-    reports: PoiReportStore(store, sink: OsmNotes(token: () => osm.token)),
+    reports: PoiReportStore(
+      store,
+      sink: OsmNotes(endpoints: services.osm, token: () => osm.token),
+    ),
     osm: osm,
   );
   await state.init();

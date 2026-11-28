@@ -1,6 +1,7 @@
 import 'package:http/http.dart' as http;
 import 'package:open_maps_core/open_maps_core.dart';
 
+import '../config/services.dart';
 import 'mangrove_reviews.dart';
 
 /// Veröffentlicht eine Bewertung bei Mangrove. Das ist die zweite Hälfte der
@@ -12,6 +13,7 @@ class MangrovePublisher implements ReviewPublisher {
     String? nickname,
     String? clientId,
     http.Client? client,
+    this.services = const Services(),
     this.timeout = const Duration(seconds: 15),
   })  : _identity = identity,
         _nickname = nickname,
@@ -22,6 +24,7 @@ class MangrovePublisher implements ReviewPublisher {
   final String? _nickname;
   final http.Client _client;
   final String? _clientId;
+  final Services services;
   final Duration timeout;
 
   /// Die App, die geschrieben hat: nur die Herkunft, ohne Pfad und Abfrage.
@@ -83,7 +86,7 @@ class MangrovePublisher implements ReviewPublisher {
     // „simple request" ohne CORS-Preflight, und der Browser schickt sie ohne
     // Umweg über einen Proxy.
     final response = await _client
-        .post(Uri.parse('${MangroveReviewSource.base}/submit'), body: jwt)
+        .post(services.mangrove('/submit'), body: jwt)
         .timeout(timeout);
 
     if (response.statusCode != 200) {

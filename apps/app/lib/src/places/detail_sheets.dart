@@ -8,8 +8,7 @@ import 'package:pointer_interceptor/pointer_interceptor.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../app_state.dart';
 import '../categories.dart';
-import '../widgets/copy_menu.dart';
-import '../widgets/reviews_section.dart';
+import '../widgets/copy_menu.dart';import '../widgets/reviews_section.dart';
 import 'own_review.dart';
 import 'publish_review.dart';
 import '../reviews/mangrove_reviews.dart';
@@ -590,6 +589,7 @@ class _PlaceDetailsBodyState extends State<_PlaceDetailsBody> {
         if (place.sourceRef != null)
           PoiInfoSection(
             source: state.details,
+            services: state.services,
             point: point,
             name: place.name,
             sourceRef: place.sourceRef,
@@ -623,6 +623,7 @@ class _PlaceDetailsBodyState extends State<_PlaceDetailsBody> {
             place: place,
             identity: state.identity!,
             published: state.published!,
+            services: state.services,
             syncSource: ownReviewSourceOf(state.reviews),
             locale: state.locale,
             onLocaleChanged: state.setLocale,
@@ -877,6 +878,7 @@ class _PoiDetailsState extends State<_PoiDetails> {
         const SizedBox(height: 8),
         PoiInfoSection(
           source: widget.state.details,
+          services: widget.state.services,
           point: widget.point,
           name: widget.name,
           sourceRef: widget.sourceRef,
@@ -913,6 +915,7 @@ class _PoiDetailsState extends State<_PoiDetails> {
             place: _ownPlace ?? _draft,
             identity: widget.state.identity!,
             published: widget.state.published!,
+            services: widget.state.services,
             syncSource: ownReviewSourceOf(widget.state.reviews),
             locale: widget.state.locale,
             onLocaleChanged: widget.state.setLocale,

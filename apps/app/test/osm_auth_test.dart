@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:open_maps/src/osm/osm_auth.dart';
+import 'package:open_maps/src/osm/osm_endpoints.dart';
 import 'package:open_maps/src/storage/settings_store.dart';
 
 class _MemorySettings implements SettingsStore {
@@ -22,6 +23,7 @@ void main() {
         ..values['osm.pending.verifier'] = 'verifier-1';
       final auth = OsmAuth(
         settings: settings,
+        endpoints: OsmEndpoints.production,
         config: const OsmAuthConfig(
           clientId: 'client',
           redirectUri: 'https://app.example/',
@@ -58,6 +60,7 @@ void main() {
         ..values['osm.pending.verifier'] = 'verifier-1';
       final auth = OsmAuth(
         settings: settings,
+        endpoints: OsmEndpoints.production,
         config: const OsmAuthConfig(
           clientId: 'client',
           redirectUri: 'https://app.example/',
@@ -74,7 +77,10 @@ void main() {
     });
 
     test('ohne Konfiguration gibt es keine Anmeldung', () {
-      final auth = OsmAuth(settings: _MemorySettings());
+      final auth = OsmAuth(
+        settings: _MemorySettings(),
+        endpoints: OsmEndpoints.production,
+      );
 
       expect(auth.isConfigured, isFalse);
       expect(auth.isSignedIn, isFalse);
@@ -83,7 +89,10 @@ void main() {
     test('ein ungültiges Token wird verworfen, nicht weiterverwendet',
         () async {
       final settings = _MemorySettings()..values['osm.token'] = 'alt';
-      final auth = OsmAuth(settings: settings);
+      final auth = OsmAuth(
+        settings: settings,
+        endpoints: OsmEndpoints.production,
+      );
       await auth.load();
       expect(auth.isSignedIn, isTrue);
 

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:http/http.dart' as http;
 import 'package:open_maps_core/open_maps_core.dart';
 
+import '../config/services.dart';
 import '../language.dart';
 
 /// Photon: öffentliche Adress- und POI-Suche, kein Key.
@@ -13,9 +14,11 @@ import '../language.dart';
 /// in der Region die Namensgüte und außerhalb nur noch exakt oder nicht.
 /// Später ersetzt ein Meilisearch-Adapter dieselbe Schnittstelle.
 class PhotonSearch implements SearchProvider {
-  PhotonSearch({http.Client? client}) : _client = client ?? http.Client();
+  PhotonSearch({http.Client? client, this.services = const Services()})
+      : _client = client ?? http.Client();
 
   final http.Client _client;
+  final Services services;
 
   /// Ebenen, die als Ortsname zählen.
   static const _placeLayers = ['city', 'district', 'locality', 'county'];
@@ -271,7 +274,7 @@ class PhotonSearch implements SearchProvider {
       if (tags != null)
         for (final tag in tags) 'osm_tag=${Uri.encodeQueryComponent(tag)}',
     ];
-    final uri = Uri.https('photon.komoot.io', '/api/', null)
+    final uri = Uri.parse('${services.photonBase}/api/')
         .replace(query: parts.join('&'));
 
     final response = await _client

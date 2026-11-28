@@ -3,7 +3,7 @@ import 'package:open_maps_core/open_maps_core.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/generated/app_localizations.dart';
-import '../osm/osm_edit.dart';
+import '../config/services.dart';
 import '../widgets/async_section.dart';
 import '../widgets/copy_menu.dart';
 
@@ -14,6 +14,7 @@ class PoiInfoSection extends StatefulWidget {
     super.key,
     required this.source,
     required this.point,
+    this.services = const Services(),
     this.name,
     this.sourceRef,
     this.onCountryCode,
@@ -21,6 +22,7 @@ class PoiInfoSection extends StatefulWidget {
   });
 
   final PoiDetailsSource source;
+  final Services services;
   final GeoPoint point;
   final String? name;
   final String? sourceRef;
@@ -58,23 +60,28 @@ class _PoiInfoSectionState extends State<PoiInfoSection> {
       isEmpty: (details) => details.isEmpty,
       builder: (context, details) => Padding(
         padding: const EdgeInsets.only(top: 12),
-        child: _Body(details: details, point: widget.point),
+        child: _Body(details: details, point: widget.point, services: widget.services),
       ),
     );
   }
 }
 
 class _Body extends StatelessWidget {
-  const _Body({required this.details, required this.point});
+  const _Body({
+    required this.details,
+    required this.point,
+    required this.services,
+  });
 
   final PoiDetails details;
   final GeoPoint point;
+  final Services services;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
-    final edit = osmEditUri(
+    final edit = services.osm.editUri(
       type: details.osmType,
       id: details.osmId,
       point: point,

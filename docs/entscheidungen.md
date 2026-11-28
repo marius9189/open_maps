@@ -445,3 +445,9 @@ stehen im [README](../README.md).
 - **Die Meldungsliste sitzt in den Einstellungen, nicht in „Meine Orte".**
   „Meine Orte" sammelt Orte, die Meldungsliste verwaltet Vorschläge samt Stand
   und Sichtbarkeit. Zwei verschiedene Dinge, zwei Einstiege.
+- **Alle fremden Adressen stehen in einer Datei je Umgebung.** `Services`
+  (`apps/app/lib/src/config/services.dart`) bündelt Photon, Nominatim,
+  Wikipedia und Mangrove, `OsmEndpoints` zusätzlich Website/API/OAuth und die
+  daraus gebauten Notiz- und Editor-Links. Adapter kennen keine Hosts mehr;
+  `packages/core` bleibt URL-frei. Tests und der OSM-Dev-Server tauschen die
+  Werte über `--dart-define`, ohne Codeänderung.
