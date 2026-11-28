@@ -7,6 +7,9 @@ import 'package:open_maps_core/open_maps_core.dart';
 import 'storage/settings_store.dart';
 import 'reviews/published_review_store.dart';
 import 'reviews/review_identity_store.dart';
+import 'osm/osm_auth.dart';
+import 'reports/osm_notes.dart';
+import 'reports/poi_report_store.dart';
 
 /// Gemeinsamer Zustand der App: Orte, Kartenprofil, Adapter.
 /// Bewusst schmal – kein State-Management-Paket, nur ChangeNotifier.
@@ -28,6 +31,13 @@ class AppState extends ChangeNotifier {
   /// Die eigenen veröffentlichten Bewertungen, nach Subjekt.
   final PublishedReviewStore? published;
 
+  /// Die eigenen Meldungen an OpenStreetMap.
+  final PoiReportStore? reports;
+
+  /// Die OSM-Anmeldung. Ohne konfigurierte Anwendung bleibt sie aus; anonyme
+  /// Meldungen funktionieren trotzdem.
+  final OsmAuth? osm;
+
   AppState({
     required this.store,
     required this.profile,
@@ -40,6 +50,8 @@ class AppState extends ChangeNotifier {
     this.settings,
     this.identity,
     this.published,
+    this.reports,
+    this.osm,
   });
 
   List<Place> places = const [];
@@ -55,9 +67,19 @@ class AppState extends ChangeNotifier {
   /// Ob der Abschnitt auch per Namenssuche nach Ketten sucht.
   bool wikiNameSearch = true;
 
+  /// Ob vor einer anonymen Meldung an OSM nach einer Anmeldung gefragt wird.
+  /// „Nie mehr fragen" setzt das auf `false`; der Schalter in den Einstellungen
+  /// holt es zurück.
+  bool osmAskBeforeAnonymous = true;
+
+  /// Name des zuletzt verknüpften OSM-Kontos – nur Anzeige und Export-Hinweis.
+  String? osmUsername;
+
   static const _localeKey = 'locale';
   static const _wikiKey = 'wikiNearby';
   static const _wikiNameKey = 'wikiNameSearch';
+  static const _osmAskKey = 'osm.ask';
+  static const _osmUsernameKey = 'osm.username';
 
   StreamSubscription<List<Place>>? _sub;
 
@@ -68,8 +90,17 @@ class AppState extends ChangeNotifier {
     }
     wikiNearby = await settings?.read(_wikiKey) != 'false';
     wikiNameSearch = await settings?.read(_wikiNameKey) != 'false';
+    osmAskBeforeAnonymous = await settings?.read(_osmAskKey) != 'false';
+    osmUsername = await settings?.read(_osmUsernameKey);
+    if (osmUsername != null && osmUsername!.isEmpty) osmUsername = null;
     await identity?.load();
     await published?.load();
+    await reports?.load();
+    await osm?.load();
+    osm?.removeListener(notifyListeners);
+    osm?.addListener(notifyListeners);
+    reports?.removeListener(notifyListeners);
+    reports?.addListener(notifyListeners);
     // Die veröffentlichten Bewertungen melden sich selbst, wenn sich etwas
     // ändert (veröffentlichen, ändern, löschen, abgleichen). Sichtbare Listen
     // bekommen es dadurch mit, ohne dass jeder Schreibweg daran denken muss.
@@ -139,6 +170,41 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Ob vor einer anonymen Meldung nach dem OSM-Konto gefragt wird.
+  Future<void> setOsmAskBeforeAnonymous(bool next) async {
+    osmAskBeforeAnonymous = next;
+    await settings?.write(_osmAskKey, next ? 'true' : 'false');
+    notifyListeners();
+  }
+
+  /// Der zuletzt verknüpfte OSM-Name als Hinweis – vom Login oder vom Import.
+  Future<void> setOsmUsernameHint(String? name) async {
+    osmUsername = name == null || name.isEmpty ? null : name;
+    await settings?.write(_osmUsernameKey, osmUsername ?? '');
+    notifyListeners();
+  }
+
+  /// Die jüngste Meldung zu diesem POI bzw. eigenen Ort.
+  PoiReport? reportFor({String? osmRef, String? placeId}) =>
+      reports?.forPoi(osmRef: osmRef, placeId: placeId);
+
+  Future<PoiReport> sendReport(PoiReport report, String locale) async {
+    final store = reports;
+    if (store == null) throw StateError('Keine Meldungsablage');
+    try {
+      return await store.send(report, locale: locale);
+    } on OsmNotesException catch (error) {
+      // 401 heißt: das gespeicherte Token gilt nicht mehr. Wegwerfen, damit der
+      // nächste Versuch nicht mit einer toten Anmeldung scheitert.
+      if (error.statusCode == 401) await osm?.invalidate();
+      rethrow;
+    }
+  }
+
+  /// Ausblenden betrifft Karte und Suche, nicht die Listen.
+  Future<void> setHiddenOnMap(Place place, bool hidden) =>
+      save(place.copyWith(hiddenOnMap: hidden));
+
   /// Der aktuelle Bestand als ein Dokument – dieselbe Form, die später der
   /// WebDAV-Sync verschlüsselt ablegt. Grabsteine bleiben darin, damit ein
   /// Löschen auf einem anderen Gerät ankommt.
@@ -149,11 +215,14 @@ class AppState extends ChangeNotifier {
       exportedAt: DateTime.now().toUtc(),
       places: await store.all(includeDeleted: true),
       lists: await store.lists(),
+      reports: reports?.all ?? const [],
       settings: UserSettings(
         locale: locale?.languageCode,
         wikiNearby: wikiNearby,
         wikiNameSearch: wikiNameSearch,
         nickname: identity?.nickname,
+        osmAskBeforeAnonymous: osmAskBeforeAnonymous,
+        osmUsername: osm?.username ?? osmUsername,
       ),
       identity: includeIdentity ? identity?.exportVault() : null,
     );
@@ -170,6 +239,7 @@ class AppState extends ChangeNotifier {
       incoming: document,
       currentPlaces: currentPlaces,
       currentLists: currentLists,
+      currentReports: reports?.all ?? const [],
     );
 
     final incomingVault = document.identity;
@@ -182,7 +252,9 @@ class AppState extends ChangeNotifier {
         settings.locale != locale?.languageCode ||
         settings.wikiNearby != wikiNearby ||
         settings.wikiNameSearch != wikiNameSearch ||
-        settings.nickname != identity?.nickname;
+        settings.nickname != identity?.nickname ||
+        settings.osmAskBeforeAnonymous != osmAskBeforeAnonymous ||
+        settings.osmUsername != (osm?.username ?? osmUsername);
 
     return UserDataImportPreview(
       merge: merge,
@@ -206,6 +278,7 @@ class AppState extends ChangeNotifier {
       incoming: document,
       currentPlaces: await store.all(includeDeleted: true),
       currentLists: await store.lists(),
+      currentReports: reports?.all ?? const [],
     );
     for (final place in merge.places) {
       await store.save(place);
@@ -213,11 +286,18 @@ class AppState extends ChangeNotifier {
     for (final list in merge.lists) {
       await store.saveList(list);
     }
+    await reports?.saveAll(merge.reports);
 
     final settings = document.settings;
     await setLocale(settings.locale == null ? null : Locale(settings.locale!));
     await setWikiNearby(settings.wikiNearby);
     await setWikiNameSearch(settings.wikiNameSearch);
+    await setOsmAskBeforeAnonymous(settings.osmAskBeforeAnonymous);
+    // Nur der Name, nie das Token: nach einem Import heißt es „bitte erneut
+    // anmelden", nicht „angemeldet". Fehlt der Name in der Datei, wird auch
+    // der lokale Hinweis geleert – sonst meldet die Vorschau eine Änderung,
+    // die der Import nicht vornimmt.
+    await setOsmUsernameHint(settings.osmUsername);
     await identity?.setNickname(settings.nickname);
 
     var identityInstalled = false;
@@ -250,6 +330,8 @@ class AppState extends ChangeNotifier {
       placesKept: merge.placesKept,
       listsSaved: merge.lists.length,
       listsKept: merge.listsKept,
+      reportsSaved: merge.reports.length,
+      reportsKept: merge.reportsKept,
       identityInstalled: identityInstalled,
     );
   }
@@ -337,6 +419,8 @@ class AppState extends ChangeNotifier {
     // deshalb ausdrücklich ohne Warten – aber nicht ohne Fehlerpfad.
     unawaited(_sub?.cancel());
     published?.removeListener(notifyListeners);
+    reports?.removeListener(notifyListeners);
+    osm?.removeListener(notifyListeners);
     unawaited(store.close().catchError((Object error) {
       debugPrint('Ablage nicht geschlossen: $error');
     }));
@@ -351,6 +435,8 @@ class UserDataImportResult {
     required this.placesKept,
     required this.listsSaved,
     required this.listsKept,
+    this.reportsSaved = 0,
+    this.reportsKept = 0,
     required this.identityInstalled,
   });
 
@@ -358,10 +444,12 @@ class UserDataImportResult {
   final int placesKept;
   final int listsSaved;
   final int listsKept;
+  final int reportsSaved;
+  final int reportsKept;
   final bool identityInstalled;
 
-  int get saved => placesSaved + listsSaved;
-  int get kept => placesKept + listsKept;
+  int get saved => placesSaved + listsSaved + reportsSaved;
+  int get kept => placesKept + listsKept + reportsKept;
 }
 
 /// Vorschau vor dem Schreiben: was neu dazukommt, was ersetzt wird und ob der
@@ -384,9 +472,13 @@ class UserDataImportPreview {
   final bool replacesIdentity;
   final bool settingsChange;
 
-  int get saved => merge.places.length + merge.lists.length;
-  int get kept => merge.placesKept + merge.listsKept;
-  int get overwritten => merge.placesOverwritten + merge.listsOverwritten;
+  int get saved =>
+      merge.places.length + merge.lists.length + merge.reports.length;
+  int get kept => merge.placesKept + merge.listsKept + merge.reportsKept;
+  int get overwritten =>
+      merge.placesOverwritten +
+      merge.listsOverwritten +
+      merge.reportsOverwritten;
 
   bool get needsConfirmation =>
       saved > 0 || hasIdentityInFile || settingsChange;

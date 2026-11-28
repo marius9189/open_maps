@@ -9,6 +9,7 @@ import '../reviews/mangrove_reviews.dart';
 import '../reviews/passphrase_dialog.dart';
 import '../reviews/published_review_store.dart';
 import '../reviews/review_identity_store.dart';
+import '../reports/reports_page.dart';
 import '../storage/backup_files.dart';
 import '../widgets/progress_dialog.dart';
 
@@ -110,6 +111,9 @@ class _SettingsSheetState extends State<_SettingsSheet> {
   late bool _wikiNearby;
   late bool _wikiNameSearch;
 
+  /// Eigene Kopie des OSM-Schalters.
+  late bool _osmAsk;
+
   /// `null` zeigt die Übersicht; sonst die gewählte Unterseite.
   _SettingsPage? _page;
 
@@ -122,6 +126,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
     _locale = widget.locale;
     _wikiNearby = widget.wikiNearby;
     _wikiNameSearch = widget.wikiNameSearch;
+    _osmAsk = widget.state?.osmAskBeforeAnonymous ?? true;
   }
 
   @override
@@ -831,6 +836,24 @@ class _SettingsSheetState extends State<_SettingsSheet> {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _open(_SettingsPage.data),
           ),
+        if (widget.state?.reports != null)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.flag_outlined),
+            title: Text(l10n.settingsReportsTitle),
+            subtitle: Text(l10n.settingsReportsHint),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _open(_SettingsPage.reports),
+          ),
+        if (widget.state?.osm != null)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.person_outline),
+            title: Text(l10n.settingsOsmTitle),
+            subtitle: Text(l10n.settingsOsmHint),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _open(_SettingsPage.osm),
+          ),
         if (widget.onWikiNearbyChanged != null)
           ListTile(
             contentPadding: EdgeInsets.zero,
@@ -869,6 +892,8 @@ class _SettingsSheetState extends State<_SettingsSheet> {
     final title = switch (page) {
       _SettingsPage.mangrove => l10n.settingsMangroveTitle,
       _SettingsPage.data => l10n.settingsDataTitle,
+      _SettingsPage.reports => l10n.settingsReportsTitle,
+      _SettingsPage.osm => l10n.settingsOsmTitle,
       _SettingsPage.wikipedia => l10n.settingsWikipediaTitle,
       _SettingsPage.language => l10n.languageSection,
       _SettingsPage.legal => l10n.settingsLegalTitle,
@@ -876,6 +901,8 @@ class _SettingsSheetState extends State<_SettingsSheet> {
     final content = switch (page) {
       _SettingsPage.mangrove => _buildMangrove(theme, l10n),
       _SettingsPage.data => _buildData(theme, l10n),
+      _SettingsPage.reports => ReportsPage(state: widget.state!),
+      _SettingsPage.osm => _buildOsm(theme, l10n),
       _SettingsPage.wikipedia => _buildWikipedia(theme, l10n),
       _SettingsPage.language => _buildLanguage(theme, l10n),
       _SettingsPage.legal => _buildLegal(l10n),
@@ -1032,6 +1059,81 @@ class _SettingsSheetState extends State<_SettingsSheet> {
     );
   }
 
+  Widget _buildOsm(ThemeData theme, AppLocalizations l10n) {
+    final osm = widget.state?.osm;
+    if (osm == null) return const SizedBox.shrink();
+    final configured = osm.isConfigured;
+    final signedIn = osm.isSignedIn;
+    final name = osm.username ?? widget.state?.osmUsername;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.settingsOsmHint, style: theme.textTheme.bodySmall),
+        const SizedBox(height: 12),
+        if (!configured)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(l10n.settingsOsmUnconfigured,
+                style: theme.textTheme.bodySmall),
+          )
+        else ...[
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(
+              signedIn ? Icons.check_circle_outline : Icons.person_outline,
+            ),
+            title: Text(
+              signedIn && name != null
+                  ? l10n.settingsOsmConnected(name)
+                  : l10n.settingsOsmNotConnected,
+            ),
+            subtitle: Text(l10n.settingsOsmTokenNote),
+          ),
+          const SizedBox(height: 8),
+          _buildActions(l10n, [
+            if (signedIn)
+              OutlinedButton.icon(
+                onPressed: () async {
+                  await osm.signOut();
+                  if (mounted) setState(() {});
+                },
+                icon: const Icon(Icons.logout, size: 18),
+                label: Text(l10n.settingsOsmDisconnect),
+              )
+            else
+              FilledButton.icon(
+                onPressed: () async {
+                  await osm.signIn();
+                  if (mounted) setState(() {});
+                },
+                icon: const Icon(Icons.login, size: 18),
+                label: Text(l10n.settingsOsmConnect),
+              ),
+          ]),
+        ],
+        const SizedBox(height: 8),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l10n.settingsOsmAsk),
+          subtitle: Text(l10n.settingsOsmAskHint),
+          value: _osmAsk,
+          onChanged: configured
+              ? (value) {
+                  setState(() => _osmAsk = value);
+                  widget.state?.setOsmAskBeforeAnonymous(value);
+                }
+              : null,
+        ),
+      ],
+    );
+  }
+
   Widget _buildWikipedia(ThemeData theme, AppLocalizations l10n) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1116,7 +1218,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
 }
 
 /// Die Unterseiten der Einstellungen.
-enum _SettingsPage { mangrove, data, wikipedia, language, legal }
+enum _SettingsPage { mangrove, data, reports, osm, wikipedia, language, legal }
 
 /// Ergebnis des Export-Dialogs: Verschlüsselung und ob die Mangrove-ID
 /// mitkommt.

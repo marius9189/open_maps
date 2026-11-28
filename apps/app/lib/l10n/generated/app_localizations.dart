@@ -1775,7 +1775,7 @@ abstract class AppLocalizations {
   /// No description provided for @dataExplain.
   ///
   /// In de, this message translates to:
-  /// **'Orte, Listen, Einstellungen und der Signaturschlüssel als eine Datei. Offen als JSON für andere Werkzeuge oder verschlüsselt mit einer eigenen Passphrase. Der Signaturschlüssel bleibt dabei zusätzlich durch seine Mangrove-Passphrase geschützt.'**
+  /// **'Orte, Listen, Meldungen an OpenStreetMap, Einstellungen und der Signaturschlüssel als eine Datei. Offen als JSON für andere Werkzeuge oder verschlüsselt mit einer eigenen Passphrase. Der Signaturschlüssel bleibt dabei zusätzlich durch seine Mangrove-Passphrase geschützt; das OSM-Token ist nie dabei.'**
   String get dataExplain;
 
   /// No description provided for @dataExport.
@@ -2143,6 +2143,366 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Weiter'**
   String get continueLabel;
+
+  /// No description provided for @settingsOsmTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'OpenStreetMap-Konto'**
+  String get settingsOsmTitle;
+
+  /// No description provided for @settingsOsmHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Optional: Meldungen mit Namen, Antworten per E-Mail'**
+  String get settingsOsmHint;
+
+  /// No description provided for @settingsOsmNotConnected.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht verknüpft'**
+  String get settingsOsmNotConnected;
+
+  /// No description provided for @settingsOsmConnected.
+  ///
+  /// In de, this message translates to:
+  /// **'Verknüpft als {name}'**
+  String settingsOsmConnected(String name);
+
+  /// No description provided for @settingsOsmConnect.
+  ///
+  /// In de, this message translates to:
+  /// **'Konto verknüpfen'**
+  String get settingsOsmConnect;
+
+  /// No description provided for @settingsOsmDisconnect.
+  ///
+  /// In de, this message translates to:
+  /// **'Abmelden'**
+  String get settingsOsmDisconnect;
+
+  /// No description provided for @settingsOsmUnconfigured.
+  ///
+  /// In de, this message translates to:
+  /// **'In diesem Bau ist keine OAuth-Anwendung hinterlegt. Wie man sie einschaltet, steht im README unter „OpenStreetMap-Konto“.'**
+  String get settingsOsmUnconfigured;
+
+  /// No description provided for @settingsOsmTokenNote.
+  ///
+  /// In de, this message translates to:
+  /// **'Das Zugangstoken bleibt auf diesem Gerät und wird nicht exportiert. Nach einem Import bitte erneut anmelden.'**
+  String get settingsOsmTokenNote;
+
+  /// No description provided for @settingsOsmAsk.
+  ///
+  /// In de, this message translates to:
+  /// **'Vor anonymen Meldungen fragen'**
+  String get settingsOsmAsk;
+
+  /// No description provided for @settingsOsmAskHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Fragt, ob du dich vorher anmelden möchtest. Dieser Schalter hebt „Nie mehr fragen“ wieder auf.'**
+  String get settingsOsmAskHint;
+
+  /// No description provided for @settingsReportsTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Meine Meldungen'**
+  String get settingsReportsTitle;
+
+  /// No description provided for @settingsReportsHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Was an OpenStreetMap gemeldet wurde und wie es dort steht'**
+  String get settingsReportsHint;
+
+  /// No description provided for @reportsEmpty.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch nichts gemeldet.'**
+  String get reportsEmpty;
+
+  /// No description provided for @reportsStatusDraft.
+  ///
+  /// In de, this message translates to:
+  /// **'Entwurf'**
+  String get reportsStatusDraft;
+
+  /// No description provided for @reportsStatusSent.
+  ///
+  /// In de, this message translates to:
+  /// **'Offen bei OSM'**
+  String get reportsStatusSent;
+
+  /// No description provided for @reportsStatusResolved.
+  ///
+  /// In de, this message translates to:
+  /// **'Bei OSM geschlossen'**
+  String get reportsStatusResolved;
+
+  /// No description provided for @reportsStatusFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht gesendet'**
+  String get reportsStatusFailed;
+
+  /// No description provided for @reportsSend.
+  ///
+  /// In de, this message translates to:
+  /// **'Senden'**
+  String get reportsSend;
+
+  /// No description provided for @reportsOpen.
+  ///
+  /// In de, this message translates to:
+  /// **'Notiz öffnen'**
+  String get reportsOpen;
+
+  /// No description provided for @reportsShowOnMap.
+  ///
+  /// In de, this message translates to:
+  /// **'Auf Karte zeigen'**
+  String get reportsShowOnMap;
+
+  /// No description provided for @reportsLastComment.
+  ///
+  /// In de, this message translates to:
+  /// **'Letzter Kommentar: {text}'**
+  String reportsLastComment(String text);
+
+  /// No description provided for @reportsRefresh.
+  ///
+  /// In de, this message translates to:
+  /// **'Status prüfen'**
+  String get reportsRefresh;
+
+  /// No description provided for @reportsRefreshDone.
+  ///
+  /// In de, this message translates to:
+  /// **'Status geprüft, {count} geändert.'**
+  String reportsRefreshDone(int count);
+
+  /// No description provided for @reportsReportedOn.
+  ///
+  /// In de, this message translates to:
+  /// **'Gemeldet am {date}'**
+  String reportsReportedOn(String date);
+
+  /// No description provided for @reportTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Meldung an OpenStreetMap'**
+  String get reportTitle;
+
+  /// No description provided for @reportIntro.
+  ///
+  /// In de, this message translates to:
+  /// **'Was stimmt nicht?'**
+  String get reportIntro;
+
+  /// No description provided for @reportKindClosed.
+  ///
+  /// In de, this message translates to:
+  /// **'Geschlossen'**
+  String get reportKindClosed;
+
+  /// No description provided for @reportKindMoved.
+  ///
+  /// In de, this message translates to:
+  /// **'Umgezogen'**
+  String get reportKindMoved;
+
+  /// No description provided for @reportKindHours.
+  ///
+  /// In de, this message translates to:
+  /// **'Öffnungszeiten'**
+  String get reportKindHours;
+
+  /// No description provided for @reportKindName.
+  ///
+  /// In de, this message translates to:
+  /// **'Name'**
+  String get reportKindName;
+
+  /// No description provided for @reportKindAddress.
+  ///
+  /// In de, this message translates to:
+  /// **'Adresse'**
+  String get reportKindAddress;
+
+  /// No description provided for @reportKindDuplicate.
+  ///
+  /// In de, this message translates to:
+  /// **'Doppelt'**
+  String get reportKindDuplicate;
+
+  /// No description provided for @reportKindOther.
+  ///
+  /// In de, this message translates to:
+  /// **'Sonstiges'**
+  String get reportKindOther;
+
+  /// No description provided for @reportKindNewPlace.
+  ///
+  /// In de, this message translates to:
+  /// **'Neuer Ort'**
+  String get reportKindNewPlace;
+
+  /// No description provided for @reportValueHours.
+  ///
+  /// In de, this message translates to:
+  /// **'Neue Öffnungszeiten'**
+  String get reportValueHours;
+
+  /// No description provided for @reportValueName.
+  ///
+  /// In de, this message translates to:
+  /// **'Neuer Name'**
+  String get reportValueName;
+
+  /// No description provided for @reportValueAddress.
+  ///
+  /// In de, this message translates to:
+  /// **'Neue Adresse'**
+  String get reportValueAddress;
+
+  /// No description provided for @reportValuePosition.
+  ///
+  /// In de, this message translates to:
+  /// **'Neue Adresse oder Position'**
+  String get reportValuePosition;
+
+  /// No description provided for @reportHintLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Hinweis (optional)'**
+  String get reportHintLabel;
+
+  /// No description provided for @reportPreviewTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'So geht die Meldung raus'**
+  String get reportPreviewTitle;
+
+  /// No description provided for @reportPublicWarning.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Meldung ist öffentlich und lässt sich nicht zurücknehmen – auch nicht durch dich. Sie steht danach auf openstreetmap.org.'**
+  String get reportPublicWarning;
+
+  /// No description provided for @reportSend.
+  ///
+  /// In de, this message translates to:
+  /// **'An OpenStreetMap senden'**
+  String get reportSend;
+
+  /// No description provided for @reportSent.
+  ///
+  /// In de, this message translates to:
+  /// **'Meldung gesendet. Notiz {id}.'**
+  String reportSent(int id);
+
+  /// No description provided for @reportSendFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht gesendet. Die Meldung bleibt gespeichert und lässt sich erneut senden.'**
+  String get reportSendFailed;
+
+  /// No description provided for @reportRateLimited.
+  ///
+  /// In de, this message translates to:
+  /// **'OpenStreetMap nimmt gerade keine Notizen von dieser Adresse an. Bitte später erneut versuchen.'**
+  String get reportRateLimited;
+
+  /// No description provided for @reportAuthExpired.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Anmeldung gilt nicht mehr. Bitte erneut anmelden – die Meldung bleibt gespeichert.'**
+  String get reportAuthExpired;
+
+  /// No description provided for @reportLoginTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Anonym melden?'**
+  String get reportLoginTitle;
+
+  /// No description provided for @reportLoginBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Mit einem OpenStreetMap-Konto bekommst du Antworten per E-Mail, und es wird keine IP-Adresse gespeichert.'**
+  String get reportLoginBody;
+
+  /// No description provided for @reportLoginAction.
+  ///
+  /// In de, this message translates to:
+  /// **'Mit OSM anmelden'**
+  String get reportLoginAction;
+
+  /// No description provided for @reportAnonymousAction.
+  ///
+  /// In de, this message translates to:
+  /// **'Anonym senden'**
+  String get reportAnonymousAction;
+
+  /// No description provided for @reportNeverAsk.
+  ///
+  /// In de, this message translates to:
+  /// **'Nie mehr fragen'**
+  String get reportNeverAsk;
+
+  /// No description provided for @reportLoginThenSend.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Meldung liegt als Entwurf bereit. Unter Einstellungen → Meine Meldungen kannst du sie senden.'**
+  String get reportLoginThenSend;
+
+  /// No description provided for @poiReportAction.
+  ///
+  /// In de, this message translates to:
+  /// **'Etwas stimmt nicht?'**
+  String get poiReportAction;
+
+  /// No description provided for @poiReportNewPlace.
+  ///
+  /// In de, this message translates to:
+  /// **'Bei OSM vorschlagen'**
+  String get poiReportNewPlace;
+
+  /// No description provided for @osmEditAction.
+  ///
+  /// In de, this message translates to:
+  /// **'In OSM bearbeiten'**
+  String get osmEditAction;
+
+  /// No description provided for @osmEditHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Öffnet den OSM-Editor im Browser, auf dieses Objekt. Zum Speichern braucht es ein OSM-Konto.'**
+  String get osmEditHint;
+
+  /// No description provided for @proposalLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorschlag'**
+  String get proposalLabel;
+
+  /// No description provided for @placeHideOnMap.
+  ///
+  /// In de, this message translates to:
+  /// **'Auf Karte ausblenden'**
+  String get placeHideOnMap;
+
+  /// No description provided for @placeShowOnMap.
+  ///
+  /// In de, this message translates to:
+  /// **'Auf Karte einblenden'**
+  String get placeShowOnMap;
+
+  /// No description provided for @editorSaveAndReport.
+  ///
+  /// In de, this message translates to:
+  /// **'Speichern und vorschlagen'**
+  String get editorSaveAndReport;
 }
 
 class _AppLocalizationsDelegate

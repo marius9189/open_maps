@@ -8,6 +8,11 @@
   <meta name="description" content="Private Karte: Orte merken, Notizen und eigene Sterne, Bewertungen aus Mangrove.">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0F766E">
+  <!-- Der Rücksprung aus der OAuth-Anmeldung trägt einen Code in der Adresse.
+       Keine Query an fremde Hosts weiterreichen (Standard der Browser, hier
+       festgeschrieben); der Code wird beim Start sofort aus der Adresse
+       entfernt. -->
+  <meta name="referrer" content="strict-origin-when-cross-origin">
 
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">

@@ -449,6 +449,11 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (place.hiddenOnMap)
+            const Padding(
+              padding: EdgeInsets.only(right: 4),
+              child: Icon(Icons.visibility_off, size: 16),
+            ),
           if (place.myRating != null)
             Stars(value: place.myRating!.toDouble(), size: 12),
           if (_canMove)

@@ -43,6 +43,39 @@ void main() {
 
     expect(details?.description, isNull);
   });
+
+  test('Art und Kennung des OSM-Objekts bleiben erhalten', () async {
+    final source = NominatimPoiDetailsSource(client: _client({
+      'osm_type': 'way',
+      'osm_id': 4242,
+      'name': 'Brauerei',
+    }));
+
+    final details = await source.forPoi(
+      point: const GeoPoint(52.37, 9.73),
+      sourceRef: 'osm:way/4242',
+    );
+
+    expect(details?.osmType, 'way');
+    expect(details?.osmId, 4242);
+    expect(details?.osmRef, 'osm:way/4242');
+    expect(details?.osmUrl, 'https://www.openstreetmap.org/way/4242');
+  });
+
+  test('unbekannte Objektarten ergeben keine Kennung', () async {
+    final source = NominatimPoiDetailsSource(client: _client({
+      'osm_type': 'changeset',
+      'osm_id': 5,
+    }));
+
+    final details = await source.forPoi(
+      point: const GeoPoint(52.37, 9.73),
+    );
+
+    expect(details?.osmType, isNull);
+    expect(details?.osmRef, isNull);
+    expect(details?.osmUrl, isNull);
+  });
 }
 
 MockClient _client(Map<String, dynamic> item) => MockClient(

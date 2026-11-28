@@ -4,6 +4,7 @@ import 'package:open_maps_core/open_maps_core.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../app_state.dart';
 import '../categories.dart';
+import '../reports/report_sheet.dart';
 import '../widgets/stars.dart';
 import 'detail_sheets.dart';
 
@@ -89,7 +90,7 @@ class _PlaceEditorState extends State<_PlaceEditor> {
     super.dispose();
   }
 
-  Future<void> _save() async {
+  Future<void> _save({bool propose = false}) async {
     final name = _name.text.trim();
     if (name.isEmpty) {
       setState(() => _nameError = true);
@@ -123,10 +124,29 @@ class _PlaceEditorState extends State<_PlaceEditor> {
     final message = duplicate != null && widget.existing == null
         ? l10n.savedDuplicate(name)
         : l10n.savedToast;
-    Navigator.of(context).pop();
+    final navigator = Navigator.of(context);
+    navigator.pop();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
     );
+    if (propose) {
+      // Nur ein Ort ohne OSM-Herkunft ist ein Vorschlag. Kam der Treffer über
+      // einen vorhandenen OSM-Datensatz zustande (Dublettenregel), gibt es
+      // nichts anzulegen – das „gab es hier schon" steht bereits als Meldung.
+      if (place.sourceRef == null) {
+        // Nach dem Schließen über den Navigator-Kontext: der des Editors ist
+        // mit dem Pop abgebaut.
+        await showReportSheet(
+          context: navigator.context,
+          state: widget.state,
+          title: place.name,
+          point: GeoPoint(place.lat, place.lon),
+          placeId: place.id,
+          categoryId: place.categoryId,
+          newPlace: true,
+        );
+      }
+    }
   }
 
   Future<void> _delete() async {
@@ -282,6 +302,17 @@ class _PlaceEditorState extends State<_PlaceEditor> {
                 ),
               ],
             ),
+            if (widget.existing == null && widget.initialSourceRef == null) ...[
+              const SizedBox(height: 4),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: () => _save(propose: true),
+                  icon: const Icon(Icons.flag_outlined, size: 18),
+                  label: Text(l10n.editorSaveAndReport),
+                ),
+              ),
+            ],
             const SizedBox(height: 8),
           ],
         ),

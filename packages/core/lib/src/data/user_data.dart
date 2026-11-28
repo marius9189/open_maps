@@ -5,6 +5,7 @@ import '../crypto/secret_box.dart';
 import '../model/json_value.dart';
 import '../model/place.dart';
 import '../model/place_list.dart';
+import '../model/poi_report.dart';
 import '../review/identity_vault.dart';
 
 /// Was der Export mitnimmt, ohne an eine Datei gebunden zu sein.
@@ -13,15 +14,18 @@ import '../review/identity_vault.dart';
 /// Import; siehe AGENTS.md, Abschnitt „Daten".
 ///
 /// [UserDataDocument] ist das eine Dokument, das auch der spätere WebDAV-Sync
-/// transportiert: Orte samt Grabsteinen, Listen und die Einstellungen, die auf
-/// ein anderes Gerät gehören. Kennung und veröffentlichte Bewertungen bleiben
-/// draußen – die eine hat ihre eigene `.mangrove-id`-Sicherung, die anderen
-/// sind bei Mangrove kanonisch und werden über `kid` abgeglichen.
+/// transportiert: Orte samt Grabsteinen, Listen, die Meldungen an OSM und die
+/// Einstellungen, die auf ein anderes Gerät gehören. Kennung und veröffentlichte
+/// Bewertungen bleiben draußen – die eine hat ihre eigene
+/// `.mangrove-id`-Sicherung, die anderen sind bei Mangrove kanonisch und werden
+/// über `kid` abgeglichen. Zugangsmittel (Mangrove-Passphrase, OSM-Token)
+/// stehen grundsätzlich nicht im Dokument.
 class UserDataDocument {
   const UserDataDocument({
     required this.exportedAt,
     this.places = const [],
     this.lists = const [],
+    this.reports = const [],
     this.settings = const UserSettings(),
     this.identity,
   });
@@ -32,6 +36,10 @@ class UserDataDocument {
   final DateTime exportedAt;
   final List<Place> places;
   final List<PlaceList> lists;
+
+  /// Was wohin gemeldet wurde: Typ, Text, OSM-Notiz und ihr Stand. Ohne diese
+  /// Liste wüsste ein zweites Gerät nicht, welche Vorschläge unterwegs sind.
+  final List<PoiReport> reports;
   final UserSettings settings;
 
   /// Der umhüllte Signaturschlüssel, so wie er in der Ablage liegt. Er ist
@@ -45,6 +53,7 @@ class UserDataDocument {
         'exportedAt': exportedAt.toUtc().toIso8601String(),
         'places': [for (final place in places) place.toJson()],
         'lists': [for (final list in lists) list.toJson()],
+        'reports': [for (final report in reports) report.toJson()],
         'settings': settings.toJson(),
         if (identity != null) 'identity': identity,
       };
@@ -65,6 +74,11 @@ class UserDataDocument {
       final list = PlaceList.tryFromJson(row);
       if (list != null) lists.add(list);
     }
+    final reports = <PoiReport>[];
+    for (final row in listValue(json['reports']) ?? const []) {
+      final report = PoiReport.tryFromJson(row);
+      if (report != null) reports.add(report);
+    }
 
     final rawIdentity = mapValue(json['identity']);
     final identity = rawIdentity != null && IdentityVault.isVault(rawIdentity)
@@ -77,6 +91,7 @@ class UserDataDocument {
               epoch,
       places: places,
       lists: lists,
+      reports: reports,
       settings:
           UserSettings.tryFromJson(json['settings']) ?? const UserSettings(),
       identity: identity,
@@ -84,14 +99,16 @@ class UserDataDocument {
   }
 }
 
-/// Einstellungen, die mit dem Gerät wandern dürfen. Der Signaturschlüssel und
-/// die veröffentlichten Bewertungen stehen bewusst nicht darunter.
+/// Einstellungen, die mit dem Gerät wandern dürfen. Der Signaturschlüssel, das
+/// OSM-Token und die veröffentlichten Bewertungen stehen bewusst nicht darunter.
 class UserSettings {
   const UserSettings({
     this.locale,
     this.wikiNearby = true,
     this.wikiNameSearch = true,
     this.nickname,
+    this.osmAskBeforeAnonymous = true,
+    this.osmUsername,
   });
 
   /// Sprachcode; `null` folgt der Systemsprache.
@@ -100,11 +117,23 @@ class UserSettings {
   final bool wikiNameSearch;
   final String? nickname;
 
+  /// Ob vor einer anonymen Meldung an OSM gefragt wird, ob man sich vorher
+  /// anmelden möchte. „Nie mehr fragen" setzt das hier auf `false`; der
+  /// Schalter in den Einstellungen holt es zurück.
+  final bool osmAskBeforeAnonymous;
+
+  /// Name des zuletzt verknüpften OSM-Kontos. Nur ein Hinweis: das Token ist
+  /// ein Zugangsmittel und wandert nicht mit. Nach einem Import heißt es
+  /// deshalb „bitte erneut anmelden", nicht „angemeldet".
+  final String? osmUsername;
+
   Map<String, dynamic> toJson() => {
         if (locale != null) 'locale': locale,
         'wikiNearby': wikiNearby,
         'wikiNameSearch': wikiNameSearch,
         if (nickname != null) 'nickname': nickname,
+        'osmAskBeforeAnonymous': osmAskBeforeAnonymous,
+        if (osmUsername != null) 'osmUsername': osmUsername,
       };
 
   static UserSettings? tryFromJson(Object? json) {
@@ -115,6 +144,9 @@ class UserSettings {
       wikiNearby: boolValue(json['wikiNearby']) ?? true,
       wikiNameSearch: boolValue(json['wikiNameSearch']) ?? true,
       nickname: stringValue(json['nickname']),
+      osmAskBeforeAnonymous:
+          boolValue(json['osmAskBeforeAnonymous']) ?? true,
+      osmUsername: stringValue(json['osmUsername']),
     );
   }
 }
@@ -364,21 +396,27 @@ class UserDataMerge {
   const UserDataMerge({
     required this.places,
     required this.lists,
+    required this.reports,
     required this.placesKept,
     required this.listsKept,
+    required this.reportsKept,
     required this.placesAdded,
     required this.placesOverwritten,
     required this.listsAdded,
     required this.listsOverwritten,
+    required this.reportsAdded,
+    required this.reportsOverwritten,
   });
 
   /// Einträge, die geschrieben werden müssen.
   final List<Place> places;
   final List<PlaceList> lists;
+  final List<PoiReport> reports;
 
   /// Einträge, bei denen der lokale Stand bleibt.
   final int placesKept;
   final int listsKept;
+  final int reportsKept;
 
   /// Neu angelegte und ersetzte Einträge – getrennt, weil nur das Ersetzen
   /// eine Warnung vor dem Überschreiben verdient.
@@ -386,11 +424,14 @@ class UserDataMerge {
   final int placesOverwritten;
   final int listsAdded;
   final int listsOverwritten;
+  final int reportsAdded;
+  final int reportsOverwritten;
 
   factory UserDataMerge.of({
     required UserDataDocument incoming,
     required Iterable<Place> currentPlaces,
     required Iterable<PlaceList> currentLists,
+    Iterable<PoiReport> currentReports = const [],
   }) {
     final knownPlaces = {for (final place in currentPlaces) place.id: place};
     final places = <Place>[];
@@ -428,15 +469,46 @@ class UserDataMerge {
       }
     }
 
+    // Meldungen: je Eintrag die jüngere Fassung. Zusätzlich über `noteId`
+    // zusammenführen – dieselbe OSM-Notiz ist dieselbe Meldung, auch wenn ein
+    // anderes Gerät sie unter eigener Kennung angelegt hat.
+    final knownReports = {for (final report in currentReports) report.id: report};
+    final byNoteId = <int, PoiReport>{};
+    for (final report in currentReports) {
+      final noteId = report.noteId;
+      if (noteId != null) byNoteId[noteId] = report;
+    }
+    final reports = <PoiReport>[];
+    var reportsKept = 0;
+    var reportsAdded = 0;
+    var reportsOverwritten = 0;
+    for (final report in incoming.reports) {
+      final local = knownReports[report.id] ??
+          (report.noteId == null ? null : byNoteId[report.noteId]);
+      if (local == null) {
+        reports.add(report);
+        reportsAdded++;
+      } else if (report.updatedAt.isAfter(local.updatedAt)) {
+        reports.add(report.copyWith(id: local.id));
+        reportsOverwritten++;
+      } else {
+        reportsKept++;
+      }
+    }
+
     return UserDataMerge(
       places: places,
       lists: lists,
+      reports: reports,
       placesKept: placesKept,
       listsKept: listsKept,
+      reportsKept: reportsKept,
       placesAdded: placesAdded,
       placesOverwritten: placesOverwritten,
       listsAdded: listsAdded,
       listsOverwritten: listsOverwritten,
+      reportsAdded: reportsAdded,
+      reportsOverwritten: reportsOverwritten,
     );
   }
 }

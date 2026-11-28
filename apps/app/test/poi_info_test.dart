@@ -52,19 +52,63 @@ void main() {
 
     expect(find.text('Website kopieren'), findsOneWidget);
   });
+
+  testWidgets('mit OSM-Kennung gibt es den Weg in den OSM-Editor',
+      (tester) async {
+    String? reportedRef;
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('de'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: PoiInfoSection(
+            source: _Details(
+              details: const PoiDetails(
+                street: 'Lister Meile',
+                osmType: 'node',
+                osmId: 123,
+                osmUrl: 'https://www.openstreetmap.org/node/123',
+              ),
+            ),
+            point: const GeoPoint(52.37, 9.73),
+            name: 'Café',
+            onOsmRef: (ref) => reportedRef = ref,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('In OSM bearbeiten'), findsOneWidget);
+    expect(reportedRef, 'osm:node/123');
+  });
+
+  testWidgets('ohne OSM-Kennung kein Bearbeiten-Knopf', (tester) async {
+    await pump(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.text('In OSM bearbeiten'), findsNothing);
+  });
 }
 
 class _Details implements PoiDetailsSource {
+  _Details({this.details});
+
+  final PoiDetails? details;
+
   @override
   Future<PoiDetails?> forPoi({
     required GeoPoint point,
     String? name,
     String? sourceRef,
-  }) async => const PoiDetails(
-    street: 'Lister Meile',
-    houseNumber: '12',
-    postcode: '30159',
-    city: 'Hannover',
-    website: 'https://cafe.example',
-  );
+  }) async =>
+      details ??
+      const PoiDetails(
+        street: 'Lister Meile',
+        houseNumber: '12',
+        postcode: '30159',
+        city: 'Hannover',
+        website: 'https://cafe.example',
+      );
 }

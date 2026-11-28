@@ -38,13 +38,36 @@ void main() {
         exportedAt: DateTime.utc(2026, 11, 27),
         places: [
           _place('a', name: 'Bäckerei'),
-          _place('b', deletedAt: DateTime.utc(2026, 2, 1)),
+          _place('b', deletedAt: DateTime.utc(2026, 2, 1)).copyWith(
+            hiddenOnMap: true,
+          ),
         ],
         lists: [_list('l')],
+        reports: [
+          PoiReport(
+            id: 'r1',
+            kind: PoiReportKind.hours,
+            title: 'Bäckerei',
+            point: const GeoPoint(52.37, 9.73),
+            osmRef: 'osm:node/1',
+            placeId: 'p1',
+            newValue: 'Mo–Fr 7–18',
+            message: 'seit Montag',
+            text: 'Korrektur …',
+            noteId: 42,
+            noteUrl: 'https://www.openstreetmap.org/note/42',
+            state: PoiReportState.sent,
+            lastComment: 'Danke, eingetragen.',
+            createdAt: DateTime.utc(2026, 11, 20),
+            updatedAt: DateTime.utc(2026, 11, 20),
+          ),
+        ],
         settings: const UserSettings(
           locale: 'de',
           wikiNearby: false,
           nickname: 'Ada',
+          osmAskBeforeAnonymous: false,
+          osmUsername: 'ada_maps',
         ),
         identity: identity,
       );
@@ -54,10 +77,25 @@ void main() {
       expect(restored, isNotNull);
       expect(restored!.places.map((p) => p.id), ['a', 'b']);
       expect(restored.places.last.isDeleted, isTrue);
+      expect(restored.places.last.hiddenOnMap, isTrue);
       expect(restored.lists.single.name, 'Liste');
+      expect(restored.reports.single.noteId, 42);
+      expect(restored.reports.single.state, PoiReportState.sent);
+      expect(restored.reports.single.osmRef, 'osm:node/1');
+      expect(restored.reports.single.placeId, 'p1');
+      expect(restored.reports.single.newValue, 'Mo–Fr 7–18');
+      expect(restored.reports.single.message, 'seit Montag');
+      expect(restored.reports.single.text, 'Korrektur …');
+      expect(restored.reports.single.lastComment, 'Danke, eingetragen.');
       expect(restored.settings.locale, 'de');
       expect(restored.settings.wikiNearby, isFalse);
       expect(restored.settings.nickname, 'Ada');
+      expect(restored.settings.osmAskBeforeAnonymous, isFalse);
+      expect(restored.settings.osmUsername, 'ada_maps');
+      // Zugangsmittel gehören nicht in den Export – auch nicht als Feldname.
+      final json = jsonEncode(document.toJson());
+      expect(json.contains('token'), isFalse);
+      expect(json.contains('accessToken'), isFalse);
       expect(restored.identity?['kid'], identity['kid']);
     });
 
@@ -252,6 +290,53 @@ void main() {
 
       expect(merge.lists.map((l) => l.id), ['neu']);
       expect(merge.listsKept, 1);
+    });
+
+    test('Meldungen folgen der jüngeren Fassung und der OSM-Notiz', () {
+      PoiReport report(
+        String id, {
+        required DateTime at,
+        int? noteId,
+        PoiReportState state = PoiReportState.sent,
+      }) =>
+          PoiReport(
+            id: id,
+            kind: PoiReportKind.hours,
+            title: 'Bäckerei',
+            point: const GeoPoint(52.37, 9.73),
+            noteId: noteId,
+            state: state,
+            createdAt: DateTime.utc(2026, 1, 1),
+            updatedAt: at,
+          );
+
+      final merge = UserDataMerge.of(
+        incoming: UserDataDocument(
+          exportedAt: DateTime.utc(2026, 11, 27),
+          reports: [
+            // Gleiche Notiz, anderes Gerät, jünger: der Stand gewinnt, die
+            // lokale Kennung bleibt.
+            report('fremd',
+                at: DateTime.utc(2026, 3, 1),
+                noteId: 7,
+                state: PoiReportState.resolved),
+            report('alt', at: DateTime.utc(2025, 1, 1), noteId: 8),
+            report('neu', at: DateTime.utc(2026, 3, 1)),
+          ],
+        ),
+        currentPlaces: const [],
+        currentLists: const [],
+        currentReports: [
+          report('lokal', at: DateTime.utc(2026, 1, 1), noteId: 7),
+          report('alt', at: DateTime.utc(2026, 2, 1), noteId: 8),
+        ],
+      );
+
+      expect(merge.reports.map((r) => r.id), ['lokal', 'neu']);
+      expect(merge.reports.first.state, PoiReportState.resolved);
+      expect(merge.reportsKept, 1);
+      expect(merge.reportsAdded, 1);
+      expect(merge.reportsOverwritten, 1);
     });
   });
 }

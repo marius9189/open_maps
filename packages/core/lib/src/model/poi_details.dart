@@ -18,6 +18,8 @@ class PoiDetails {
     this.operator,
     this.wheelchair,
     this.cuisine,
+    this.osmType,
+    this.osmId,
     this.osmUrl,
   });
 
@@ -42,8 +44,17 @@ class PoiDetails {
   final WheelchairAccess? wheelchair;
   final String? cuisine;
 
+  /// Art und Kennung des OSM-Objekts, sofern bekannt. Damit lässt sich der
+  /// Eintrag im OSM-Editor öffnen und eine Notiz eindeutig darauf beziehen.
+  final String? osmType;
+  final int? osmId;
+
   /// Link auf das Objekt bei openstreetmap.org, falls bekannt.
   final String? osmUrl;
+
+  /// `osm:node/123` – nur bei vollständiger Kennung.
+  String? get osmRef =>
+      osmType != null && osmId != null ? 'osm:$osmType/$osmId' : null;
 
   /// „Musterstraße 12, 30159 Hannover"
   String? get addressLine {
