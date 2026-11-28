@@ -1313,8 +1313,14 @@ abstract class AppLocalizations {
   /// No description provided for @publishReview.
   ///
   /// In de, this message translates to:
-  /// **'Bei Mangrove veröffentlichen'**
+  /// **'Bewertung bei Mangrove veröffentlichen'**
   String get publishReview;
+
+  /// No description provided for @publishReviewAction.
+  ///
+  /// In de, this message translates to:
+  /// **'Veröffentlichen'**
+  String get publishReviewAction;
 
   /// No description provided for @publishReviewHint.
   ///

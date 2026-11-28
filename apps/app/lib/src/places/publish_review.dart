@@ -705,7 +705,7 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
             child: CircularProgressIndicator(strokeWidth: 2),
           ),
           label: Text(
-            active == null ? l10n.publishReview : l10n.publishChanges,
+            active == null ? l10n.publishReviewAction : l10n.publishChanges,
           ),
         ),
       ];
@@ -737,10 +737,27 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
         onPressed: _editing && !_changed ? null : _submit,
         icon: const Icon(Icons.cloud_upload_outlined, size: 18),
         label: Text(
-          active == null ? l10n.publishReview : l10n.publishChanges,
+          active == null ? l10n.publishReviewAction : l10n.publishChanges,
         ),
       ),
     ];
+  }
+
+  Future<void> _openSettings() async {
+    await showSettings(
+      context: context,
+      identity: _identity,
+      published: widget.published,
+      source: widget.syncSource,
+      locale: widget.locale,
+      onLocaleChanged: widget.onLocaleChanged,
+      wikiNearby: widget.wikiNearby,
+      onWikiNearbyChanged: widget.onWikiNearbyChanged,
+      wikiNameSearch: widget.wikiNameSearch,
+      onWikiNameSearchChanged: widget.onWikiNameSearchChanged,
+      files: widget.files,
+    );
+    if (mounted) setState(_load);
   }
 
   @override
@@ -748,6 +765,56 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
     final active = _active;
+
+    // Ohne Schlüssel gibt es nichts auszufüllen: Sterne und Text wären nur
+    // eine Vorschau auf etwas, das nicht rausgehen kann.
+    if (!_identity.hasIdentity) {
+      return Card(
+        margin: EdgeInsets.zero,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: theme.colorScheme.outlineVariant),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.cloud_upload_outlined,
+                    size: 18,
+                    color: theme.colorScheme.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      l10n.publishReview,
+                      style: theme.textTheme.titleSmall,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                l10n.publishNoKeyShort,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: _openSettings,
+                icon: const Icon(Icons.key_outlined, size: 18),
+                label: Text(l10n.publishNoKeySettings),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return Card(
       margin: EdgeInsets.zero,
@@ -769,28 +836,11 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
                   color: theme.colorScheme.primary,
                 ),
                 const SizedBox(width: 8),
-                Text(l10n.publishReview, style: theme.textTheme.titleSmall),
-                const Spacer(),
-                IconButton(
-                  tooltip: l10n.settingsTitle,
-                  visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.settings_outlined, size: 18),
-                  onPressed: () async {
-                    await showSettings(
-                      context: context,
-                      identity: _identity,
-                      published: widget.published,
-                      source: widget.syncSource,
-                      locale: widget.locale,
-                      onLocaleChanged: widget.onLocaleChanged,
-                      wikiNearby: widget.wikiNearby,
-                      onWikiNearbyChanged: widget.onWikiNearbyChanged,
-                      wikiNameSearch: widget.wikiNameSearch,
-                      onWikiNameSearchChanged: widget.onWikiNameSearchChanged,
-                      files: widget.files,
-                    );
-                    if (mounted) setState(_load);
-                  },
+                Expanded(
+                  child: Text(
+                    l10n.publishReview,
+                    style: theme.textTheme.titleSmall,
+                  ),
                 ),
               ],
             ),

@@ -677,7 +677,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Kategoriensuche nicht erreichbar - nach Namen gesucht.';
 
   @override
-  String get publishReview => 'Bei Mangrove veröffentlichen';
+  String get publishReview => 'Bewertung bei Mangrove veröffentlichen';
+
+  @override
+  String get publishReviewAction => 'Veröffentlichen';
 
   @override
   String get publishReviewHint =>

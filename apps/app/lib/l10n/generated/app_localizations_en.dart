@@ -673,7 +673,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Category search unavailable - searched by name.';
 
   @override
-  String get publishReview => 'Publish to Mangrove';
+  String get publishReview => 'Publish review to Mangrove';
+
+  @override
+  String get publishReviewAction => 'Publish';
 
   @override
   String get publishReviewHint =>
