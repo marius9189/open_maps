@@ -445,6 +445,12 @@ stehen im [README](../README.md).
 - **Die Meldungsliste sitzt in den Einstellungen, nicht in „Meine Orte".**
   „Meine Orte" sammelt Orte, die Meldungsliste verwaltet Vorschläge samt Stand
   und Sichtbarkeit. Zwei verschiedene Dinge, zwei Einstiege.
+- **Löschen fragt im Blatt selbst nach, nicht in einem Dialog.** Das Detail-Blatt
+  ist ein eigener `OverlayEntry` über den Routen; ein `showDialog` von dort
+  landet **hinter** dem Blatt und ist nicht bedienbar (im Test aufgefallen).
+  Deshalb ersetzt die Rückfrage („Ort entfernen?") den Kopf des Blattes, für
+  eigene Orte wie für gemerkte POIs. Der Editor darf weiter einen Dialog
+  benutzen – er liegt als eigene Route über allem.
 - **Alle fremden Adressen stehen in einer Datei je Umgebung.** `Services`
   (`apps/app/lib/src/config/services.dart`) bündelt Photon, Nominatim,
   Wikipedia, Mangrove und die Overpass-Endpunkte, `OsmEndpoints` zusätzlich
