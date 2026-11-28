@@ -421,15 +421,12 @@ void main() {
     expect(store.places.values.single.sourceRef, 'osm:node/1');
     expect(find.text('Merken'), findsNothing, reason: 'jetzt ist er gemerkt');
 
-    // Danach bietet derselbe Knopf das Entfernen an – mit Rückfrage.
+    // Danach bietet derselbe Knopf das Entfernen an – mit Rückfrage im Blatt.
     expect(find.text('Ort entfernen'), findsOneWidget);
     await tester.tap(find.text('Ort entfernen'));
     await tester.pumpAndSettle();
     expect(find.text('Ort entfernen?'), findsOneWidget);
-    final bestaetigen = find.descendant(
-      of: find.byType(AlertDialog),
-      matching: find.widgetWithText(FilledButton, 'Entfernen'),
-    );
+    final bestaetigen = find.widgetWithText(FilledButton, 'Entfernen');
     expect(bestaetigen, findsOneWidget);
     await tester.tap(bestaetigen);
     await tester.pumpAndSettle();
@@ -513,6 +510,53 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Name kopieren'), findsOneWidget);
+  });
+
+  testWidgets('eigener Ort lässt sich im Blatt mit Rückfrage löschen',
+      (tester) async {
+    final store = _MemoryStore();
+    final place = Place.create(
+      lat: 52.37,
+      lon: 9.73,
+      name: 'Test',
+      categoryId: 'other',
+    );
+    await store.save(place);
+    final state = _stateOn(store);
+    await state.init();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('de'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showPlaceDetails(
+                context: context,
+                state: state,
+                placeId: place.id,
+              ),
+              child: const Text('öffnen'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('öffnen'));
+    await tester.pumpAndSettle();
+
+    // Der Knopf steht neben „Bearbeiten", nicht erst im Editor.
+    await tester.tap(find.byTooltip('Entfernen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ort entfernen?'), findsOneWidget);
+    expect(find.textContaining('von deiner Karte genommen'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Entfernen'));
+    await tester.pumpAndSettle();
+
+    expect(store.places[place.id]!.isDeleted, isTrue);
   });
 }
 

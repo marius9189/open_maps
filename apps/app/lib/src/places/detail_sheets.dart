@@ -526,6 +526,15 @@ class _PlaceDetailsBodyState extends State<_PlaceDetailsBody> {
     setState(() => _resolvedRef = ref);
   }
 
+  /// Löschen fragt im Blatt selbst nach: ein Dialog läge hinter dem
+  /// Overlay-Eintrag des Blattes und wäre nicht bedienbar.
+  bool _confirmingDelete = false;
+
+  Future<void> _delete() async {
+    await widget.state.delete(widget.place);
+    if (mounted) closeOpenDetailPanel();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -533,6 +542,31 @@ class _PlaceDetailsBodyState extends State<_PlaceDetailsBody> {
     final place = widget.place;
     final state = widget.state;
     final point = GeoPoint(place.lat, place.lon);
+
+    if (_confirmingDelete) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.deletePlaceTitle, style: theme.textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Text(l10n.deletePlaceBody(place.name)),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              TextButton(
+                onPressed: () => setState(() => _confirmingDelete = false),
+                child: Text(l10n.cancel),
+              ),
+              const Spacer(),
+              FilledButton(
+                onPressed: _delete,
+                child: Text(l10n.delete),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -579,10 +613,22 @@ class _PlaceDetailsBodyState extends State<_PlaceDetailsBody> {
               icon: const Icon(Icons.edit_outlined),
               label: Text(l10n.edit),
             ),
-            const Spacer(),
-            Text(
-              '${place.lat.toStringAsFixed(5)}, ${place.lon.toStringAsFixed(5)}',
-              style: theme.textTheme.bodySmall,
+            const SizedBox(width: 4),
+            IconButton(
+              tooltip: l10n.delete,
+              onPressed: () => setState(() => _confirmingDelete = true),
+              icon: const Icon(Icons.delete_outline),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                '${place.lat.toStringAsFixed(5)}, '
+                '${place.lon.toStringAsFixed(5)}',
+                style: theme.textTheme.bodySmall,
+                textAlign: TextAlign.end,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ],
         ),
@@ -731,6 +777,9 @@ class _PoiDetailsState extends State<_PoiDetails> {
   /// behalten (er hängt sonst an derselben Kennung wie der Entwurf).
   int _reviewGeneration = 0;
 
+  /// Rückfrage im Blatt, siehe [_remove].
+  bool _confirmingForget = false;
+
   /// Der gespeicherte Ort zu diesem POI, sofern es einen gibt. Über
   /// `sourceRef`, sonst über die Duplikatregel (25 m, gleicher Name).
   Place? _existing;
@@ -781,31 +830,11 @@ class _PoiDetailsState extends State<_PoiDetails> {
     );
   }
 
-  /// „Entfernen": nimmt den Ort von der Karte. POI und Bewertung bei Mangrove
-  /// bleiben beide unberührt.
-  Future<void> _forget() async {
-    final l10n = AppLocalizations.of(context);
+  /// „Entfernen" fragt im Blatt selbst nach: ein Dialog läge hinter dem
+  /// Overlay-Eintrag des Blattes und wäre nicht bedienbar.
+  Future<void> _remove() async {
     final existing = _existing;
     if (existing == null) return;
-
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.deletePlaceTitle),
-        content: Text(l10n.deletePlaceBody(existing.name)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n.delete),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
 
     // Mit dem Ort geht auch die private Bewertung, sie hängt an diesem
     // Datensatz. Die Bewertung bei Mangrove bleibt, sie lebt beim Server.
@@ -816,6 +845,7 @@ class _PoiDetailsState extends State<_PoiDetails> {
       _ownPlace = null;
       _ownSaved = false;
       _reviewGeneration++;
+      _confirmingForget = false;
     });
   }
 
@@ -848,7 +878,11 @@ class _PoiDetailsState extends State<_PoiDetails> {
     // es ohne Scrollen zu sehen.
     final existing = _existing;
     final saveButton = FilledButton.icon(
-      onPressed: _looking ? null : (existing == null ? _remember : _forget),
+      onPressed: _looking
+          ? null
+          : (existing == null
+              ? _remember
+              : () => setState(() => _confirmingForget = true)),
       icon: Icon(
         existing == null
             ? Icons.bookmark_add_outlined
@@ -860,21 +894,60 @@ class _PoiDetailsState extends State<_PoiDetails> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Flexible(
-              child: Chip(
-                label: Text(
-                  categoryName(l10n, widget.categoryId),
-                  overflow: TextOverflow.ellipsis,
-                ),
-                visualDensity: VisualDensity.compact,
-              ),
+        if (_confirmingForget && existing != null)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(8),
             ),
-            const SizedBox(width: 8),
-            saveButton,
-          ],
-        ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.deletePlaceTitle,
+                  style: theme.textTheme.titleSmall,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.deletePlaceBody(existing.name),
+                  style: theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    TextButton(
+                      onPressed: () =>
+                          setState(() => _confirmingForget = false),
+                      child: Text(l10n.cancel),
+                    ),
+                    const Spacer(),
+                    FilledButton(
+                      onPressed: _remove,
+                      child: Text(l10n.delete),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          )
+        else
+          Row(
+            children: [
+              Flexible(
+                child: Chip(
+                  label: Text(
+                    categoryName(l10n, widget.categoryId),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+              const SizedBox(width: 8),
+              saveButton,
+            ],
+          ),
         const SizedBox(height: 8),
         PoiInfoSection(
           source: widget.state.details,
