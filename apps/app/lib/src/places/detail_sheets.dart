@@ -997,12 +997,7 @@ class _PoiDetailsState extends State<_PoiDetails> {
         const SizedBox(height: 12),
         ReviewsSection(subject: geo.build(), source: widget.state.reviews),
         const SizedBox(height: 12),
-        Text(
-          l10n.poiFooter,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
+        AttributionText(l10n.poiFooter),
       ],
     );
   }
