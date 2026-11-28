@@ -808,11 +808,23 @@ class _SettingsSheetState extends State<_SettingsSheet> {
 
   void _back() {
     setState(() {
-      _page = null;
+      _page = _parentOf(_page);
       _message = null;
       _error = null;
     });
   }
+
+  /// Wohin „Zurück" führt: aus einer Unterseite in ihre Gruppe, aus der Gruppe
+  /// in die Übersicht.
+  static _SettingsPage? _parentOf(_SettingsPage? page) => switch (page) {
+        _SettingsPage.language ||
+        _SettingsPage.data ||
+        _SettingsPage.services ||
+        _SettingsPage.legal =>
+          _SettingsPage.app,
+        _SettingsPage.reports || _SettingsPage.osm => _SettingsPage.openStreetMap,
+        _ => null,
+      };
 
   Widget _buildMenu(ThemeData theme, AppLocalizations l10n) {
     return Column(
@@ -820,76 +832,103 @@ class _SettingsSheetState extends State<_SettingsSheet> {
       children: [
         Text(l10n.settingsTitle, style: theme.textTheme.titleLarge),
         const SizedBox(height: 8),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.key_outlined),
-          title: Text(l10n.settingsMangroveTitle),
-          subtitle: Text(l10n.settingsMangroveHint),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => _open(_SettingsPage.mangrove),
+        _sectionTile(
+          icon: Icons.tune,
+          title: l10n.settingsAppTitle,
+          subtitle: l10n.settingsAppHint,
+          page: _SettingsPage.app,
         ),
+        _sectionTile(
+          icon: Icons.key_outlined,
+          title: l10n.settingsMangroveTitle,
+          subtitle: l10n.settingsMangroveHint,
+          page: _SettingsPage.mangrove,
+        ),
+        _sectionTile(
+          icon: Icons.public,
+          title: l10n.settingsOsmGroupTitle,
+          subtitle: l10n.settingsOsmGroupHint,
+          page: _SettingsPage.openStreetMap,
+        ),
+        if (widget.onWikiNearbyChanged != null)
+          _sectionTile(
+            icon: Icons.article_outlined,
+            title: l10n.settingsWikipediaTitle,
+            subtitle: l10n.settingsWikipediaHint,
+            page: _SettingsPage.wikipedia,
+          ),
+      ],
+    );
+  }
+
+  Widget _sectionTile({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required _SettingsPage page,
+  }) =>
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: Icon(icon),
+        title: Text(title),
+        subtitle: Text(subtitle),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => _open(page),
+      );
+
+  Widget _buildAppMenu(AppLocalizations l10n) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (widget.onLocaleChanged != null)
+          _sectionTile(
+            icon: Icons.translate,
+            title: l10n.languageSection,
+            subtitle: _languageLabel(l10n, _locale),
+            page: _SettingsPage.language,
+          ),
         if (widget.state != null && widget.files.supported)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.save_alt_outlined),
-            title: Text(l10n.settingsDataTitle),
-            subtitle: Text(l10n.settingsDataHint),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _open(_SettingsPage.data),
-          ),
-        if (widget.state?.reports != null)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.flag_outlined),
-            title: Text(l10n.settingsReportsTitle),
-            subtitle: Text(l10n.settingsReportsHint),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _open(_SettingsPage.reports),
-          ),
-        if (widget.state?.osm != null)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.person_outline),
-            title: Text(l10n.settingsOsmTitle),
-            subtitle: Text(l10n.settingsOsmHint),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _open(_SettingsPage.osm),
+          _sectionTile(
+            icon: Icons.save_alt_outlined,
+            title: l10n.settingsDataTitle,
+            subtitle: l10n.settingsDataHint,
+            page: _SettingsPage.data,
           ),
         if (widget.state != null)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.dns_outlined),
-            title: Text(l10n.settingsServicesTitle),
-            subtitle: Text(l10n.settingsServicesHint),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _open(_SettingsPage.services),
+          _sectionTile(
+            icon: Icons.dns_outlined,
+            title: l10n.settingsServicesTitle,
+            subtitle: l10n.settingsServicesHint,
+            page: _SettingsPage.services,
           ),
-        if (widget.onWikiNearbyChanged != null)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.article_outlined),
-            title: Text(l10n.settingsWikipediaTitle),
-            subtitle: Text(l10n.settingsWikipediaHint),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _open(_SettingsPage.wikipedia),
-          ),
-        if (widget.onLocaleChanged != null)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.translate),
-            title: Text(l10n.languageSection),
-            subtitle: Text(_languageLabel(l10n, _locale)),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _open(_SettingsPage.language),
-          ),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.gavel_outlined),
-          title: Text(l10n.settingsLegalTitle),
-          subtitle: Text(l10n.settingsLegalHint),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => _open(_SettingsPage.legal),
+        _sectionTile(
+          icon: Icons.gavel_outlined,
+          title: l10n.settingsLegalTitle,
+          subtitle: l10n.settingsLegalHint,
+          page: _SettingsPage.legal,
         ),
+      ],
+    );
+  }
+
+  Widget _buildOsmMenu(AppLocalizations l10n) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (widget.state?.reports != null)
+          _sectionTile(
+            icon: Icons.flag_outlined,
+            title: l10n.settingsReportsTitle,
+            subtitle: l10n.settingsReportsHint,
+            page: _SettingsPage.reports,
+          ),
+        if (widget.state?.osm != null)
+          _sectionTile(
+            icon: Icons.person_outline,
+            title: l10n.settingsOsmTitle,
+            subtitle: l10n.settingsOsmHint,
+            page: _SettingsPage.osm,
+          ),
       ],
     );
   }
@@ -900,6 +939,8 @@ class _SettingsSheetState extends State<_SettingsSheet> {
     _SettingsPage page,
   ) {
     final title = switch (page) {
+      _SettingsPage.app => l10n.settingsAppTitle,
+      _SettingsPage.openStreetMap => l10n.settingsOsmGroupTitle,
       _SettingsPage.mangrove => l10n.settingsMangroveTitle,
       _SettingsPage.data => l10n.settingsDataTitle,
       _SettingsPage.reports => l10n.settingsReportsTitle,
@@ -910,6 +951,8 @@ class _SettingsSheetState extends State<_SettingsSheet> {
       _SettingsPage.legal => l10n.settingsLegalTitle,
     };
     final content = switch (page) {
+      _SettingsPage.app => _buildAppMenu(l10n),
+      _SettingsPage.openStreetMap => _buildOsmMenu(l10n),
       _SettingsPage.mangrove => _buildMangrove(theme, l10n),
       _SettingsPage.data => _buildData(theme, l10n),
       _SettingsPage.reports => ReportsPage(state: widget.state!),
@@ -1234,12 +1277,14 @@ class _SettingsSheetState extends State<_SettingsSheet> {
 
 /// Die Unterseiten der Einstellungen.
 enum _SettingsPage {
+  app,
   mangrove,
+  openStreetMap,
+  wikipedia,
   data,
   reports,
   osm,
   services,
-  wikipedia,
   language,
   legal,
 }

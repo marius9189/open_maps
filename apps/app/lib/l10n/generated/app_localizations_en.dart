@@ -1210,6 +1210,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Asks whether you want to sign in first. This switch undoes “Never ask again”.';
 
   @override
+  String get settingsAppTitle => 'App';
+
+  @override
+  String get settingsAppHint => 'Language, data, services and legal';
+
+  @override
+  String get settingsOsmGroupTitle => 'OpenStreetMap';
+
+  @override
+  String get settingsOsmGroupHint => 'Account and reports';
+
+  @override
   String get settingsReportsTitle => 'My OSM reports';
 
   @override
@@ -1428,7 +1440,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportLoginThenSend =>
-      'The report is saved as a draft. Send it under Settings → My OSM reports.';
+      'The report is saved as a draft. Send it under Settings → OpenStreetMap → My OSM reports.';
 
   @override
   String get poiReportAction => 'Suggest a correction';

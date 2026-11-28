@@ -2204,6 +2204,30 @@ abstract class AppLocalizations {
   /// **'Fragt, ob du dich vorher anmelden möchtest. Dieser Schalter hebt „Nie mehr fragen“ wieder auf.'**
   String get settingsOsmAskHint;
 
+  /// No description provided for @settingsAppTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'App'**
+  String get settingsAppTitle;
+
+  /// No description provided for @settingsAppHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Sprache, Daten, Dienste und Rechtliches'**
+  String get settingsAppHint;
+
+  /// No description provided for @settingsOsmGroupTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'OpenStreetMap'**
+  String get settingsOsmGroupTitle;
+
+  /// No description provided for @settingsOsmGroupHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Konto und Meldungen'**
+  String get settingsOsmGroupHint;
+
   /// No description provided for @settingsReportsTitle.
   ///
   /// In de, this message translates to:
@@ -2609,7 +2633,7 @@ abstract class AppLocalizations {
   /// No description provided for @reportLoginThenSend.
   ///
   /// In de, this message translates to:
-  /// **'Die Meldung liegt als Entwurf bereit. Unter Einstellungen → Meine OSM-Meldungen kannst du sie senden.'**
+  /// **'Die Meldung liegt als Entwurf bereit. Unter Einstellungen → OpenStreetMap → Meine OSM-Meldungen kannst du sie senden.'**
   String get reportLoginThenSend;
 
   /// No description provided for @poiReportAction.

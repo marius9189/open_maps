@@ -445,6 +445,10 @@ stehen im [README](../README.md).
 - **Die Meldungsliste sitzt in den Einstellungen, nicht in „Meine Orte".**
   „Meine Orte" sammelt Orte, die Meldungsliste verwaltet Vorschläge samt Stand
   und Sichtbarkeit. Zwei verschiedene Dinge, zwei Einstiege.
+- **Einstellungen sind nach Datenquelle gruppiert:** App (Sprache, Daten,
+  Dienste, Rechtliches), Mangrove-Bewertungen, OpenStreetMap (Konto, Meldungen)
+  und Wikipedia. Vier Hauptzeilen statt zehn; „Zurück" führt in die Gruppe,
+  nicht gleich in die Übersicht.
 - **Löschen fragt im Blatt selbst nach, nicht in einem Dialog.** Das Detail-Blatt
   ist ein eigener `OverlayEntry` über den Routen; ein `showDialog` von dort
   landet **hinter** dem Blatt und ist nicht bedienbar (im Test aufgefallen).
