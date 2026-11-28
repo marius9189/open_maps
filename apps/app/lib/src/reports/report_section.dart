@@ -62,8 +62,8 @@ class _PoiReportSectionState extends State<PoiReportSection> {
             error.statusCode == 401
                 ? l10n.reportAuthExpired
                 : error.rateLimited
-                    ? l10n.reportRateLimited
-                    : l10n.reportSendFailed,
+                ? l10n.reportRateLimited
+                : l10n.reportSendFailed,
           ),
         ),
       );
@@ -91,6 +91,21 @@ class _PoiReportSectionState extends State<PoiReportSection> {
     );
   }
 
+  /// Nur bei vollständiger Kennung: sonst gäbe es kein Objekt zu bearbeiten.
+  Uri? _editUri() {
+    final match = RegExp(r'^osm:(node|way|relation)/(\d+)$')
+        .firstMatch(widget.osmRef ?? '');
+    if (match == null) return null;
+    return widget.state.services.osm.editUri(
+      type: match.group(1),
+      id: int.tryParse(match.group(2)!),
+      point: widget.point,
+    );
+  }
+
+  Future<void> _openEdit(Uri uri) =>
+      launchUrl(uri, mode: LaunchMode.externalApplication);
+
   @override
   Widget build(BuildContext context) {
     final reports = widget.state.reports;
@@ -111,93 +126,128 @@ class _PoiReportSectionState extends State<PoiReportSection> {
       placeId: widget.placeId,
     );
 
-    if (report == null) {
-      return Align(
-        alignment: Alignment.centerLeft,
-        child: TextButton.icon(
-          onPressed: _compose,
-          icon: const Icon(Icons.flag_outlined, size: 18),
-          label: Text(
-            widget.newPlace ? l10n.poiReportNewPlace : l10n.poiReportAction,
+    final edit = widget.newPlace ? null : _editUri();
+
+    // Zwei Wege, ein Ziel: nebeneinander, damit der Unterschied sichtbar
+    // wird. Der eine ändert die Karte (Konto), der andere schreibt eine
+    // Notiz (auch anonym) – die Zeile darunter sagt das.
+    final actions = Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      children: [
+        if (edit != null)
+          OutlinedButton.icon(
+            onPressed: () => _openEdit(edit),
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            label: Text(l10n.osmEditAction),
           ),
-        ),
+        if (report == null)
+          OutlinedButton.icon(
+            onPressed: _compose,
+            icon: const Icon(Icons.flag_outlined, size: 18),
+            label: Text(
+              widget.newPlace ? l10n.poiReportNewPlace : l10n.poiReportAction,
+            ),
+          ),
+      ],
+    );
+
+    if (report == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          actions,
+          const SizedBox(height: 2),
+          Text(
+            edit != null ? l10n.poiActionsHint : l10n.poiReportHint,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
       );
     }
 
-    final date = DateFormat.yMd(
-      Localizations.localeOf(context).toString(),
-    ).format(report.createdAt.toLocal());
+    final date = DateFormat.yMd(Localizations.localeOf(context).toString())
+        .format(report.createdAt.toLocal());
     final canOpen = report.noteUrl != null;
     final canRetry = report.state == PoiReportState.failed;
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: canOpen
-            ? () => _open(report.noteUrl!)
-            : (canRetry ? () => _retry(report) : null),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Row(
-            children: [
-              Icon(
-                canRetry ? Icons.error_outline : Icons.flag_outlined,
-                size: 18,
-                color: canRetry
-                    ? theme.colorScheme.error
-                    : theme.colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.reportsReportedOn(date),
-                      style: theme.textTheme.bodyMedium,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // „In OSM bearbeiten" bleibt auch nach einer Meldung erreichbar.
+        if (edit != null) actions,
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: canOpen
+                ? () => _open(report.noteUrl!)
+                : (canRetry ? () => _retry(report) : null),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  Icon(
+                    canRetry ? Icons.error_outline : Icons.flag_outlined,
+                    size: 18,
+                    color: canRetry
+                        ? theme.colorScheme.error
+                        : theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.reportsReportedOn(date),
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                        Text(
+                          '${poiReportKindLabel(l10n, report.kind)} · '
+                          '${poiReportStatusLabel(l10n, report.state)}',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: canRetry
+                                ? theme.colorScheme.error
+                                : theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        if (report.lastComment != null)
+                          Text(
+                            l10n.reportsLastComment(report.lastComment!),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall,
+                          ),
+                      ],
                     ),
-                    Text(
-                      '${poiReportKindLabel(l10n, report.kind)} · '
-                      '${poiReportStatusLabel(l10n, report.state)}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: canRetry
-                            ? theme.colorScheme.error
-                            : theme.colorScheme.onSurfaceVariant,
-                      ),
+                  ),
+                  if (_sending)
+                    const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  else if (canRetry)
+                    IconButton(
+                      tooltip: l10n.reportsSend,
+                      onPressed: () => _retry(report),
+                      icon: const Icon(Icons.refresh, size: 18),
+                    )
+                  else if (canOpen)
+                    IconButton(
+                      tooltip: l10n.reportsOpen,
+                      onPressed: () => _open(report.noteUrl!),
+                      icon: const Icon(Icons.open_in_new, size: 18),
                     ),
-                    if (report.lastComment != null)
-                      Text(
-                        l10n.reportsLastComment(report.lastComment!),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall,
-                      ),
-                  ],
-                ),
+                ],
               ),
-              if (_sending)
-                const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              else if (canRetry)
-                IconButton(
-                  tooltip: l10n.reportsSend,
-                  onPressed: () => _retry(report),
-                  icon: const Icon(Icons.refresh, size: 18),
-                )
-              else if (canOpen)
-                IconButton(
-                  tooltip: l10n.reportsOpen,
-                  onPressed: () => _open(report.noteUrl!),
-                  icon: const Icon(Icons.open_in_new, size: 18),
-                ),
-            ],
+            ),
           ),
         ),
-      ),
+      ],
     );
   }
 }

@@ -3,7 +3,6 @@ import 'package:open_maps_core/open_maps_core.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/generated/app_localizations.dart';
-import '../config/services.dart';
 import '../widgets/async_section.dart';
 import '../widgets/copy_menu.dart';
 
@@ -14,7 +13,6 @@ class PoiInfoSection extends StatefulWidget {
     super.key,
     required this.source,
     required this.point,
-    this.services = const Services(),
     this.name,
     this.sourceRef,
     this.onCountryCode,
@@ -22,7 +20,6 @@ class PoiInfoSection extends StatefulWidget {
   });
 
   final PoiDetailsSource source;
-  final Services services;
   final GeoPoint point;
   final String? name;
   final String? sourceRef;
@@ -60,32 +57,21 @@ class _PoiInfoSectionState extends State<PoiInfoSection> {
       isEmpty: (details) => details.isEmpty,
       builder: (context, details) => Padding(
         padding: const EdgeInsets.only(top: 12),
-        child: _Body(details: details, point: widget.point, services: widget.services),
+        child: _Body(details: details),
       ),
     );
   }
 }
 
 class _Body extends StatelessWidget {
-  const _Body({
-    required this.details,
-    required this.point,
-    required this.services,
-  });
+  const _Body({required this.details});
 
   final PoiDetails details;
-  final GeoPoint point;
-  final Services services;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
-    final edit = services.osm.editUri(
-      type: details.osmType,
-      id: details.osmId,
-      point: point,
-    );
     final rows = <Widget>[
       if (details.description != null)
         _Row(
@@ -147,20 +133,6 @@ class _Body extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ...rows,
-        if (edit != null)
-          Tooltip(
-            message: l10n.osmEditHint,
-            child: TextButton.icon(
-              onPressed: () =>
-                  launchUrl(edit, mode: LaunchMode.externalApplication),
-              icon: const Icon(Icons.edit_outlined, size: 18),
-              label: Text(l10n.osmEditAction),
-              style: TextButton.styleFrom(
-                padding: EdgeInsets.zero,
-                visualDensity: VisualDensity.compact,
-              ),
-            ),
-          ),
         if (rows.isNotEmpty) const SizedBox(height: 4),
         Text(
           l10n.osmContributors,

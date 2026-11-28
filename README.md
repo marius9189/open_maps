@@ -168,14 +168,15 @@ Einstellungen → Externe Dienste.
 Korrekturen und neue Orte gehen als **OSM-Notiz** raus; die App führt ein
 lokales Journal darüber.
 
-- **Korrektur:** Ortsblatt → „Etwas stimmt nicht?" → Typ (geschlossen,
+- **Korrektur:** Ortsblatt → „Korrektur vorschlagen" → Typ (geschlossen,
   umgezogen, Öffnungszeiten, Name, Adresse, doppelt, sonstiges) → Angabe und
   optionaler Hinweis → Vorschau → senden.
 - **Direkt in OSM bearbeiten:** Ist Art und Kennung des Objekts bekannt (der
   Info-Block löst sie über Nominatim auf, auch wenn die Kachel nur eine Zahl
-  liefert), steht dort „In OSM bearbeiten". Der Link öffnet den iD-Editor auf
-  genau diesem Objekt; ein OSM-Konto braucht es erst beim Speichern. Der Weg
-  über die Notiz bleibt für alle ohne Konto.
+  liefert), steht „In OSM bearbeiten" neben der Korrektur. Der Link öffnet den
+  iD-Editor auf genau diesem Objekt; ein OSM-Konto braucht es erst beim
+  Speichern. Die Zeile darunter sagt den Unterschied: bearbeiten ändert die
+  Karte direkt, eine Korrektur geht als Notiz an OSM – auch anonym.
 - **Neuer Ort:** im Editor „An OSM vorschlagen …", oder im Ortsblatt
   „Bei OSM vorschlagen". Der Ort ist sofort lokal gespeichert; die Meldung ist
   ein eigener, ausdrücklicher Schritt: Im nächsten Blatt stehen Name und

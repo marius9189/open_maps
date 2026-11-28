@@ -80,11 +80,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('In OSM bearbeiten'), findsOneWidget);
+    // Die Kennung geht ans Blatt, das daraus die beiden Wege baut.
     expect(reportedRef, 'osm:node/123');
+    expect(find.text('In OSM bearbeiten'), findsNothing);
   });
 
-  testWidgets('ohne OSM-Kennung kein Bearbeiten-Knopf', (tester) async {
+  testWidgets('ohne OSM-Kennung bleibt die Meldung nur eine Notiz',
+      (tester) async {
     await pump(tester);
     await tester.pumpAndSettle();
 

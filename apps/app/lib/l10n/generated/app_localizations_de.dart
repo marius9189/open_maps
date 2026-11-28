@@ -1439,17 +1439,21 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die Meldung liegt als Entwurf bereit. Unter Einstellungen → Meine Meldungen kannst du sie senden.';
 
   @override
-  String get poiReportAction => 'Etwas stimmt nicht?';
+  String get poiReportAction => 'Korrektur vorschlagen';
 
   @override
-  String get poiReportNewPlace => 'Bei OSM vorschlagen';
+  String get poiReportNewPlace => 'Ort vorschlagen';
+
+  @override
+  String get poiActionsHint =>
+      'In OSM bearbeiten ändert die Karte direkt (OSM-Konto nötig). Eine Korrektur geht als Notiz an OSM – auch ohne Konto.';
+
+  @override
+  String get poiReportHint =>
+      'Geht als Notiz an OpenStreetMap – auch ohne Konto.';
 
   @override
   String get osmEditAction => 'In OSM bearbeiten';
-
-  @override
-  String get osmEditHint =>
-      'Öffnet den OSM-Editor im Browser, auf dieses Objekt. Zum Speichern braucht es ein OSM-Konto.';
 
   @override
   String get proposalLabel => 'Vorschlag';

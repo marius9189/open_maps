@@ -1431,17 +1431,21 @@ class AppLocalizationsEn extends AppLocalizations {
       'The report is saved as a draft. Send it under Settings → My reports.';
 
   @override
-  String get poiReportAction => 'Something wrong?';
+  String get poiReportAction => 'Suggest a correction';
 
   @override
-  String get poiReportNewPlace => 'Propose to OSM';
+  String get poiReportNewPlace => 'Suggest a place';
+
+  @override
+  String get poiActionsHint =>
+      'Edit in OSM changes the map directly (OSM account needed). A correction goes to OSM as a note – no account needed.';
+
+  @override
+  String get poiReportHint =>
+      'Goes to OpenStreetMap as a note – no account needed.';
 
   @override
   String get osmEditAction => 'Edit in OSM';
-
-  @override
-  String get osmEditHint =>
-      'Opens the OSM editor in the browser on this object. Saving needs an OSM account.';
 
   @override
   String get proposalLabel => 'Proposal';

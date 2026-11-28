@@ -635,7 +635,6 @@ class _PlaceDetailsBodyState extends State<_PlaceDetailsBody> {
         if (place.sourceRef != null)
           PoiInfoSection(
             source: state.details,
-            services: state.services,
             point: point,
             name: place.name,
             sourceRef: place.sourceRef,
@@ -951,7 +950,6 @@ class _PoiDetailsState extends State<_PoiDetails> {
         const SizedBox(height: 8),
         PoiInfoSection(
           source: widget.state.details,
-          services: widget.state.services,
           point: widget.point,
           name: widget.name,
           sourceRef: widget.sourceRef,
