@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../widgets/async_section.dart';
+import '../widgets/attribution.dart';
 import '../widgets/copy_menu.dart';
 
 /// Adresse, Öffnungszeiten, Website und Telefon zu einem Ort. Kommt aus
@@ -134,12 +135,7 @@ class _Body extends StatelessWidget {
       children: [
         ...rows,
         if (rows.isNotEmpty) const SizedBox(height: 4),
-        Text(
-          l10n.osmContributors,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
+        AttributionText(l10n.osmContributors),
       ],
     );
   }

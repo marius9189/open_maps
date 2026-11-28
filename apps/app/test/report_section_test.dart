@@ -191,8 +191,6 @@ void main() {
 
     expect(find.text('In OSM bearbeiten'), findsOneWidget);
     expect(find.text('Korrektur vorschlagen'), findsOneWidget);
-    // Der Hinweis nennt den Unterschied: Konto und direkte Änderung.
-    expect(find.textContaining('OSM-Konto'), findsOneWidget);
 
     final edit = tester.getCenter(find.text('In OSM bearbeiten'));
     final report = tester.getCenter(find.text('Korrektur vorschlagen'));

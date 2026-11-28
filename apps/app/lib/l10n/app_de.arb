@@ -730,8 +730,6 @@
 
   "poiReportAction": "Korrektur vorschlagen",
   "poiReportNewPlace": "Ort vorschlagen",
-  "poiActionsHint": "In OSM bearbeiten ändert die Karte direkt (OSM-Konto nötig). Eine Korrektur geht als Notiz an OSM – auch ohne Konto.",
-  "poiReportHint": "Geht als Notiz an OpenStreetMap – auch ohne Konto.",
   "osmEditAction": "In OSM bearbeiten",
   "proposalLabel": "Vorschlag",
   "placeHideOnMap": "Auf Karte ausblenden",

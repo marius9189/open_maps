@@ -2648,18 +2648,6 @@ abstract class AppLocalizations {
   /// **'Ort vorschlagen'**
   String get poiReportNewPlace;
 
-  /// No description provided for @poiActionsHint.
-  ///
-  /// In de, this message translates to:
-  /// **'In OSM bearbeiten ändert die Karte direkt (OSM-Konto nötig). Eine Korrektur geht als Notiz an OSM – auch ohne Konto.'**
-  String get poiActionsHint;
-
-  /// No description provided for @poiReportHint.
-  ///
-  /// In de, this message translates to:
-  /// **'Geht als Notiz an OpenStreetMap – auch ohne Konto.'**
-  String get poiReportHint;
-
   /// No description provided for @osmEditAction.
   ///
   /// In de, this message translates to:

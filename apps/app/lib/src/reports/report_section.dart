@@ -153,19 +153,7 @@ class _PoiReportSectionState extends State<PoiReportSection> {
     );
 
     if (report == null) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          actions,
-          const SizedBox(height: 2),
-          Text(
-            edit != null ? l10n.poiActionsHint : l10n.poiReportHint,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      );
+      return actions;
     }
 
     final date = DateFormat.yMd(Localizations.localeOf(context).toString())
