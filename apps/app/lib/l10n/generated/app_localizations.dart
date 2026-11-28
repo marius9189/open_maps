@@ -2684,6 +2684,18 @@ abstract class AppLocalizations {
   /// **'Auf Karte einblenden'**
   String get placeShowOnMap;
 
+  /// No description provided for @placeHiddenOnMapToast.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} ist auf deiner Karte ausgeblendet.'**
+  String placeHiddenOnMapToast(String name);
+
+  /// No description provided for @placeShownOnMapToast.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} ist auf deiner Karte eingeblendet.'**
+  String placeShownOnMapToast(String name);
+
   /// No description provided for @editorSaveAndReport.
   ///
   /// In de, this message translates to:

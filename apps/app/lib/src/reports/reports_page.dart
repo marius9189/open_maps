@@ -152,7 +152,20 @@ class _ReportsPageState extends State<ReportsPage> {
               if (place == null) return;
               // Der Schalter sagt „sichtbar"; gespeichert wird das Gegenteil.
               await widget.state.setHiddenOnMap(place, !visible);
-              if (mounted) setState(() {});
+              if (!mounted) return;
+              setState(() {});
+              // Ohne Text wüsste man auf einem Touch-Gerät nicht, was der
+              // Schalter gerade getan hat.
+              final l10n = AppLocalizations.of(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    visible
+                        ? l10n.placeShownOnMapToast(place.name)
+                        : l10n.placeHiddenOnMapToast(place.name),
+                  ),
+                ),
+              );
             },
           ),
       ],
