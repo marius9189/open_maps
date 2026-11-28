@@ -5,7 +5,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../app_state.dart';
-import 'osm_note_url.dart';
 import 'osm_notes.dart';
 import 'report_labels.dart';
 
@@ -77,7 +76,7 @@ class _ReportsPageState extends State<ReportsPage> {
   }
 
   Future<void> _open(String url) async {
-    final uri = osmNoteUri(url);
+    final uri = widget.state.services.osm.safeNoteUri(url);
     if (uri == null) return;
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }

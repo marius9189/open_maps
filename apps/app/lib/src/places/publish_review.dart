@@ -5,6 +5,7 @@ import 'package:open_maps_core/open_maps_core.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../config/services.dart';
 import '../reviews/mangrove_publisher.dart';
 import '../reviews/mangrove_reviews.dart';
 import '../reviews/passphrase_dialog.dart';
@@ -36,6 +37,7 @@ class PublishReviewSection extends StatefulWidget {
     this.onWikiNameSearchChanged,
     this.onWritten,
     this.client,
+    this.services = const Services(),
     this.files = const BrowserBackupFiles(),
   });
 
@@ -63,6 +65,9 @@ class PublishReviewSection extends StatefulWidget {
 
   /// Nur für Tests: der HTTP-Client für das Einreichen.
   final http.Client? client;
+
+  /// Adressen der Dienste; Tests und Dev-Server können sie tauschen.
+  final Services services;
 
   /// Nur für Tests: der Dateidialog für die Sicherung.
   final BackupFiles files;
@@ -307,6 +312,7 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
           nickname: _identity.nickname,
           clientId: MangrovePublisher.originClientId(),
           client: _client,
+          services: widget.services,
         );
         if (record == null) {
           final signature = await publisher.submit(draft);
@@ -361,6 +367,7 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
           nickname: _identity.nickname,
           clientId: MangrovePublisher.originClientId(),
           client: _client,
+          services: widget.services,
         );
         await publisher.delete(record.signature);
         final gone = record.copyWith(deletedAt: DateTime.now().toUtc());

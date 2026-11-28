@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:open_maps_core/open_maps_core.dart';
 
+import '../osm/osm_endpoints.dart';
+
 /// Was nach dem Absenden einer Meldung feststeht.
 class SentNote {
   const SentNote({required this.id, required this.url, required this.text});
@@ -57,11 +59,14 @@ class OsmNotesProtocolException implements Exception {
 /// Anonym, sofern kein Token vorliegt; mit Token unter dem eigenen Konto.
 /// Notizen sind Mensch-zu-Mensch: kein automatischer Versand, kein Stapel.
 class OsmNotes implements PoiReportSink {
-  OsmNotes({http.Client? client, String? Function()? token})
-      : _client = client ?? http.Client(),
+  OsmNotes({
+    required this.endpoints,
+    http.Client? client,
+    String? Function()? token,
+  })  : _client = client ?? http.Client(),
         _token = token ?? (() => null);
 
-  static const _api = 'https://api.openstreetmap.org';
+  final OsmEndpoints endpoints;
 
   final http.Client _client;
   final String? Function() _token;
@@ -80,7 +85,7 @@ class OsmNotes implements PoiReportSink {
   Future<SentNote> send(PoiReport report, {required String locale}) async {
     final text = OsmNoteText.build(report, locale: locale);
     final response = await _client.post(
-      Uri.parse('$_api/api/0.6/notes'),
+      endpoints.notesUri(),
       headers: {
         ..._writeHeaders,
         'Content-Type': 'application/x-www-form-urlencoded',
@@ -99,7 +104,7 @@ class OsmNotes implements PoiReportSink {
     if (id == null) throw const OsmNotesProtocolException();
     return SentNote(
       id: id,
-      url: 'https://www.openstreetmap.org/note/$id',
+      url: endpoints.noteUri(id).toString(),
       text: text,
     );
   }
@@ -110,7 +115,7 @@ class OsmNotes implements PoiReportSink {
     if (id == null) return null;
     try {
       final response = await _client.get(
-        Uri.parse('$_api/api/0.6/notes/$id.json'),
+        endpoints.noteJsonUri(id),
         headers: _readHeaders,
       ).timeout(const Duration(seconds: 12));
       if (response.statusCode != 200) return null;

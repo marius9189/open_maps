@@ -7,6 +7,7 @@ import 'package:open_maps_core/open_maps_core.dart';
 import 'storage/settings_store.dart';
 import 'reviews/published_review_store.dart';
 import 'reviews/review_identity_store.dart';
+import 'config/services.dart';
 import 'osm/osm_auth.dart';
 import 'reports/osm_notes.dart';
 import 'reports/poi_report_store.dart';
@@ -23,6 +24,9 @@ class AppState extends ChangeNotifier {
   final ReviewSummarySource summaries;
   final WikiSource wiki;
   final SettingsStore? settings;
+
+  /// Adressen der fremden Dienste; Oberflächen bauen daraus ihre Links.
+  final Services services;
 
   /// Die eigene Bewertungs-Identität. Fehlt sie, wird nirgends ein
   /// „veröffentlichen" angeboten.
@@ -48,6 +52,7 @@ class AppState extends ChangeNotifier {
     required this.summaries,
     required this.wiki,
     this.settings,
+    this.services = const Services(),
     this.identity,
     this.published,
     this.reports,
