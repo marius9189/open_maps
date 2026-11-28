@@ -449,6 +449,10 @@ stehen im [README](../README.md).
   Dienste, Rechtliches), Mangrove-Bewertungen, OpenStreetMap (Konto, Meldungen)
   und Wikipedia. Vier Hauptzeilen statt zehn; „Zurück" führt in die Gruppe,
   nicht gleich in die Übersicht.
+- **Blätter wachsen und schrumpfen animiert** (`SmoothSize`, 220 ms): beim
+  Seitenwechsel in den Einstellungen, in „Meine Orte" und im Melde-Blatt.
+  Modale Blätter nehmen die Höhe ihres Inhalts; ohne Animation springt die
+  Unterkante, sobald eine Seite kürzer oder länger ist.
 - **Löschen fragt im Blatt selbst nach, nicht in einem Dialog.** Das Detail-Blatt
   ist ein eigener `OverlayEntry` über den Routen; ein `showDialog` von dort
   landet **hinter** dem Blatt und ist nicht bedienbar (im Test aufgefallen).

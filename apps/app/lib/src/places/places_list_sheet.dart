@@ -6,6 +6,7 @@ import 'package:open_maps_core/open_maps_core.dart';
 import '../app_state.dart';
 import '../categories.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../widgets/smooth_size.dart';
 import '../widgets/stars.dart';
 import 'detail_sheets.dart';
 
@@ -208,14 +209,16 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
           constraints: BoxConstraints(
             maxHeight: MediaQuery.sizeOf(context).height * 0.85,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (_view == _FolderView.root)
-                _buildFolders(context)
-              else
-                _buildPlaces(context),
-            ],
+          child: SmoothSize(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_view == _FolderView.root)
+                  _buildFolders(context)
+                else
+                  _buildPlaces(context),
+              ],
+            ),
           ),
         );
       },

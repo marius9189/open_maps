@@ -12,6 +12,7 @@ import '../reviews/review_identity_store.dart';
 import '../reports/reports_page.dart';
 import '../storage/backup_files.dart';
 import '../widgets/progress_dialog.dart';
+import '../widgets/smooth_size.dart';
 import 'services_page.dart';
 
 /// Einstellungen der App. Heute steht hier der Signaturschlüssel, mit dem
@@ -789,13 +790,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
     return SafeArea(
-      // Die Unterseiten sind unterschiedlich hoch; ohne Animation springt das
-      // Blatt beim Wechsel. `AnimatedSize` lässt es wachsen und schrumpfen,
-      // der Inhalt bleibt oben verankert.
-      child: AnimatedSize(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeInOutCubic,
-        alignment: Alignment.topCenter,
+      child: SmoothSize(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
           child: _page == null
