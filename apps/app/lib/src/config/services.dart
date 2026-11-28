@@ -16,6 +16,7 @@ class Services {
     this.nominatimBase = 'https://nominatim.openstreetmap.org',
     this.wikipediaHostPattern = '{lang}.wikipedia.org',
     this.mangroveBase = 'https://api.mangrove.reviews',
+    this.overpassEndpoints = const [],
     this.osm = OsmEndpoints.production,
   });
 
@@ -32,15 +33,21 @@ class Services {
   /// Mangrove-API.
   final String mangroveBase;
 
+  /// Overpass-Endpunkte für den Rückfall der Kategoriensuche. Leer heißt:
+  /// kein Rückfall (bewusst so, siehe `docs/plan-private.md`).
+  final List<String> overpassEndpoints;
+
   final OsmEndpoints osm;
 
   static const _photonBase = String.fromEnvironment('PHOTON_BASE');
   static const _nominatimBase = String.fromEnvironment('NOMINATIM_BASE');
   static const _wikipediaHost = String.fromEnvironment('WIKIPEDIA_HOST');
   static const _mangroveBase = String.fromEnvironment('MANGROVE_BASE');
+  static const _overpassEndpoints = String.fromEnvironment('OVERPASS_ENDPOINTS');
 
-  /// Ohne `--dart-define` Produktion. `OSM_HOST` schaltet nur OSM um (Website,
-  /// API und OAuth gemeinsam), die übrigen Werte jeweils ihren Dienst.
+  /// Ohne `--dart-define` die Vorgaben. `OSM_PRODUCTION` schaltet OSM auf
+  /// Produktion (Standard ist der Dev-Server), `OSM_HOST` auf einen eigenen;
+  /// die übrigen Angaben setzen jeweils ihren Dienst.
   static Services fromEnvironment() {
     const defaults = Services();
     return Services(
@@ -52,6 +59,12 @@ class Services {
           _wikipediaHost.isEmpty ? defaults.wikipediaHostPattern : _wikipediaHost,
       mangroveBase:
           _mangroveBase.isEmpty ? defaults.mangroveBase : _mangroveBase,
+      overpassEndpoints: _overpassEndpoints.isEmpty
+          ? defaults.overpassEndpoints
+          : [
+              for (final endpoint in _overpassEndpoints.split(','))
+                if (endpoint.trim().isNotEmpty) endpoint.trim(),
+            ],
       osm: OsmEndpoints.fromEnvironment(),
     );
   }

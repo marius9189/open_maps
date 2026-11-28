@@ -31,11 +31,13 @@ void main() {
     expect(mirror.wikipediaHost('en'), 'en.wikipedia.org');
   });
 
-  test('ohne defines ist alles Produktion', () {
+  test('ohne defines laeuft OSM auf dem Testserver', () {
     final built = Services.fromEnvironment();
 
     expect(built.photonBase, services.photonBase);
     expect(built.nominatimBase, services.nominatimBase);
-    expect(built.osm.webBase, OsmEndpoints.production.webBase);
+    // Bis auf Weiteres Testdatenbank; Produktion braucht OSM_PRODUCTION.
+    expect(built.osm.webBase, OsmEndpoints.dev.webBase);
+    expect(built.osm.isProduction, isFalse);
   });
 }

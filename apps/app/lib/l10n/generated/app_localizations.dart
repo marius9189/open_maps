@@ -2216,6 +2216,132 @@ abstract class AppLocalizations {
   /// **'Was an OpenStreetMap gemeldet wurde und wie es dort steht'**
   String get settingsReportsHint;
 
+  /// No description provided for @settingsServicesTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Externe Dienste'**
+  String get settingsServicesTitle;
+
+  /// No description provided for @settingsServicesHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Wohin die App Anfragen schickt'**
+  String get settingsServicesHint;
+
+  /// No description provided for @servicesExplain.
+  ///
+  /// In de, this message translates to:
+  /// **'Die App hat keinen eigenen Server. Jede Anfrage geht direkt aus dem Browser an einen dieser Dienste; hier steht, welche Adresse gerade gilt.'**
+  String get servicesExplain;
+
+  /// No description provided for @servicesDevNotice.
+  ///
+  /// In de, this message translates to:
+  /// **'OpenStreetMap läuft auf dem Testserver: Meldungen, Kommentare und alle Links betreffen die Testdatenbank, nicht die echte Karte.'**
+  String get servicesDevNotice;
+
+  /// No description provided for @servicesProduction.
+  ///
+  /// In de, this message translates to:
+  /// **'Produktion'**
+  String get servicesProduction;
+
+  /// No description provided for @servicesDev.
+  ///
+  /// In de, this message translates to:
+  /// **'Testserver'**
+  String get servicesDev;
+
+  /// No description provided for @serviceMap.
+  ///
+  /// In de, this message translates to:
+  /// **'Karte'**
+  String get serviceMap;
+
+  /// No description provided for @serviceMapPurpose.
+  ///
+  /// In de, this message translates to:
+  /// **'Kartenstil, Straßen und POIs'**
+  String get serviceMapPurpose;
+
+  /// No description provided for @serviceSearch.
+  ///
+  /// In de, this message translates to:
+  /// **'Suche'**
+  String get serviceSearch;
+
+  /// No description provided for @serviceSearchPurpose.
+  ///
+  /// In de, this message translates to:
+  /// **'Adress- und POI-Suche'**
+  String get serviceSearchPurpose;
+
+  /// No description provided for @serviceDetails.
+  ///
+  /// In de, this message translates to:
+  /// **'Ortsdetails'**
+  String get serviceDetails;
+
+  /// No description provided for @serviceDetailsPurpose.
+  ///
+  /// In de, this message translates to:
+  /// **'Adresse, Öffnungszeiten, Website, Telefon'**
+  String get serviceDetailsPurpose;
+
+  /// No description provided for @serviceWikipedia.
+  ///
+  /// In de, this message translates to:
+  /// **'Wikipedia'**
+  String get serviceWikipedia;
+
+  /// No description provided for @serviceWikipediaPurpose.
+  ///
+  /// In de, this message translates to:
+  /// **'Artikel in der Nähe'**
+  String get serviceWikipediaPurpose;
+
+  /// No description provided for @serviceReviews.
+  ///
+  /// In de, this message translates to:
+  /// **'Mangrove Reviews'**
+  String get serviceReviews;
+
+  /// No description provided for @serviceReviewsPurpose.
+  ///
+  /// In de, this message translates to:
+  /// **'Bewertungen lesen und veröffentlichen'**
+  String get serviceReviewsPurpose;
+
+  /// No description provided for @serviceOsm.
+  ///
+  /// In de, this message translates to:
+  /// **'OpenStreetMap'**
+  String get serviceOsm;
+
+  /// No description provided for @serviceOsmPurpose.
+  ///
+  /// In de, this message translates to:
+  /// **'Meldungen an die Karte, Anmeldung'**
+  String get serviceOsmPurpose;
+
+  /// No description provided for @serviceOverpass.
+  ///
+  /// In de, this message translates to:
+  /// **'Overpass'**
+  String get serviceOverpass;
+
+  /// No description provided for @serviceOverpassPurpose.
+  ///
+  /// In de, this message translates to:
+  /// **'Kategoriensuche als Rückfall'**
+  String get serviceOverpassPurpose;
+
+  /// No description provided for @serviceNoEndpoint.
+  ///
+  /// In de, this message translates to:
+  /// **'kein Endpunkt eingetragen'**
+  String get serviceNoEndpoint;
+
   /// No description provided for @reportsEmpty.
   ///
   /// In de, this message translates to:

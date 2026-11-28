@@ -1217,6 +1217,71 @@ class AppLocalizationsEn extends AppLocalizations {
       'What was reported to OpenStreetMap and how it is doing';
 
   @override
+  String get settingsServicesTitle => 'External services';
+
+  @override
+  String get settingsServicesHint => 'Where the app sends requests';
+
+  @override
+  String get servicesExplain =>
+      'The app has no server of its own. Every request goes straight from the browser to one of these services; this is the address currently in use.';
+
+  @override
+  String get servicesDevNotice =>
+      'OpenStreetMap runs on the test server: reports, comments and all links concern the test database, not the real map.';
+
+  @override
+  String get servicesProduction => 'Production';
+
+  @override
+  String get servicesDev => 'Test server';
+
+  @override
+  String get serviceMap => 'Map';
+
+  @override
+  String get serviceMapPurpose => 'Map style, roads and POIs';
+
+  @override
+  String get serviceSearch => 'Search';
+
+  @override
+  String get serviceSearchPurpose => 'Address and POI search';
+
+  @override
+  String get serviceDetails => 'Place details';
+
+  @override
+  String get serviceDetailsPurpose => 'Address, opening hours, website, phone';
+
+  @override
+  String get serviceWikipedia => 'Wikipedia';
+
+  @override
+  String get serviceWikipediaPurpose => 'Articles nearby';
+
+  @override
+  String get serviceReviews => 'Mangrove Reviews';
+
+  @override
+  String get serviceReviewsPurpose => 'Read and publish reviews';
+
+  @override
+  String get serviceOsm => 'OpenStreetMap';
+
+  @override
+  String get serviceOsmPurpose => 'Reports to the map, sign-in';
+
+  @override
+  String get serviceOverpass => 'Overpass';
+
+  @override
+  String get serviceOverpassPurpose => 'Category search fallback';
+
+  @override
+  String get serviceNoEndpoint => 'no endpoint configured';
+
+  @override
   String get reportsEmpty => 'Nothing reported yet.';
 
   @override

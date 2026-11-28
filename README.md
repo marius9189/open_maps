@@ -145,13 +145,22 @@ Ohne Angabe läuft alles gegen Produktion. Beim Bauen umschaltbar:
 | `NOMINATIM_BASE` | Nominatim |
 | `WIKIPEDIA_HOST` | Hostmuster der Wikipedia, `{lang}` wird ersetzt (Standard `{lang}.wikipedia.org`) |
 | `MANGROVE_BASE` | Mangrove-API |
-| `OSM_HOST` | OSM-Website, API und OAuth gemeinsam; der Dev-Server liefert alle drei unter einem Host |
+| `OSM_HOST` | OSM-Website, API und OAuth gemeinsam auf einen eigenen Host |
+| `OSM_PRODUCTION` | OSM auf Produktion (`true`); ohne Angabe gilt der Testserver |
+| `OVERPASS_ENDPOINTS` | Kommagetrennte Overpass-Endpunkte für den Rückfall |
 
-**Gegen den Dev-Server testen** (eigene Datenbank, nichts landet auf openstreetmap.org):
+**OSM läuft bis auf Weiteres standardmäßig auf dem Testserver**
+(`master.apis.dev.openstreetmap.org`): Notizen, Status, Notiz- und Editor-Link
+betreffen die Testdatenbank. Produktion nur ausdrücklich mit
+`--dart-define=OSM_PRODUCTION=true` – dann müssen auch Client-ID und
+Redirect-URI zu Produktion gehören. Was gerade gilt, steht in der App unter
+Einstellungen → Externe Dienste.
+
+**Gegen den Dev-Server testen** (eigene Datenbank, nichts landet auf openstreetmap.org) – das ist zurzeit der Standard, es braucht also keine Angabe:
 
 1. Konto auf <https://master.apis.dev.openstreetmap.org> anlegen.
 2. Dort unter „OAuth 2 applications" eine Anwendung registrieren – nicht vertraulich, Scopes `write_notes read_prefs`, Redirect-URI `http://127.0.0.1:8099/`.
-3. Bauen mit `--dart-define=OSM_HOST=master.apis.dev.openstreetmap.org`, `OSM_CLIENT_ID=…` und `OSM_REDIRECT_URI=http://127.0.0.1:8099/`.
+3. Bauen mit `--dart-define=OSM_CLIENT_ID=…` und `OSM_REDIRECT_URI=http://127.0.0.1:8099/`; der Host ist bereits der Testserver.
 4. Notizen, Statusabruf, Notiz- und Editor-Link zeigen dann auf den Dev-Server. Die Datenbank dort wird gelegentlich zurückgesetzt – nicht als Ablage missbrauchen.
 
 ## POI-Meldungen
@@ -203,7 +212,8 @@ Frage zurück.
 
 **In diesem Bau ist die Anmeldung aus**, weil es noch keine registrierte
 Redirect-URI gibt. Der Abschnitt in den Einstellungen erklärt das; ohne
-Konfiguration erscheint kein Anmeldeknopf.
+Konfiguration erscheint kein Anmeldeknopf. Solange OSM auf dem Testserver
+läuft, gehört auch die OAuth-Anwendung dorthin.
 
 Anschalten:
 
