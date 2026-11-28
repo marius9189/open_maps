@@ -1469,5 +1469,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get placeShowOnMap => 'Show on map';
 
   @override
+  String placeHiddenOnMapToast(String name) {
+    return '$name is hidden on your map.';
+  }
+
+  @override
+  String placeShownOnMapToast(String name) {
+    return '$name is shown on your map.';
+  }
+
+  @override
   String get editorSaveAndReport => 'Propose to OSM…';
 }

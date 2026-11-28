@@ -639,5 +639,21 @@
   "proposalLabel": "Proposal",
   "placeHideOnMap": "Hide on map",
   "placeShowOnMap": "Show on map",
+  "placeHiddenOnMapToast": "{name} is hidden on your map.",
+  "@placeHiddenOnMapToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "placeShownOnMapToast": "{name} is shown on your map.",
+  "@placeShownOnMapToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "editorSaveAndReport": "Propose to OSM…"
 }

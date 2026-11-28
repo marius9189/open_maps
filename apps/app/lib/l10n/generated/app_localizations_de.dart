@@ -1477,5 +1477,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get placeShowOnMap => 'Auf Karte einblenden';
 
   @override
+  String placeHiddenOnMapToast(String name) {
+    return '$name ist auf deiner Karte ausgeblendet.';
+  }
+
+  @override
+  String placeShownOnMapToast(String name) {
+    return '$name ist auf deiner Karte eingeblendet.';
+  }
+
+  @override
   String get editorSaveAndReport => 'An OSM vorschlagen …';
 }

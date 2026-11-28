@@ -736,5 +736,21 @@
   "proposalLabel": "Vorschlag",
   "placeHideOnMap": "Auf Karte ausblenden",
   "placeShowOnMap": "Auf Karte einblenden",
+  "placeHiddenOnMapToast": "{name} ist auf deiner Karte ausgeblendet.",
+  "@placeHiddenOnMapToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "placeShownOnMapToast": "{name} ist auf deiner Karte eingeblendet.",
+  "@placeShownOnMapToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "editorSaveAndReport": "An OSM vorschlagen …"
 }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -43,6 +44,7 @@ class _FakeSink implements PoiReportSink {
 class _Store implements PlaceStore {
   final Map<String, Place> places = {};
   final List<PlaceList> folders = [];
+  final _changes = StreamController<List<Place>>.broadcast();
 
   @override
   Future<List<Place>> all({bool includeDeleted = false}) async =>
@@ -52,13 +54,21 @@ class _Store implements PlaceStore {
   Future<Place?> byId(String id) async => places[id];
 
   @override
-  Future<void> save(Place place) async => places[place.id] = place;
+  Future<void> save(Place place) async {
+    places[place.id] = place;
+    _changes.add(places.values.toList());
+  }
 
   @override
-  Future<void> remove(String id) async {}
+  Future<void> remove(String id) async {
+    final existing = places[id];
+    if (existing == null) return;
+    places[id] = existing.copyWith(deletedAt: DateTime.now().toUtc());
+    _changes.add(places.values.toList());
+  }
 
   @override
-  Stream<List<Place>> watch() => const Stream<List<Place>>.empty();
+  Stream<List<Place>> watch() => _changes.stream;
 
   @override
   Future<List<PlaceList>> lists() async => folders;
@@ -67,7 +77,7 @@ class _Store implements PlaceStore {
   Future<void> saveList(PlaceList list) async {}
 
   @override
-  Future<void> close() async {}
+  Future<void> close() async => _changes.close();
 }
 
 class _Search implements SearchProvider {
@@ -412,7 +422,7 @@ void main() {
       ),
     );
     final state = _state(reports, store: store);
-    state.places = [place];
+    await state.init();
 
     await tester.pumpWidget(_app(ReportsPage(state: state)));
     await tester.pumpAndSettle();
@@ -423,6 +433,15 @@ void main() {
 
     // Der Schalter ist an = sichtbar; ausschalten blendet aus.
     expect(store.places[place.id]!.hiddenOnMap, isTrue);
+    expect(find.textContaining('ausgeblendet'), findsOneWidget);
+
+    // Meldung abwarten, sonst liegt sie über dem Schalter.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(store.places[place.id]!.hiddenOnMap, isFalse);
+    expect(find.textContaining('eingeblendet'), findsOneWidget);
   });
 
   test('Export und Import tragen Meldungen, Sichtbarkeit und OSM-Schalter',
