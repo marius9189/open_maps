@@ -8,7 +8,7 @@ import '../app_state.dart';
 import 'osm_notes.dart';
 import 'report_labels.dart';
 
-/// „Meine Meldungen" in den Einstellungen: der Ausgang, der OSM-Stand und der
+/// „Meine OSM-Meldungen" in den Einstellungen: der Ausgang, der OSM-Stand und der
 /// Schalter, ob ein gemeldeter Ort auf Karte und Suche erscheint.
 class ReportsPage extends StatefulWidget {
   const ReportsPage({super.key, required this.state});

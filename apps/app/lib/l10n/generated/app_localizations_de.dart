@@ -1217,7 +1217,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Fragt, ob du dich vorher anmelden möchtest. Dieser Schalter hebt „Nie mehr fragen“ wieder auf.';
 
   @override
-  String get settingsReportsTitle => 'Meine Meldungen';
+  String get settingsReportsTitle => 'Meine OSM-Meldungen';
 
   @override
   String get settingsReportsHint =>
@@ -1436,7 +1436,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get reportLoginThenSend =>
-      'Die Meldung liegt als Entwurf bereit. Unter Einstellungen → Meine Meldungen kannst du sie senden.';
+      'Die Meldung liegt als Entwurf bereit. Unter Einstellungen → Meine OSM-Meldungen kannst du sie senden.';
 
   @override
   String get poiReportAction => 'Korrektur vorschlagen';

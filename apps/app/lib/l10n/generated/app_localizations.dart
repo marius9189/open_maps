@@ -2207,7 +2207,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsReportsTitle.
   ///
   /// In de, this message translates to:
-  /// **'Meine Meldungen'**
+  /// **'Meine OSM-Meldungen'**
   String get settingsReportsTitle;
 
   /// No description provided for @settingsReportsHint.
@@ -2609,7 +2609,7 @@ abstract class AppLocalizations {
   /// No description provided for @reportLoginThenSend.
   ///
   /// In de, this message translates to:
-  /// **'Die Meldung liegt als Entwurf bereit. Unter Einstellungen → Meine Meldungen kannst du sie senden.'**
+  /// **'Die Meldung liegt als Entwurf bereit. Unter Einstellungen → Meine OSM-Meldungen kannst du sie senden.'**
   String get reportLoginThenSend;
 
   /// No description provided for @poiReportAction.

@@ -189,7 +189,7 @@ lokales Journal darüber.
   Senden-Knopf, nicht in einem zweiten Dialog. Scheitert der Versand oder
   antwortet OSM mit 429, bleibt der Text erhalten und lässt sich von Hand
   erneut senden – es gibt keinen Hintergrundversand.
-- **Journal:** Einstellungen → „Meine Meldungen": Datum, Typ, Stand (Entwurf,
+- **Journal:** Einstellungen → „Meine OSM-Meldungen": Datum, Typ, Stand (Entwurf,
   offen, bei OSM geschlossen, nicht gesendet), letzter Kommentar, „Notiz
   öffnen", „Senden". Beim Öffnen wird nur geholt, was älter als eine Stunde
   ist; „Status prüfen" fragt alles frisch. Die Abfragen laufen parallel, und
