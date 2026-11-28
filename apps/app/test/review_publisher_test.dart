@@ -1594,6 +1594,12 @@ void main() {
       await tester.tap(find.byIcon(Icons.arrow_back));
       await tester.pumpAndSettle();
 
+      // Der Wechsel zwischen unterschiedlich hohen Seiten ist animiert.
+      expect(
+        tester.widget<AnimatedSize>(find.byType(AnimatedSize)).duration,
+        const Duration(milliseconds: 220),
+      );
+
       await openSection(tester, 'Wikipedia');
       expect(
         find.widgetWithText(SwitchListTile, 'Wikipedia in der Nähe'),
