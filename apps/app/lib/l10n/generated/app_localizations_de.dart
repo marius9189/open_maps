@@ -1114,11 +1114,11 @@ class AppLocalizationsDe extends AppLocalizations {
       'Ohne Schlüssel kann keine Bewertung veröffentlicht werden – er unterschreibt sie. Du kannst ihn in den Einstellungen anlegen und dort gleich sichern. Wenn du das nicht möchtest, speichere die Bewertung oben privat.';
 
   @override
-  String get publishNoKeySettings => 'Zum Einstellungsmenü';
+  String get publishNoKeySettings => 'Schlüssel anlegen oder importieren';
 
   @override
   String get publishNoKeyShort =>
-      'Kein Signaturschlüssel hinterlegt – die Bewertung lässt sich privat speichern.';
+      'Ohne Signaturschlüssel kann die App die Bewertung nicht signieren – Mangrove nimmt nur signierte Einträge an.';
 
   @override
   String get nicknameSection => 'Nickname';

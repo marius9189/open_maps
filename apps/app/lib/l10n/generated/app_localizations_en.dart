@@ -1107,11 +1107,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Nothing can be published without a signing key – it is what signs the review. You can create one in the settings and back it up right there. If you would rather not, save the review privately above.';
 
   @override
-  String get publishNoKeySettings => 'Open settings';
+  String get publishNoKeySettings => 'Create or import key';
 
   @override
   String get publishNoKeyShort =>
-      'No signing key stored – the review can be saved privately.';
+      'Without a signing key the app cannot sign the review – Mangrove only accepts signed entries.';
 
   @override
   String get nicknameSection => 'Nickname';

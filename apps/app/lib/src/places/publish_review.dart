@@ -464,6 +464,7 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
       wikiNameSearch: widget.wikiNameSearch,
       onWikiNameSearchChanged: widget.onWikiNameSearchChanged,
       files: widget.files,
+      start: SettingsStart.mangroveKey,
     );
     if (mounted) setState(_load);
   }
@@ -756,6 +757,7 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
       wikiNameSearch: widget.wikiNameSearch,
       onWikiNameSearchChanged: widget.onWikiNameSearchChanged,
       files: widget.files,
+      start: SettingsStart.mangroveKey,
     );
     if (mounted) setState(_load);
   }

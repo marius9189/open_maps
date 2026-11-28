@@ -2033,13 +2033,13 @@ abstract class AppLocalizations {
   /// No description provided for @publishNoKeySettings.
   ///
   /// In de, this message translates to:
-  /// **'Zum Einstellungsmenü'**
+  /// **'Schlüssel anlegen oder importieren'**
   String get publishNoKeySettings;
 
   /// No description provided for @publishNoKeyShort.
   ///
   /// In de, this message translates to:
-  /// **'Kein Signaturschlüssel hinterlegt – die Bewertung lässt sich privat speichern.'**
+  /// **'Ohne Signaturschlüssel kann die App die Bewertung nicht signieren – Mangrove nimmt nur signierte Einträge an.'**
   String get publishNoKeyShort;
 
   /// No description provided for @nicknameSection.
