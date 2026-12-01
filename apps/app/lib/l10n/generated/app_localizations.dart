@@ -404,6 +404,30 @@ abstract class AppLocalizations {
   /// **'Deine Bewertung (privat)'**
   String get privateReviewSection;
 
+  /// No description provided for @discardDraftTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Entwurf verwerfen?'**
+  String get discardDraftTitle;
+
+  /// No description provided for @discardDraftBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Eingaben zu diesem Ort sind noch nicht gespeichert.'**
+  String get discardDraftBody;
+
+  /// No description provided for @discardDraftKeep.
+  ///
+  /// In de, this message translates to:
+  /// **'Weiter bearbeiten'**
+  String get discardDraftKeep;
+
+  /// No description provided for @discardDraftDiscard.
+  ///
+  /// In de, this message translates to:
+  /// **'Verwerfen'**
+  String get discardDraftDiscard;
+
   /// No description provided for @noteHintEditor.
   ///
   /// In de, this message translates to:

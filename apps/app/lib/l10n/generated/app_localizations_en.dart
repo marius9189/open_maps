@@ -179,6 +179,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get privateReviewSection => 'Your review (private)';
 
   @override
+  String get discardDraftTitle => 'Discard draft?';
+
+  @override
+  String get discardDraftBody =>
+      'The details for this place have not been saved yet.';
+
+  @override
+  String get discardDraftKeep => 'Keep editing';
+
+  @override
+  String get discardDraftDiscard => 'Discard';
+
+  @override
   String get noteHintEditor => 'What do you want to remember?';
 
   @override

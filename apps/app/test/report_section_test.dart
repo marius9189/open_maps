@@ -330,6 +330,48 @@ void main() {
     expect(find.textContaining('Offen bei OSM'), findsOneWidget);
   });
 
+  testWidgets('warnt vor dem Verwerfen eines ungespeicherten Ortes',
+      (tester) async {
+    final reports = PoiReportStore(_MemorySettings(), sink: _FakeSink());
+    await reports.load();
+    final state = _state(reports);
+
+    await tester.pumpWidget(
+      _app(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showPlaceEditor(
+              context: context,
+              state: state,
+              point: const GeoPoint(52.37, 9.73),
+            ),
+            child: const Text('anlegen'),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('anlegen'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Neuer Ort');
+    await tester.pump();
+
+    // Klick auf den dunklen Bereich neben dem Blatt: nicht einfach schließen.
+    await tester.tapAt(const Offset(400, 40));
+    await tester.pumpAndSettle();
+    expect(find.text('Entwurf verwerfen?'), findsOneWidget);
+
+    await tester.tap(find.text('Weiter bearbeiten'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ort merken'), findsOneWidget);
+
+    await tester.tapAt(const Offset(400, 40));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Verwerfen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ort merken'), findsNothing);
+  });
+
   testWidgets('ein aus der Suche übernommener POI wird nicht vorgeschlagen',
       (tester) async {
     final reports = PoiReportStore(_MemorySettings(), sink: _FakeSink());
