@@ -2,6 +2,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:open_maps/src/map/review_points.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 
+SearchResult _result(
+  String label,
+  double lat,
+  double lon, {
+  String source = 'photon',
+}) =>
+    SearchResult(
+      label: label,
+      point: GeoPoint(lat, lon),
+      categoryId: 'other',
+      source: source,
+    );
+
 Review _review({
   required String id,
   required String subject,
@@ -82,6 +95,48 @@ void main() {
       ),
       isEmpty,
     );
+  });
+
+  test('ein Netz-POI verdrängt den gleichnamigen Bewertungspunkt', () {
+    final merged = mergeLocalSearchResults(
+      own: const [],
+      review: [_result('Baba Mia', 52.3766, 9.7294, source: 'mangrove')],
+      remote: [_result('Baba Mia', 52.37661, 9.72942)],
+    );
+
+    expect(merged.map((r) => r.label), ['Baba Mia']);
+    expect(merged.single.source, 'photon', reason: 'der POI gewinnt');
+  });
+
+  test('ohne Netztreffer bleibt der Bewertungspunkt stehen', () {
+    final merged = mergeLocalSearchResults(
+      own: const [],
+      review: [_result('Wilma Wunder', 52.3774847, 9.7326998)],
+      remote: const [],
+    );
+
+    expect(merged.single.label, 'Wilma Wunder');
+  });
+
+  test('ein eigener Ort schlägt Bewertungspunkt und Netztreffer', () {
+    final merged = mergeLocalSearchResults(
+      own: [_result('Café', 52.37, 9.73, source: 'own')],
+      review: [_result('Café', 52.37, 9.73, source: 'mangrove')],
+      remote: [_result('Café', 52.37, 9.73)],
+    );
+
+    expect(merged, hasLength(1));
+    expect(merged.single.source, 'own');
+  });
+
+  test('gleicher Name weit weg bleibt ein eigener Treffer', () {
+    final merged = mergeLocalSearchResults(
+      own: const [],
+      review: [_result('Wilma Wunder', 52.3774847, 9.7326998)],
+      remote: [_result('Wilma Wunder', 51.48, 7.22)],
+    );
+
+    expect(merged, hasLength(2));
   });
 
   test('überspringt Subjekte ohne lesbare Geo-URI oder ohne Namen', () {

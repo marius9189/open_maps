@@ -17,6 +17,32 @@ class MapReviewPoint {
   final int count;
 }
 
+/// Suchtreffer aus eigenen Orten, Bewertungspunkten und Netztreffern.
+///
+/// Ein eigener Ort gewinnt gegen alles. Ein Bewertungspunkt gewinnt nur, wenn
+/// weder ein eigener Ort noch ein Netz-POI denselben Namen an derselben Stelle
+/// führt – sonst wäre er eine Dublette. Ein Netz-POI weicht nur dem eigenen
+/// Ort.
+List<SearchResult> mergeLocalSearchResults({
+  required List<SearchResult> own,
+  required List<SearchResult> review,
+  required List<SearchResult> remote,
+}) {
+  bool samePlace(SearchResult a, SearchResult b) =>
+      normalizeSearchText(a.label) == normalizeSearchText(b.label) &&
+      distanceMeters(a.point, b.point) < 50;
+
+  final reviewKept = review
+      .where((result) =>
+          !own.any((place) => samePlace(place, result)) &&
+          !remote.any((place) => samePlace(place, result)))
+      .toList();
+  final remoteKept = remote
+      .where((result) => !own.any((place) => samePlace(place, result)))
+      .toList();
+  return [...own, ...reviewKept, ...remoteKept];
+}
+
 /// Fasst Bewertungen je Geo-Subjekt zusammen. Eine Änderung trägt dieselbe
 /// Kennung wie die ursprüngliche Bewertung und zählt deshalb nicht mit.
 /// Bewertungspunkte, deren Name zum Suchtext passt. [within] grenzt auf den
