@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 
@@ -25,25 +27,89 @@ Future<void> showPlaceEditor({
   // Das Detail-Blatt schwebt über der Karte und läge sonst über dem Editor:
   // es schließt, damit der Editor frei liegt.
   closeOpenDetailPanel();
-  return showModalBottomSheet<void>(
+  final key = GlobalKey<_PlaceEditorState>();
+  return showGeneralDialog<void>(
     context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
-    builder: (_) => _PlaceEditor(
-      state: state,
-      point: point,
-      existing: existing,
-      initialName: initialName,
-      initialCategory: initialCategory,
-      initialSource: initialSource,
-      initialSourceRef: initialSourceRef,
-    ),
+    barrierDismissible: false,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: Colors.black45,
+    transitionDuration: const Duration(milliseconds: 220),
+    pageBuilder: (dialogContext, _, __) {
+      final theme = Theme.of(dialogContext);
+      final height = MediaQuery.sizeOf(dialogContext).height;
+      return Stack(
+        children: [
+          // Der dunkle Bereich fragt nach, statt den Entwurf stillschweigend
+          // zu verwerfen.
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => key.currentState?.requestClose(),
+            ),
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: 640, maxHeight: height * 0.92),
+              child: Material(
+                color: theme.colorScheme.surface,
+                elevation: 8,
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(28)),
+                clipBehavior: Clip.antiAlias,
+                child: SafeArea(
+                  top: false,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 4,
+                        margin: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.onSurfaceVariant
+                              .withValues(alpha: 0.4),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      Flexible(
+                        child: _PlaceEditor(
+                          key: key,
+                          state: state,
+                          point: point,
+                          existing: existing,
+                          initialName: initialName,
+                          initialCategory: initialCategory,
+                          initialSource: initialSource,
+                          initialSourceRef: initialSourceRef,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    },
+    transitionBuilder: (context, animation, _, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+      );
+      return SlideTransition(
+        position: Tween(begin: const Offset(0, 1), end: Offset.zero)
+            .animate(curved),
+        child: child,
+      );
+    },
   );
 }
 
 class _PlaceEditor extends StatefulWidget {
   const _PlaceEditor({
+    super.key,
     required this.state,
     required this.point,
     this.existing,
@@ -86,6 +152,20 @@ class _PlaceEditorState extends State<_PlaceEditor> {
   Place? _persisted;
   bool _savedAsDuplicate = false;
 
+  /// Vergleichsstand für „gibt es ungespeicherte Eingaben?“. Wird nach jedem
+  /// Speichern (auch aus dem Mangrove-Block) nachgezogen.
+  late String _baseName;
+  late String _baseNote;
+  late String _baseAddress;
+  late String _baseWebsite;
+  late String _basePhone;
+  late String _baseHours;
+  late String _baseCategory;
+  int? _baseRating;
+  late bool _baseVisited;
+  bool _allowPop = false;
+  bool _confirmingClose = false;
+
   @override
   void initState() {
     super.initState();
@@ -106,7 +186,31 @@ class _PlaceEditorState extends State<_PlaceEditor> {
     _visited = existing?.visited ?? false;
     _draftId = existing?.id ?? newId();
     _draftCreatedAt = existing?.createdAt ?? DateTime.now().toUtc();
+    _rememberBaseline();
   }
+
+  void _rememberBaseline() {
+    _baseName = _name.text.trim();
+    _baseNote = _note.text.trim();
+    _baseAddress = _address.text.trim();
+    _baseWebsite = _website.text.trim();
+    _basePhone = _phone.text.trim();
+    _baseHours = _hours.text.trim();
+    _baseCategory = _category;
+    _baseRating = _rating;
+    _baseVisited = _visited;
+  }
+
+  bool get _dirty =>
+      _name.text.trim() != _baseName ||
+      _note.text.trim() != _baseNote ||
+      _address.text.trim() != _baseAddress ||
+      _website.text.trim() != _baseWebsite ||
+      _phone.text.trim() != _basePhone ||
+      _hours.text.trim() != _baseHours ||
+      _category != _baseCategory ||
+      _rating != _baseRating ||
+      _visited != _baseVisited;
 
   @override
   void dispose() {
@@ -175,7 +279,50 @@ class _PlaceEditorState extends State<_PlaceEditor> {
     await widget.state.save(place);
     _persisted = place;
     _savedAsDuplicate = wasDuplicate;
+    _rememberBaseline();
     return place;
+  }
+
+  Future<void> _close() async {
+    if (!mounted) return;
+    setState(() => _allowPop = true);
+    await Future<void>.delayed(Duration.zero);
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  /// Von außen (Tipp auf den dunklen Bereich) oder von Zurück: fragt bei
+  /// ungespeicherten Eingaben nach, sonst schließen.
+  Future<void> requestClose() async {
+    if (_dirty) {
+      await _confirmDiscard();
+    } else {
+      await _close();
+    }
+  }
+
+  Future<void> _confirmDiscard() async {
+    if (_confirmingClose) return;
+    _confirmingClose = true;
+    final l10n = AppLocalizations.of(context);
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.discardDraftTitle),
+        content: Text(l10n.discardDraftBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.discardDraftKeep),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.discardDraftDiscard),
+          ),
+        ],
+      ),
+    );
+    _confirmingClose = false;
+    if (discard == true) await _close();
   }
 
   Future<void> _save({bool propose = false}) async {
@@ -199,8 +346,9 @@ class _PlaceEditorState extends State<_PlaceEditor> {
         ? l10n.savedDuplicate(name)
         : l10n.savedToast;
     final navigator = Navigator.of(context);
-    navigator.pop();
-    ScaffoldMessenger.of(context).showSnackBar(
+    final messenger = ScaffoldMessenger.of(context);
+    await _close();
+    messenger.showSnackBar(
       SnackBar(content: Text(message)),
     );
     if (!propose && widget.existing == null) {
@@ -260,7 +408,7 @@ class _PlaceEditorState extends State<_PlaceEditor> {
     if (confirmed != true || !mounted) return;
     await widget.state.delete(existing);
     if (!mounted) return;
-    Navigator.of(context).pop();
+    await _close();
   }
 
   /// Nach einem Schreiben aus dem Editor: dieselben Zwischenspeicher wie im
@@ -293,12 +441,17 @@ class _PlaceEditorState extends State<_PlaceEditor> {
     final l10n = AppLocalizations.of(context);
     final grouped = groupedCategories(l10n);
 
-    return Padding(
-      padding: EdgeInsets.only(
-        left: 16,
-        right: 16,
-        bottom: MediaQuery.viewInsetsOf(context).bottom + 16,
-      ),
+    return PopScope(
+      canPop: _allowPop || !_dirty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_confirmDiscard());
+      },
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: 16,
+          right: 16,
+          bottom: MediaQuery.viewInsetsOf(context).bottom + 16,
+        ),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -461,6 +614,7 @@ class _PlaceEditorState extends State<_PlaceEditor> {
             const SizedBox(height: 8),
           ],
         ),
+      ),
       ),
     );
   }

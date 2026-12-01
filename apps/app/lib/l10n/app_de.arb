@@ -72,6 +72,10 @@
   "yourStarsPrivate": "Deine Sterne (privat)",
   "placeSection": "Ort",
   "privateReviewSection": "Deine Bewertung (privat)",
+  "discardDraftTitle": "Entwurf verwerfen?",
+  "discardDraftBody": "Die Eingaben zu diesem Ort sind noch nicht gespeichert.",
+  "discardDraftKeep": "Weiter bearbeiten",
+  "discardDraftDiscard": "Verwerfen",
   "noteHintEditor": "Was willst du dir merken?",
   "coordsPrivate": "{lat}, {lon} · privat, nur auf diesem Gerät",
   "@coordsPrivate": {

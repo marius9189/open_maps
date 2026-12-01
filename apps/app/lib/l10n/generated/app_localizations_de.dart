@@ -180,6 +180,19 @@ class AppLocalizationsDe extends AppLocalizations {
   String get privateReviewSection => 'Deine Bewertung (privat)';
 
   @override
+  String get discardDraftTitle => 'Entwurf verwerfen?';
+
+  @override
+  String get discardDraftBody =>
+      'Die Eingaben zu diesem Ort sind noch nicht gespeichert.';
+
+  @override
+  String get discardDraftKeep => 'Weiter bearbeiten';
+
+  @override
+  String get discardDraftDiscard => 'Verwerfen';
+
+  @override
   String get noteHintEditor => 'Was willst du dir merken?';
 
   @override
