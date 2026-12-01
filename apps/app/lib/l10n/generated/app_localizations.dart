@@ -302,6 +302,12 @@ abstract class AppLocalizations {
   /// **'Bearbeiten'**
   String get edit;
 
+  /// No description provided for @moreActions.
+  ///
+  /// In de, this message translates to:
+  /// **'Weitere Aktionen'**
+  String get moreActions;
+
   /// No description provided for @reviews.
   ///
   /// In de, this message translates to:
@@ -536,12 +542,6 @@ abstract class AppLocalizations {
   /// **'privat'**
   String get private;
 
-  /// No description provided for @noStars.
-  ///
-  /// In de, this message translates to:
-  /// **'Noch keine Sterne'**
-  String get noStars;
-
   /// No description provided for @ratingOfFive.
   ///
   /// In de, this message translates to:
@@ -661,6 +661,48 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'nein'**
   String get wheelchairNo;
+
+  /// No description provided for @sectionOsmInfo.
+  ///
+  /// In de, this message translates to:
+  /// **'OSM-Infos'**
+  String get sectionOsmInfo;
+
+  /// No description provided for @privateLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Privat'**
+  String get privateLabel;
+
+  /// No description provided for @mangroveSection.
+  ///
+  /// In de, this message translates to:
+  /// **'Bei Mangrove'**
+  String get mangroveSection;
+
+  /// No description provided for @reviewsOthers.
+  ///
+  /// In de, this message translates to:
+  /// **'Bewertungen anderer'**
+  String get reviewsOthers;
+
+  /// No description provided for @sources.
+  ///
+  /// In de, this message translates to:
+  /// **'Quellen'**
+  String get sources;
+
+  /// No description provided for @wikiMoreArticles.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{Ein weiterer Artikel} other{{count} weitere Artikel}}'**
+  String wikiMoreArticles(int count);
+
+  /// No description provided for @wikiFewerArticles.
+  ///
+  /// In de, this message translates to:
+  /// **'Weniger anzeigen'**
+  String get wikiFewerArticles;
 
   /// No description provided for @wikipedia.
   ///

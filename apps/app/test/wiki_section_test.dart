@@ -1,18 +1,17 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_maps/l10n/generated/app_localizations.dart';
 import 'package:open_maps/src/places/wiki_section.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 
-/// Die Slideshow zeigt drei Treffer, lässt sich wischen und per Pfeil
-/// blättern; „Weitere laden" sitzt auf der letzten Kachel.
+/// Die Artikel stehen als Liste im Blatt: die ersten drei sofort, der Rest
+/// hinter „Weitere Artikel". Keine Slideshow, keine Pfeile mehr.
 void main() {
-  WikiArticle article(String title) => WikiArticle(
-        title: title,
-        extract: 'Einleitung zu $title.',
-        url: 'https://example.org/$title',
-      );
+  WikiArticle article(String title, {String? extract}) => WikiArticle(
+    title: title,
+    extract: extract ?? 'Einleitung zu $title.',
+    url: 'https://example.org/$title',
+  );
 
   final articles = [
     article('Rathaus'),
@@ -42,50 +41,96 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('zeigt drei Treffer mit rechtem Pfeil', (tester) async {
+  testWidgets('zeigt die drei nächsten Artikel als Liste', (tester) async {
     await pump(tester);
 
     expect(find.text('Wikipedia in der Nähe'), findsOneWidget);
     expect(find.text('Rathaus'), findsOneWidget);
-    expect(find.byIcon(Icons.chevron_right), findsOneWidget);
-    expect(find.byIcon(Icons.chevron_left), findsNothing);
-    expect(find.text('Weitere laden'), findsNothing);
+    expect(find.text('Altes Rathaus'), findsOneWidget);
+    expect(find.text('Rathausplatz'), findsOneWidget);
+    expect(find.text('Nachbargebäude A'), findsNothing);
+    expect(find.text('2 weitere Artikel'), findsOneWidget);
+    // Auch ohne Bild steht der Bildplatz da, damit alle Überschriften auf
+    // derselben Höhe beginnen.
+    expect(find.byIcon(Icons.article_outlined), findsNWidgets(3));
   });
 
-  testWidgets('Wischen mit der Maus geht', (tester) async {
+  testWidgets('keine Slideshow mehr', (tester) async {
     await pump(tester);
 
-    await tester.drag(
-      find.byType(PageView),
-      const Offset(-600, 0),
-      kind: PointerDeviceKind.mouse,
+    expect(find.byType(PageView), findsNothing);
+    expect(find.byIcon(Icons.chevron_left), findsNothing);
+    expect(find.byIcon(Icons.chevron_right), findsNothing);
+  });
+
+  testWidgets('„Weitere Artikel" nimmt die Nachbarn dazu', (tester) async {
+    await pump(tester);
+
+    await tester.tap(find.text('2 weitere Artikel'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nachbargebäude A'), findsOneWidget);
+    expect(find.text('Nachbargebäude B'), findsOneWidget);
+    expect(find.text('2 weitere Artikel'), findsNothing);
+    expect(find.text('Weniger anzeigen'), findsOneWidget);
+  });
+
+  testWidgets('„Weniger anzeigen" reduziert wieder auf drei Artikel',
+      (tester) async {
+    await pump(tester);
+
+    await tester.tap(find.text('2 weitere Artikel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nachbargebäude B'), findsOneWidget);
+
+    await tester.tap(find.text('Weniger anzeigen'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Rathausplatz'), findsOneWidget);
+    expect(find.text('Nachbargebäude A'), findsNothing);
+    expect(find.text('Nachbargebäude B'), findsNothing);
+    expect(find.text('2 weitere Artikel'), findsOneWidget);
+    expect(find.text('Weniger anzeigen'), findsNothing);
+  });
+
+  testWidgets('lange Einleitung lässt sich auf- und wieder zuklappen',
+      (tester) async {
+    final long = 'Die Ludwigskirche ist eine neugotische Kirche, ' * 12;
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('de'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: WikiSection(
+              source: _FakeWiki([article('Rathaus', extract: long)]),
+              point: const GeoPoint(52.37, 9.73),
+              name: 'Rathaus',
+            ),
+          ),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Altes Rathaus'), findsOneWidget);
-    expect(find.byIcon(Icons.chevron_left), findsOneWidget);
-  });
-
-  testWidgets('Weitere laden auf der letzten Kachel füllt auf', (tester) async {
-    await pump(tester);
-
-    for (var i = 0; i < 3; i++) {
-      await tester.tap(find.byIcon(Icons.chevron_right));
-      await tester.pumpAndSettle();
-    }
-
-    expect(find.text('Weitere laden'), findsOneWidget);
-    await tester.tap(find.text('Weitere laden'));
+    // Zugeklappt: zwei Zeilen, dazu der Weg zum Aufklappen mit Pfeil nach unten.
+    expect(tester.widget<Text>(find.text(long)).maxLines, 2);
+    expect(find.byIcon(Icons.expand_more), findsOneWidget);
+    await tester.tap(find.text('mehr'));
     await tester.pumpAndSettle();
 
-    // Der Nachbar rückt an dieselbe Stelle nach; weiter bis zur letzten Kachel.
-    expect(find.text('Nachbargebäude A'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.chevron_right));
+    expect(tester.widget<Text>(find.text(long)).maxLines, isNull);
+    expect(find.byIcon(Icons.expand_less), findsOneWidget);
+    expect(find.text('weniger'), findsOneWidget);
+
+    await tester.tap(find.text('weniger'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Nachbargebäude B'), findsOneWidget);
-    expect(find.byIcon(Icons.chevron_right), findsNothing);
-    expect(find.byIcon(Icons.chevron_left), findsOneWidget);
+    expect(tester.widget<Text>(find.text(long)).maxLines, 2);
+    expect(find.byIcon(Icons.expand_more), findsOneWidget);
+    expect(find.text('mehr'), findsOneWidget);
+    expect(find.text('weniger'), findsNothing);
   });
 }
 
@@ -102,6 +147,5 @@ class _FakeWiki implements WikiSource {
     int limit = 3,
     bool nameSearch = true,
     String? countryCode,
-  }) async =>
-      _articles.take(limit).toList();
+  }) async => _articles.take(limit).toList();
 }

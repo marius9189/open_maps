@@ -41,6 +41,12 @@ void main() {
           _place('b', deletedAt: DateTime.utc(2026, 2, 1)).copyWith(
             hiddenOnMap: true,
           ),
+          _place('c', name: 'Steintor').copyWith(
+            address: 'Lange Laube 16',
+            website: 'https://baba-mia.de',
+            phone: '+49 511 6049',
+            openingHours: 'Mo-Su 10:00-22:00',
+          ),
         ],
         lists: [_list('l')],
         reports: [
@@ -76,9 +82,15 @@ void main() {
       final restored = UserDataDocument.tryFromJson(document.toJson());
 
       expect(restored, isNotNull);
-      expect(restored!.places.map((p) => p.id), ['a', 'b']);
-      expect(restored.places.last.isDeleted, isTrue);
-      expect(restored.places.last.hiddenOnMap, isTrue);
+      expect(restored!.places.map((p) => p.id), ['a', 'b', 'c']);
+      expect(restored.places[1].isDeleted, isTrue);
+      expect(restored.places[1].hiddenOnMap, isTrue);
+      // Eigene Angaben am Ort gehen mit: Adresse, Website, Telefon, Zeiten.
+      expect(restored.places.last.address, 'Lange Laube 16');
+      expect(restored.places.last.website, 'https://baba-mia.de');
+      expect(restored.places.last.phone, '+49 511 6049');
+      expect(restored.places.last.openingHours, 'Mo-Su 10:00-22:00');
+      expect(restored.places.last.osmAttributes['addr'], 'Lange Laube 16');
       expect(restored.lists.single.name, 'Liste');
       expect(restored.reports.single.noteId, 42);
       expect(restored.reports.single.state, PoiReportState.sent);

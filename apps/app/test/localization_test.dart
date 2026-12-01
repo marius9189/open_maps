@@ -44,10 +44,11 @@ void main() {
       ),
     );
 
-    expect(find.text('Your review'), findsOneWidget);
+    expect(find.text('Private'), findsOneWidget);
     expect(find.text('Save privately'), findsOneWidget);
-    expect(find.text('No stars yet'), findsOneWidget);
     expect(find.byTooltip('1 star'), findsOneWidget);
+    // Unbewertet steht neben den Sternen nichts; die Zahl kommt mit den Sternen.
+    expect(find.text('4 of 5'), findsNothing);
 
     await tester.tap(find.byTooltip('4 stars'));
     await tester.pump();
