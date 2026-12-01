@@ -120,7 +120,15 @@ class ReviewImageView extends StatelessWidget {
         errorBuilder: (_, _, _) => error,
       );
     }
-    return Image.network(image.src, fit: fit, errorBuilder: (_, _, _) => error);
+    return Image.network(
+      image.src,
+      fit: fit,
+      // Mangroves Dateidienst schickt keine CORS-Kopfzeile. Im Browser lädt
+      // CanvasKit das Bild deshalb nicht; das HTML-Element <img> umgeht die
+      // Same-Origin-Regel und zeigt es trotzdem.
+      webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
+      errorBuilder: (_, _, _) => error,
+    );
   }
 
   static Uint8List? _dataBytes(String src) {
