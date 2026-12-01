@@ -9,7 +9,10 @@ import '../../l10n/generated/app_localizations.dart';
 import '../app_state.dart';
 import '../categories.dart';
 import '../widgets/attribution.dart';
-import '../widgets/copy_menu.dart';import '../widgets/reviews_section.dart';
+import '../widgets/copy_menu.dart';
+import '../widgets/panel_action.dart';
+import '../widgets/reviews_section.dart';
+import '../widgets/section_header.dart';
 import 'own_review.dart';
 import 'publish_review.dart';
 import '../reviews/mangrove_reviews.dart';
@@ -48,6 +51,15 @@ List<ReviewImage> _publishedImagesOf(AppState state, String subject) {
   final record = state.published?.forSubject(subject);
   return record == null || record.isDeleted ? const [] : record.images;
 }
+
+/// Ob das Entfernen nachfragen muss: nur bei einem **eigenen** Ort.
+///
+/// Nur er verschwindet damit wirklich von der Karte; ein POI aus OpenStreetMap
+/// kommt aus der Basemap und bleibt dort stehen – wer ihn wieder merken will,
+/// tippt das Lesezeichen erneut. Eine private Bewertung oder Notiz geht beim
+/// Entfernen trotzdem mit, sie hängt an diesem Datensatz (die veröffentlichte
+/// Bewertung bei Mangrove rührt das nicht an).
+bool _removalNeedsConfirm(Place place) => place.source == PlaceSource.self;
 
 /// Nach einem eigenen Schreiben: die Zwischenspeicher der Quellen verwerfen
 /// und die sichtbaren Listen neu holen lassen. Sonst zeigt die App minutenlang
@@ -579,66 +591,83 @@ class _PlaceDetailsBodyState extends State<_PlaceDetailsBody> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          spacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Chip(
-              label: Text(categoryName(l10n, place.categoryId)),
-              visualDensity: VisualDensity.compact,
-            ),
-            if (place.visited)
-              Chip(
-                label: Text(l10n.visited),
-                visualDensity: VisualDensity.compact,
-              ),
-            ActionChip(
-              avatar: Icon(
-                place.hiddenOnMap ? Icons.visibility : Icons.visibility_off,
-                size: 16,
-              ),
-              label: Text(
-                place.hiddenOnMap
-                    ? l10n.placeShowOnMap
-                    : l10n.placeHideOnMap,
-              ),
-              visualDensity: VisualDensity.compact,
-              onPressed: () =>
-                  state.setHiddenOnMap(place, !place.hiddenOnMap),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
+        // Wie im POI-Blatt: die Etiketten links, die Aktionen rechts. Ausblenden
+        // und Entfernen standen als eigene Knöpfe in der Reihe und liegen jetzt
+        // im Menü; sichtbar bleibt nur das Bearbeiten.
         Row(
           children: [
-            FilledButton.tonalIcon(
+            Expanded(
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Wrap(
+                  spacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    // Kategorie und Besuch sind Etiketten. Zum Antippen ist
+                    // hier nichts: Aktionen stehen rechts daneben.
+                    Chip(
+                      label: Text(categoryName(l10n, place.categoryId)),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    if (place.visited)
+                      Chip(
+                        label: Text(l10n.visited),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            PanelActionButton(
+              tooltip: l10n.edit,
+              icon: Icons.edit_outlined,
               onPressed: () => showPlaceEditor(
                 context: context,
                 state: state,
                 point: point,
                 existing: place,
               ),
-              icon: const Icon(Icons.edit_outlined),
-              label: Text(l10n.edit),
             ),
-            const SizedBox(width: 4),
-            IconButton(
-              tooltip: l10n.delete,
-              onPressed: () => setState(() => _confirmingDelete = true),
-              icon: const Icon(Icons.delete_outline),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                '${place.lat.toStringAsFixed(5)}, '
-                '${place.lon.toStringAsFixed(5)}',
-                style: theme.textTheme.bodySmall,
-                textAlign: TextAlign.end,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+            PoiOsmMenu(
+              state: state,
+              title: place.name,
+              point: point,
+              osmRef: _resolvedRef ?? place.sourceRef,
+              placeId: place.id,
+              categoryId: place.categoryId,
+              newPlace: place.sourceRef == null,
+              entries: [
+                MenuItemButton(
+                  onPressed: () =>
+                      state.setHiddenOnMap(place, !place.hiddenOnMap),
+                  child: Text(
+                    place.hiddenOnMap
+                        ? l10n.placeShowOnMap
+                        : l10n.placeHideOnMap,
+                  ),
+                ),
+                MenuItemButton(
+                  onPressed: () {
+                    if (_removalNeedsConfirm(place)) {
+                      setState(() => _confirmingDelete = true);
+                    } else {
+                      _delete();
+                    }
+                  },
+                  child: Text(l10n.delete),
+                ),
+              ],
             ),
           ],
+        ),
+        const SizedBox(height: 6),
+        // Die Koordinaten sind eine Angabe, kein Knopf: sie stehen links unter
+        // der Kategorie.
+        Text(
+          '${place.lat.toStringAsFixed(5)}, ${place.lon.toStringAsFixed(5)}',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
         if (place.sourceRef != null)
           PoiInfoSection(
@@ -651,12 +680,8 @@ class _PlaceDetailsBodyState extends State<_PlaceDetailsBody> {
           ),
         PoiReportSection(
           state: state,
-          title: place.name,
-          point: point,
           osmRef: _resolvedRef ?? place.sourceRef,
           placeId: place.id,
-          categoryId: place.categoryId,
-          newPlace: place.sourceRef == null,
         ),
         if (state.wikiNearby)
           WikiSection(
@@ -666,9 +691,7 @@ class _PlaceDetailsBodyState extends State<_PlaceDetailsBody> {
             nameSearch: state.wikiNameSearch,
             countryCode: _countryCode,
           ),
-        const Divider(height: 32),
-        Text(l10n.reviews, style: theme.textTheme.titleMedium),
-        const SizedBox(height: 8),
+        SectionHeader(l10n.yourReview, icon: Icons.rate_review_outlined),
         OwnReviewSection(
           place: place,
           onSave: state.save,
@@ -692,9 +715,15 @@ class _PlaceDetailsBodyState extends State<_PlaceDetailsBody> {
           ),
         ],
         const SizedBox(height: 12),
+        SectionHeader(l10n.reviewsOthers, icon: Icons.star_outline),
         ReviewsSection(subject: place.geo.build(), source: state.reviews),
-        const SizedBox(height: 12),
-        AttributionText(_sourceLine(l10n, place)),
+        SourcesSection([
+          _sourceLine(l10n, place),
+          if (place.sourceRef != null) l10n.osmContributors,
+          if (state.wikiNearby) l10n.wikiAttribution,
+          l10n.mangroveSource,
+          l10n.reviewsLicense,
+        ]),
       ],
     );
   }
@@ -881,20 +910,26 @@ class _PoiDetailsState extends State<_PoiDetails> {
     );
 
     // „Merken" bzw. „Ort entfernen" steht rechts neben der Kategorie: dort ist
-    // es ohne Scrollen zu sehen.
+    // es ohne Scrollen zu sehen. Ein Lesezeichen ohne Beschriftung, wie die
+    // übrigen Aktionen; der Kurzhinweis nennt das Wort. Gemerkt ist es innen
+    // ausgefüllt, ungemerkt nur umrandet.
     final existing = _existing;
-    final saveButton = FilledButton.icon(
+    final saveButton = PanelActionButton(
+      tooltip: existing == null ? l10n.remember : l10n.removePlace,
+      icon: existing == null
+          ? Icons.bookmark_add_outlined
+          : Icons.bookmark_remove,
       onPressed: _looking
           ? null
           : (existing == null
               ? _remember
-              : () => setState(() => _confirmingForget = true)),
-      icon: Icon(
-        existing == null
-            ? Icons.bookmark_add_outlined
-            : Icons.bookmark_remove_outlined,
-      ),
-      label: Text(existing == null ? l10n.remember : l10n.removePlace),
+              : () {
+                  if (_removalNeedsConfirm(existing)) {
+                    setState(() => _confirmingForget = true);
+                  } else {
+                    _remove();
+                  }
+                }),
     );
 
     return Column(
@@ -941,17 +976,31 @@ class _PoiDetailsState extends State<_PoiDetails> {
         else
           Row(
             children: [
-              Flexible(
-                child: Chip(
-                  label: Text(
-                    categoryName(l10n, widget.categoryId),
-                    overflow: TextOverflow.ellipsis,
+              // Die Kategorie ist die einzige bewegliche Zelle: sie bleibt
+              // links, die Knöpfe stehen rechts bündig am Rand. Mit zwei
+              // biegsamen Zellen (`Flexible` und `Spacer`) blieb der Rest des
+              // Platzes rechts liegen, und die Knöpfe standen nicht am Rand.
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Chip(
+                    label: Text(
+                      categoryName(l10n, widget.categoryId),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    visualDensity: VisualDensity.compact,
                   ),
-                  visualDensity: VisualDensity.compact,
                 ),
               ),
-              const SizedBox(width: 8),
               saveButton,
+              PoiOsmMenu(
+                state: widget.state,
+                title: widget.name,
+                point: widget.point,
+                osmRef: _resolvedRef ?? widget.sourceRef,
+                placeId: _existing?.id,
+                categoryId: widget.categoryId,
+              ),
             ],
           ),
         const SizedBox(height: 8),
@@ -965,11 +1014,8 @@ class _PoiDetailsState extends State<_PoiDetails> {
         ),
         PoiReportSection(
           state: widget.state,
-          title: widget.name,
-          point: widget.point,
           osmRef: _resolvedRef ?? widget.sourceRef,
           placeId: _existing?.id,
-          categoryId: widget.categoryId,
         ),
         if (widget.state.wikiNearby)
           WikiSection(
@@ -979,9 +1025,7 @@ class _PoiDetailsState extends State<_PoiDetails> {
             nameSearch: widget.state.wikiNameSearch,
             countryCode: _countryCode,
           ),
-        const Divider(height: 32),
-        Text(l10n.reviews, style: theme.textTheme.titleMedium),
-        const SizedBox(height: 8),
+        SectionHeader(l10n.yourReview, icon: Icons.rate_review_outlined),
         OwnReviewSection(
           key: ValueKey(_reviewGeneration),
           place: _ownPlace ?? _draft,
@@ -1007,9 +1051,15 @@ class _PoiDetailsState extends State<_PoiDetails> {
           ),
         ],
         const SizedBox(height: 12),
+        SectionHeader(l10n.reviewsOthers, icon: Icons.star_outline),
         ReviewsSection(subject: geo.build(), source: widget.state.reviews),
-        const SizedBox(height: 12),
-        AttributionText(l10n.poiFooter),
+        SourcesSection([
+          l10n.poiFooter,
+          l10n.osmContributors,
+          if (widget.state.wikiNearby) l10n.wikiAttribution,
+          l10n.mangroveSource,
+          l10n.reviewsLicense,
+        ]),
       ],
     );
   }

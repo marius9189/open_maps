@@ -64,6 +64,10 @@ class _PlaceEditor extends StatefulWidget {
 class _PlaceEditorState extends State<_PlaceEditor> {
   late final TextEditingController _name;
   late final TextEditingController _note;
+  late final TextEditingController _address;
+  late final TextEditingController _website;
+  late final TextEditingController _phone;
+  late final TextEditingController _hours;
   late String _category;
   int? _rating;
   late bool _visited;
@@ -77,6 +81,12 @@ class _PlaceEditorState extends State<_PlaceEditor> {
       text: existing?.name ?? widget.initialName ?? '',
     );
     _note = TextEditingController(text: existing?.note ?? '');
+    // Dieselben Angaben wie im OSM-Vorschlag: wer sie hier einträgt, muss sie
+    // dort nicht noch einmal tippen.
+    _address = TextEditingController(text: existing?.address ?? '');
+    _website = TextEditingController(text: existing?.website ?? '');
+    _phone = TextEditingController(text: existing?.phone ?? '');
+    _hours = TextEditingController(text: existing?.openingHours ?? '');
     _category =
         existing?.categoryId ?? widget.initialCategory ?? 'other';
     _rating = existing?.myRating;
@@ -87,7 +97,17 @@ class _PlaceEditorState extends State<_PlaceEditor> {
   void dispose() {
     _name.dispose();
     _note.dispose();
+    _address.dispose();
+    _website.dispose();
+    _phone.dispose();
+    _hours.dispose();
     super.dispose();
+  }
+
+  /// Leere Angaben werden `null`, nicht zu leeren Zeichenketten.
+  String? _text(TextEditingController controller) {
+    final value = controller.text.trim();
+    return value.isEmpty ? null : value;
   }
 
   Future<void> _save({bool propose = false}) async {
@@ -116,6 +136,10 @@ class _PlaceEditorState extends State<_PlaceEditor> {
       note: note.isEmpty ? null : note,
       myRating: _rating,
       visited: _visited,
+      address: _text(_address),
+      website: _text(_website),
+      phone: _text(_phone),
+      openingHours: _text(_hours),
     );
 
     await widget.state.save(place);
@@ -144,6 +168,7 @@ class _PlaceEditorState extends State<_PlaceEditor> {
           placeId: place.id,
           categoryId: place.categoryId,
           newPlace: true,
+          attributes: place.osmAttributes,
         );
       }
     }
@@ -177,6 +202,16 @@ class _PlaceEditorState extends State<_PlaceEditor> {
     if (!mounted) return;
     Navigator.of(context).pop();
   }
+
+  /// Eine Angabe: Adresse, Website, Telefon, Öffnungszeiten.
+  Widget _field(TextEditingController controller, String label) => TextField(
+    controller: controller,
+    decoration: InputDecoration(
+      labelText: label,
+      border: const OutlineInputBorder(),
+      isDense: true,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -270,6 +305,16 @@ class _PlaceEditorState extends State<_PlaceEditor> {
                 alignLabelWithHint: true,
               ),
             ),
+            const SizedBox(height: 8),
+            Text(l10n.reportNewPlaceDetails, style: theme.textTheme.labelLarge),
+            const SizedBox(height: 8),
+            _field(_address, l10n.reportAddressLabel),
+            const SizedBox(height: 8),
+            _field(_website, l10n.reportWebsiteLabel),
+            const SizedBox(height: 8),
+            _field(_phone, l10n.reportPhoneLabel),
+            const SizedBox(height: 8),
+            _field(_hours, l10n.reportHoursLabel),
             const SizedBox(height: 8),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,

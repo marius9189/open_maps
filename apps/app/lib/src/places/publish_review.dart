@@ -828,14 +828,16 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
                 children: [
                   Icon(
                     Icons.cloud_upload_outlined,
-                    size: 18,
-                    color: theme.colorScheme.primary,
+                    size: 16,
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      l10n.publishReview,
-                      style: theme.textTheme.titleSmall,
+                      l10n.mangroveSection,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ],
@@ -875,14 +877,16 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
               children: [
                 Icon(
                   Icons.cloud_upload_outlined,
-                  size: 18,
-                  color: theme.colorScheme.primary,
+                  size: 16,
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    l10n.publishReview,
-                    style: theme.textTheme.titleSmall,
+                    l10n.mangroveSection,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ],
