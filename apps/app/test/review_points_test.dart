@@ -34,11 +34,20 @@ void main() {
         id: 'C',
         subject: 'geo:52.37,9.70?q=Falafel&u=25',
       ),
+      // Derselbe Ort mit anderem Unsicherheitsradius und anderer Kennung.
+      _review(
+        id: 'D',
+        subject: 'geo:52.3774847,9.7326998?q=Wilma%20Wunder&u=50',
+      ),
+      _review(
+        id: 'E',
+        subject: 'geo:52.3774847,9.7326998?q=Wilma%20Wunder&u=10',
+      ),
     ]);
 
     expect(points, hasLength(2));
     final wilma = points.firstWhere((p) => p.name == 'Wilma Wunder');
-    expect(wilma.count, 2);
+    expect(wilma.count, 4);
     expect(wilma.point.lat, closeTo(52.3774847, 1e-9));
     expect(wilma.point.lon, closeTo(9.7326998, 1e-9));
   });
