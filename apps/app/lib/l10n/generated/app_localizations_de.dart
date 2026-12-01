@@ -889,6 +889,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get reviewPointResult => 'Bewertungspunkt · Mangrove';
 
   @override
+  String reviewPointClosed(String date) {
+    return 'Dauerhaft geschlossen · seit $date nicht mehr in OSM';
+  }
+
+  @override
   String get settingsDataTitle => 'Daten exportieren/importieren';
 
   @override

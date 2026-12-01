@@ -1658,6 +1658,12 @@ abstract class AppLocalizations {
   /// **'Bewertungspunkt · Mangrove'**
   String get reviewPointResult;
 
+  /// No description provided for @reviewPointClosed.
+  ///
+  /// In de, this message translates to:
+  /// **'Dauerhaft geschlossen · seit {date} nicht mehr in OSM'**
+  String reviewPointClosed(String date);
+
   /// No description provided for @settingsDataTitle.
   ///
   /// In de, this message translates to:
