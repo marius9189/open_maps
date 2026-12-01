@@ -1406,6 +1406,66 @@ abstract class AppLocalizations {
   /// **'Deine öffentliche Bewertung. Sie steht getrennt neben der privaten oben und lässt sich hier ändern oder löschen.'**
   String get publishSeparate;
 
+  /// No description provided for @publishNotOsmHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Dieser Ort ist nicht in OpenStreetMap. Die Bewertung erscheint als Mangrove-Bewertungspunkt, nicht als OSM-POI.'**
+  String get publishNotOsmHint;
+
+  /// No description provided for @publishDuplicateOsmTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Ort schon in OpenStreetMap?'**
+  String get publishDuplicateOsmTitle;
+
+  /// No description provided for @publishDuplicateOsmBody.
+  ///
+  /// In de, this message translates to:
+  /// **'„{name}“ gibt es hier schon als OSM-POI. Am besten dort bewerten, statt einen zweiten Punkt anzulegen.'**
+  String publishDuplicateOsmBody(String name);
+
+  /// No description provided for @publishDuplicateReviewTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Bewertung schon vorhanden?'**
+  String get publishDuplicateReviewTitle;
+
+  /// No description provided for @publishDuplicateReviewBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Zu „{name}“ gibt es hier bereits eine Mangrove-Bewertung. Eine weitere würde einen zweiten Bewertungspunkt erzeugen.'**
+  String publishDuplicateReviewBody(String name);
+
+  /// No description provided for @publishDuplicateContinue.
+  ///
+  /// In de, this message translates to:
+  /// **'Trotzdem veröffentlichen'**
+  String get publishDuplicateContinue;
+
+  /// No description provided for @publishSuggestOsmTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Auch bei OpenStreetMap vorschlagen?'**
+  String get publishSuggestOsmTitle;
+
+  /// No description provided for @publishSuggestOsmBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Ort fehlt in OpenStreetMap. Soll eine Notiz mit Name, Kategorie und Position dorthin gehen? OSM-Mitwirkende prüfen den Vorschlag.'**
+  String get publishSuggestOsmBody;
+
+  /// No description provided for @publishSuggestOsmAction.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorschlagen'**
+  String get publishSuggestOsmAction;
+
+  /// No description provided for @publishSuggestOsmLater.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht jetzt'**
+  String get publishSuggestOsmLater;
+
   /// No description provided for @publishOpinionHint.
   ///
   /// In de, this message translates to:

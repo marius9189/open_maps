@@ -337,6 +337,30 @@
   "publishReviewAction": "Veröffentlichen",
   "publishReviewHint": "Sterne und Notiz gehen öffentlich an Mangrove. Dein Schlüssel bleibt auf diesem Gerät.",
   "publishSeparate": "Deine öffentliche Bewertung. Sie steht getrennt neben der privaten oben und lässt sich hier ändern oder löschen.",
+  "publishNotOsmHint": "Dieser Ort ist nicht in OpenStreetMap. Die Bewertung erscheint als Mangrove-Bewertungspunkt, nicht als OSM-POI.",
+  "publishDuplicateOsmTitle": "Ort schon in OpenStreetMap?",
+  "publishDuplicateOsmBody": "„{name}“ gibt es hier schon als OSM-POI. Am besten dort bewerten, statt einen zweiten Punkt anzulegen.",
+  "@publishDuplicateOsmBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "publishDuplicateReviewTitle": "Bewertung schon vorhanden?",
+  "publishDuplicateReviewBody": "Zu „{name}“ gibt es hier bereits eine Mangrove-Bewertung. Eine weitere würde einen zweiten Bewertungspunkt erzeugen.",
+  "@publishDuplicateReviewBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "publishDuplicateContinue": "Trotzdem veröffentlichen",
+  "publishSuggestOsmTitle": "Auch bei OpenStreetMap vorschlagen?",
+  "publishSuggestOsmBody": "Der Ort fehlt in OpenStreetMap. Soll eine Notiz mit Name, Kategorie und Position dorthin gehen? OSM-Mitwirkende prüfen den Vorschlag.",
+  "publishSuggestOsmAction": "Vorschlagen",
+  "publishSuggestOsmLater": "Nicht jetzt",
   "publishOpinionHint": "Was sollen andere lesen?",
   "publishPreview": "Vorschau",
   "publishNoText": "Kein Text",

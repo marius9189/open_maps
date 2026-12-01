@@ -739,6 +739,42 @@ class AppLocalizationsDe extends AppLocalizations {
       'Deine öffentliche Bewertung. Sie steht getrennt neben der privaten oben und lässt sich hier ändern oder löschen.';
 
   @override
+  String get publishNotOsmHint =>
+      'Dieser Ort ist nicht in OpenStreetMap. Die Bewertung erscheint als Mangrove-Bewertungspunkt, nicht als OSM-POI.';
+
+  @override
+  String get publishDuplicateOsmTitle => 'Ort schon in OpenStreetMap?';
+
+  @override
+  String publishDuplicateOsmBody(String name) {
+    return '„$name“ gibt es hier schon als OSM-POI. Am besten dort bewerten, statt einen zweiten Punkt anzulegen.';
+  }
+
+  @override
+  String get publishDuplicateReviewTitle => 'Bewertung schon vorhanden?';
+
+  @override
+  String publishDuplicateReviewBody(String name) {
+    return 'Zu „$name“ gibt es hier bereits eine Mangrove-Bewertung. Eine weitere würde einen zweiten Bewertungspunkt erzeugen.';
+  }
+
+  @override
+  String get publishDuplicateContinue => 'Trotzdem veröffentlichen';
+
+  @override
+  String get publishSuggestOsmTitle => 'Auch bei OpenStreetMap vorschlagen?';
+
+  @override
+  String get publishSuggestOsmBody =>
+      'Der Ort fehlt in OpenStreetMap. Soll eine Notiz mit Name, Kategorie und Position dorthin gehen? OSM-Mitwirkende prüfen den Vorschlag.';
+
+  @override
+  String get publishSuggestOsmAction => 'Vorschlagen';
+
+  @override
+  String get publishSuggestOsmLater => 'Nicht jetzt';
+
+  @override
   String get publishOpinionHint => 'Was sollen andere lesen?';
 
   @override

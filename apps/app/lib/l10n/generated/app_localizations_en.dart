@@ -735,6 +735,42 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your public review. It sits separately from the private one above and can be changed or deleted here.';
 
   @override
+  String get publishNotOsmHint =>
+      'This place is not in OpenStreetMap. The review appears as a Mangrove review point, not as an OSM POI.';
+
+  @override
+  String get publishDuplicateOsmTitle => 'Place already in OpenStreetMap?';
+
+  @override
+  String publishDuplicateOsmBody(String name) {
+    return '“$name” already exists here as an OSM POI. Better review it there instead of creating a second point.';
+  }
+
+  @override
+  String get publishDuplicateReviewTitle => 'Review already exists?';
+
+  @override
+  String publishDuplicateReviewBody(String name) {
+    return 'There is already a Mangrove review for “$name” here. Another one would create a second review point.';
+  }
+
+  @override
+  String get publishDuplicateContinue => 'Publish anyway';
+
+  @override
+  String get publishSuggestOsmTitle => 'Also suggest to OpenStreetMap?';
+
+  @override
+  String get publishSuggestOsmBody =>
+      'The place is missing from OpenStreetMap. Should a note with name, category and position be sent there? OSM contributors will check it.';
+
+  @override
+  String get publishSuggestOsmAction => 'Suggest';
+
+  @override
+  String get publishSuggestOsmLater => 'Not now';
+
+  @override
   String get publishOpinionHint => 'What should others read?';
 
   @override

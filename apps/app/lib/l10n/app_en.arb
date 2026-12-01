@@ -233,6 +233,30 @@
   "publishReviewAction": "Publish",
   "publishReviewHint": "Stars and note go public to Mangrove. Your key stays on this device.",
   "publishSeparate": "Your public review. It sits separately from the private one above and can be changed or deleted here.",
+  "publishNotOsmHint": "This place is not in OpenStreetMap. The review appears as a Mangrove review point, not as an OSM POI.",
+  "publishDuplicateOsmTitle": "Place already in OpenStreetMap?",
+  "publishDuplicateOsmBody": "“{name}” already exists here as an OSM POI. Better review it there instead of creating a second point.",
+  "@publishDuplicateOsmBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "publishDuplicateReviewTitle": "Review already exists?",
+  "publishDuplicateReviewBody": "There is already a Mangrove review for “{name}” here. Another one would create a second review point.",
+  "@publishDuplicateReviewBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "publishDuplicateContinue": "Publish anyway",
+  "publishSuggestOsmTitle": "Also suggest to OpenStreetMap?",
+  "publishSuggestOsmBody": "The place is missing from OpenStreetMap. Should a note with name, category and position be sent there? OSM contributors will check it.",
+  "publishSuggestOsmAction": "Suggest",
+  "publishSuggestOsmLater": "Not now",
   "publishOpinionHint": "What should others read?",
   "publishPreview": "Preview",
   "publishNoText": "No text",
