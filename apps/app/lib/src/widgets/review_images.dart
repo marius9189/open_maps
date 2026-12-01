@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:open_maps_core/open_maps_core.dart';
+
+import '../storage/review_image_size.dart';
 
 /// Eine Reihe kleiner Vorschaubilder, wie sie in den Bewertungskarten steht.
 /// Tippen öffnet das Bild groß; mit [onRemove] bekommt jedes Bild einen
@@ -167,51 +170,27 @@ class _ReviewImageViewerDialog extends StatefulWidget {
 }
 
 class _ReviewImageViewerDialogState extends State<_ReviewImageViewerDialog> {
-  ImageStream? _stream;
-  ImageStreamListener? _listener;
   Size? _size;
-  bool _failed = false;
 
   @override
   void initState() {
     super.initState();
-    final provider = _providerOf(widget.image);
-    final stream = provider.resolve(ImageConfiguration.empty);
-    final listener = ImageStreamListener(
-      (info, _) {
-        if (!mounted) return;
-        setState(() {
-          _size = Size(
-            info.image.width.toDouble(),
-            info.image.height.toDouble(),
-          );
-        });
-      },
-      onError: (error, stack) {
-        if (!mounted) return;
-        setState(() => _failed = true);
-      },
-    );
-    _stream = stream;
-    _listener = listener;
-    stream.addListener(listener);
+    unawaited(_probeSize());
   }
 
-  @override
-  void dispose() {
-    final stream = _stream;
-    final listener = _listener;
-    if (stream != null && listener != null) stream.removeListener(listener);
-    super.dispose();
-  }
-
-  static ImageProvider _providerOf(ReviewImage image) {
-    final bytes = ReviewImageView._dataBytes(image.src);
-    if (bytes != null) return MemoryImage(bytes);
-    return NetworkImage(
-      image.src,
-      webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
-    );
+  /// Die natürliche Größe über ein HTML-`<img>` holen. Das umgeht CORS und
+  /// blockiert die Anzeige nicht: solange sie fehlt, zeigt der Dialog das Bild
+  /// in einem festen Kasten.
+  Future<void> _probeSize() async {
+    try {
+      final size = await reviewImageSize(
+        widget.image.src,
+      ).timeout(const Duration(seconds: 10));
+      if (!mounted || size == null) return;
+      setState(() => _size = size);
+    } catch (_) {
+      // Ohne Größe bleibt es beim festen Kasten.
+    }
   }
 
   @override
@@ -232,16 +211,9 @@ class _ReviewImageViewerDialogState extends State<_ReviewImageViewerDialog> {
       );
     } else {
       content = SizedBox(
-        width: maxWidth.clamp(280.0, 360.0).toDouble(),
-        height: 280,
-        child: _frame(
-          context,
-          Center(
-            child: _failed
-                ? const Icon(Icons.broken_image_outlined, size: 36)
-                : const CircularProgressIndicator(),
-          ),
-        ),
+        width: maxWidth.clamp(280.0, 420.0).toDouble(),
+        height: maxHeight.clamp(280.0, 420.0).toDouble(),
+        child: _frame(context, _ViewImageViewer(image: widget.image)),
       );
     }
 
