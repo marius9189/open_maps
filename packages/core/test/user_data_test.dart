@@ -83,6 +83,7 @@ void main() {
           nickname: 'Ada',
           osmAskBeforeAnonymous: false,
           osmUsername: 'ada_maps',
+          showReviewPoints: false,
         ),
         identity: identity,
       );
@@ -106,6 +107,7 @@ void main() {
       expect(restored.reports.single.noteId, 42);
       expect(restored.reports.single.state, PoiReportState.sent);
       expect(restored.reports.single.osmRef, 'osm:node/1');
+      expect(restored.settings.showReviewPoints, isFalse);
       expect(restored.reports.single.placeId, 'p1');
       expect(restored.reports.single.newValue, 'Mo–Fr 7–18');
       expect(restored.reports.single.attributes?['addr'], 'Lister Meile 12');

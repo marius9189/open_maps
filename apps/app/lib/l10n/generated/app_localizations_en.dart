@@ -873,6 +873,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsMangroveHint => 'Nickname, signing key and your reviews';
 
   @override
+  String get mapReviewPoints => 'Review points on the map';
+
+  @override
+  String get mapReviewPointsExplain =>
+      'Shows places with Mangrove reviews even when OSM no longer knows a POI there. These points stay separate from OSM POIs.';
+
+  @override
   String get settingsDataTitle => 'Export/import data';
 
   @override
