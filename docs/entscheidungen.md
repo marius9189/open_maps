@@ -156,7 +156,11 @@ stehen im [README](../README.md).
   sichtbar, die OSM nicht (mehr) kennt – etwa ein umbenanntes oder
   geschlossenes Geschäft. Sie erscheinen auch in der Suche, wenn ihr Name zum
   Suchtext passt – ein gleichnamiger OSM-Treffer an derselben Stelle gewinnt.
-  Die Punkte werden bewusst **nicht** mit OSM-POIs zusammengeführt; Antippen
+  Trägt der heutige OSM-POI dort einen anderen Namen und kennt seine Historie
+  den alten, wird der Punkt grau und der Treffer sagt „dauerhaft geschlossen ·
+  seit … nicht mehr in OSM“ (Beispiel: derselbe OSM-Knoten 11174608800 war bis
+  Januar 2026 „Wilma Wunder“ und heißt seit Mai 2026 „Mezem“). Die Punkte
+  werden bewusst **nicht** mit OSM-POIs zusammengeführt; Antippen
   öffnet die Bewertungen. Der Schalter steht unter
   „Mangrove-Bewertungen“ in den Einstellungen, ist standardmäßig an und wandert
   als `showReviewPoints` durch Export und Import.

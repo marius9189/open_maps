@@ -18,6 +18,7 @@ class Services {
     this.mangroveBase = 'https://api.mangrove.reviews',
     this.mangroveUploadBase = 'https://upload.mangrove.reviews',
     this.mangroveFilesBase = 'https://files.mangrove.reviews',
+    this.osmHistoryBase = 'https://api.openstreetmap.org',
     this.overpassEndpoints = const [],
     this.osm = OsmEndpoints.production,
   });
@@ -42,6 +43,11 @@ class Services {
   /// Ablage der angenommenen Bilder; die Adresse ist `<Basis>/<Hash>`.
   final String mangroveFilesBase;
 
+  /// Öffentliche OSM-API für die Historie. Bewusst **Produktion**, auch wenn
+  /// Meldungen und Konten auf dem Dev-Server liegen: Die Historie eines realen
+  /// Ortes steht nur dort.
+  final String osmHistoryBase;
+
   /// Overpass-Endpunkte für den Rückfall der Kategoriensuche. Leer heißt:
   /// kein Rückfall (bewusst so, siehe `docs/plan-private.md`).
   final List<String> overpassEndpoints;
@@ -56,6 +62,7 @@ class Services {
       String.fromEnvironment('MANGROVE_UPLOAD_BASE');
   static const _mangroveFilesBase =
       String.fromEnvironment('MANGROVE_FILES_BASE');
+  static const _osmHistoryBase = String.fromEnvironment('OSM_HISTORY_BASE');
   static const _overpassEndpoints = String.fromEnvironment('OVERPASS_ENDPOINTS');
 
   /// Ohne `--dart-define` die Vorgaben. `OSM_PRODUCTION` schaltet OSM auf
@@ -78,6 +85,8 @@ class Services {
       mangroveFilesBase: _mangroveFilesBase.isEmpty
           ? defaults.mangroveFilesBase
           : _mangroveFilesBase,
+      osmHistoryBase:
+          _osmHistoryBase.isEmpty ? defaults.osmHistoryBase : _osmHistoryBase,
       overpassEndpoints: _overpassEndpoints.isEmpty
           ? defaults.overpassEndpoints
           : [
@@ -100,6 +109,10 @@ class Services {
 
   /// Die öffentliche Adresse eines hochgeladenen Bildes.
   String mangroveImage(String hash) => '$mangroveFilesBase/$hash';
+
+  /// Historie eines OSM-Objekts.
+  Uri osmHistory(String type, int id) =>
+      Uri.parse('$osmHistoryBase/api/0.6/$type/$id/history.json');
 
   String wikipediaHost(String languageCode) =>
       wikipediaHostPattern.replaceAll('{lang}', languageCode);

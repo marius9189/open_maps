@@ -11,6 +11,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../app_state.dart';
 import '../categories.dart';
 import '../location/location_tracker.dart';
+import '../osm/osm_history.dart';
 import 'map_pointer.dart';
 import 'review_points.dart';
 import '../places/detail_sheets.dart';
@@ -139,6 +140,11 @@ class _MapPageState extends State<MapPage> {
   int _reviewGeneration = 0;
   String? _reviewBoundsKey;
   bool _reviewPointsEnabled = true;
+
+  late final OsmHistorySource _history =
+      OsmHistorySource(services: _state.services);
+  final Map<String, OsmPlaceHistory?> _reviewHistory = {};
+  bool _resolvingHistory = false;
 
   /// Unterhalb dieser Zoomstufe wird nicht nach Bewertungen gefragt: die
   /// Anfrage wäre zu groß und die Punkte lägen dicht an dicht.
@@ -285,6 +291,7 @@ class _MapPageState extends State<MapPage> {
     _cameraMoving.value = false;
     _syncPlaces();
     _scheduleReviewPoints();
+    unawaited(_resolveReviewHistory());
   }
 
   GeoPoint _center() {
@@ -443,7 +450,12 @@ class _MapPageState extends State<MapPage> {
           // violetten Treffer, amberfarbenen eigenen Orte und der rote Punkt
           // des offenen Blattes.
           circleRadius: 6,
-          circleColor: '#0e7490',
+          circleColor: [
+            'case',
+            ['==', ['get', 'closed'], 1],
+            '#6b7280',
+            '#0e7490',
+          ],
           circleStrokeColor: '#ffffff',
           circleStrokeWidth: 2,
           circleOpacity: 0.9,
@@ -647,6 +659,7 @@ class _MapPageState extends State<MapPage> {
       _reviewBoundsKey = key;
       _reviewPoints = reviewPointsOf(reviews);
       await _syncReviewPoints();
+      unawaited(_resolveReviewHistory());
     } catch (error) {
       // Kein Cache: ein Netzfehler soll beim nächsten Ausschnitt neu versuchen.
       debugPrint('Bewertungspunkte laden: $error');
@@ -668,11 +681,112 @@ class _MapPageState extends State<MapPage> {
                 'lat': review.point.lat,
                 'lon': review.point.lon,
                 'count': review.count,
+                'closed': _reviewHistory[_reviewKey(review)]?.isClosed == true
+                    ? 1
+                    : 0,
               },
             },
         ],
         what: 'Bewertungspunkte',
       );
+
+  String _reviewKey(MapReviewPoint point) =>
+      '${normalizeSearchText(point.name)}:'
+      '${point.point.lat.toStringAsFixed(5)}:'
+      '${point.point.lon.toStringAsFixed(5)}';
+
+  /// Prüft für jeden Bewertungspunkt, ob OSM dort noch denselben Namen kennt.
+  /// Wenn der heutige POI anders heißt, liefert die OSM-Historie den Zeitpunkt
+  /// der Umbenennung/Löschung – erst dann gilt der Punkt als geschlossen.
+  ///
+  /// Nur ab einer Zoomstufe, in der die POI-Layer wirklich gezeichnet sind;
+  /// die Antworten werden je Name und Ort gemerkt.
+  Future<void> _resolveReviewHistory() async {
+    if (_resolvingHistory || !_state.showReviewPoints) return;
+    final controller = _controller;
+    if (!_styleReady ||
+        controller == null ||
+        _poiLayers.isEmpty ||
+        _reviewPoints.isEmpty) {
+      return;
+    }
+    if ((controller.cameraPosition?.zoom ?? 0) < 14) return;
+
+    _resolvingHistory = true;
+    final generation = _reviewGeneration;
+    try {
+      for (final point in List<MapReviewPoint>.of(_reviewPoints)) {
+        if (!mounted || generation != _reviewGeneration) return;
+        final key = _reviewKey(point);
+        if (_reviewHistory.containsKey(key)) continue;
+
+        final features = await _poiFeaturesAt(controller, point.point);
+        if (features.isEmpty) continue;
+        final wanted = normalizeSearchText(point.name);
+        var sameName = false;
+        int? osmId;
+        for (final feature in features) {
+          final name = feature['name'];
+          if (name is! String || name.trim().isEmpty) continue;
+          if (normalizeSearchText(name) == wanted) {
+            sameName = true;
+            break;
+          }
+          osmId ??= _intOf(feature['osm_id']);
+        }
+        if (sameName) {
+          _reviewHistory[key] = const OsmPlaceHistory();
+          continue;
+        }
+        if (osmId == null) {
+          _reviewHistory[key] = null;
+          continue;
+        }
+
+        final status = await _history.lookup(name: point.name, id: osmId);
+        if (!mounted || generation != _reviewGeneration) return;
+        _reviewHistory[key] = status;
+        if (status?.isClosed == true) {
+          await _syncReviewPoints();
+          if (mounted) setState(() {});
+        }
+      }
+    } catch (error) {
+      debugPrint('OSM-Historie der Bewertungspunkte: $error');
+    } finally {
+      _resolvingHistory = false;
+    }
+  }
+
+  /// Die gezeichneten POIs an einem Punkt. Ein wenig um den Punkt herum, weil
+  /// Symbol und Anker nicht exakt auf der Koordinate liegen.
+  Future<List<Map<String, dynamic>>> _poiFeaturesAt(
+    MapLibreMapController controller,
+    GeoPoint point,
+  ) async {
+    final out = <Map<String, dynamic>>[];
+    final screen = await controller.toScreenLocation(
+      LatLng(point.lat, point.lon),
+    );
+    for (final offset in const [
+      Offset.zero,
+      Offset(8, 0),
+      Offset(-8, 0),
+      Offset(0, 8),
+      Offset(0, -8),
+    ]) {
+      final hits = await controller.queryRenderedFeatures(
+        Point(screen.x + offset.dx, screen.y + offset.dy),
+        _poiLayers,
+        null,
+      );
+      for (final hit in hits) {
+        final props = _propertiesOf(hit);
+        if (props['name'] is String) out.add(props);
+      }
+    }
+    return out;
+  }
 
   Future<void> _syncPosition() {
     final position = _position;
@@ -1129,16 +1243,24 @@ class _MapPageState extends State<MapPage> {
   ) {
     if (!_state.showReviewPoints || _reviewPoints.isEmpty) return const [];
     final l10n = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toString();
     return matchingReviewPoints(_reviewPoints, query, within: within)
         .map(
-          (point) => SearchResult(
-            label: point.name,
-            subtitle: l10n.reviewPointResult,
-            point: point.point,
-            categoryId: 'other',
-            source: 'mangrove',
-            distanceMeters: distanceMeters(center, point.point),
-          ),
+          (point) {
+            final closedAt = _reviewHistory[_reviewKey(point)]?.closedAt;
+            return SearchResult(
+              label: point.name,
+              subtitle: closedAt == null
+                  ? l10n.reviewPointResult
+                  : l10n.reviewPointClosed(
+                      DateFormat.yMd(locale).format(closedAt.toLocal()),
+                    ),
+              point: point.point,
+              categoryId: 'other',
+              source: 'mangrove',
+              distanceMeters: distanceMeters(center, point.point),
+            );
+          },
         )
         .toList();
   }
