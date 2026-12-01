@@ -143,6 +143,25 @@
   },
   "noteHintReview": "Was ist dir aufgefallen?",
   "saveReview": "Privat speichern",
+  "addImages": "Bilder hinzufügen",
+  "addImagesOwn": "Eigenes Bild auswählen",
+  "addImagesLimit": "Höchstens fünf Bilder je Bewertung.",
+  "addImagesFromPrivate": "Aus privater Bewertung übernehmen ({count})",
+  "@addImagesFromPrivate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addImagesFromPublished": "Aus veröffentlichter Bewertung übernehmen ({count})",
+  "@addImagesFromPublished": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "notSavedYet": "Noch nicht gespeichert",
   "savedStatus": "Gespeichert",
   "tapStarsHint": "Sterne antippen und Notiz schreiben",
@@ -599,7 +618,7 @@
   },
   "publishOpinionTooLong": "Die Notiz ist länger als 1000 Zeichen – Mangrove nimmt höchstens 1000.",
   "publishConsentTitle": "Bei Mangrove veröffentlichen?",
-  "publishConsentBody": "Was in dieser Karte steht, wird mit deinem Schlüssel signiert und öffentlich eingereicht. Deine private Bewertung oben bleibt unberührt.\n\nLizenz: CC BY-SA 4.0. Andere dürfen die Bewertung weiterverwenden, auch kommerziell, wenn sie die Quelle nennen und Bearbeitungen unter derselben Lizenz teilen. Mangrove lässt nur CC BY 4.0, CC BY-SA 4.0 und CC BY-SA 3.0 zu.\n\nUnter demselben Schlüssel erscheinen deine weiteren Bewertungen als eine Person. Löschen entfernt sie später bei Mangrove, nicht aber aus Kopien, die andere schon geladen haben.",
+  "publishConsentBody": "Was in dieser Karte steht, wird mit deinem Schlüssel signiert und öffentlich eingereicht. Deine private Bewertung oben bleibt unberührt.\n\nBilder in dieser Karte gehen an Mangroves Dateidienst und sind danach öffentlich. Vor dem Hochladen werden sie neu geschrieben; dabei fallen alle Metadaten weg (EXIF, GPS, Kamera, Aufnahmezeit).\n\nLizenz: CC BY-SA 4.0. Andere dürfen die Bewertung weiterverwenden, auch kommerziell, wenn sie die Quelle nennen und Bearbeitungen unter derselben Lizenz teilen. Mangrove lässt nur CC BY 4.0, CC BY-SA 4.0 und CC BY-SA 3.0 zu.\n\nUnter demselben Schlüssel erscheinen deine weiteren Bewertungen als eine Person. Löschen entfernt sie später bei Mangrove, nicht aber aus Kopien, die andere schon geladen haben.",
   "publishConsentAccept": "Einverstanden, veröffentlichen",
   "publishLicense": "Lizenz ansehen",
   "backupRequiredTitle": "Signaturschlüssel sichern",

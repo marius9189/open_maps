@@ -176,7 +176,7 @@ class MangroveReviewSource implements ReviewSource, ReviewCacheInvalidator, OwnR
           ? DateTime.now()
           : DateTime.fromMillisecondsSinceEpoch(iat * 1000),
       author: author,
-      images: (payload['images'] as List?)?.whereType<String>().toList() ?? const [],
+      images: ReviewImage.listFromJson(payload['images']),
       license: meta['license'] as String?,
     );
   }

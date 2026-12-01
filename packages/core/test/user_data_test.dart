@@ -8,6 +8,7 @@ Place _place(
   String name = 'Ort',
   DateTime? updatedAt,
   DateTime? deletedAt,
+  List<ReviewImage> images = const [],
 }) {
   final at = updatedAt ?? DateTime.utc(2026, 1, 1);
   return Place(
@@ -18,6 +19,7 @@ Place _place(
     createdAt: at,
     updatedAt: at,
     deletedAt: deletedAt,
+    images: images,
   );
 }
 
@@ -37,7 +39,13 @@ void main() {
       final document = UserDataDocument(
         exportedAt: DateTime.utc(2026, 11, 27),
         places: [
-          _place('a', name: 'Bäckerei'),
+          _place(
+            'a',
+            name: 'Bäckerei',
+            images: const [
+              ReviewImage(src: 'data:image/jpeg;base64,AAAA', label: 'Theke'),
+            ],
+          ),
           _place('b', deletedAt: DateTime.utc(2026, 2, 1)).copyWith(
             hiddenOnMap: true,
           ),
@@ -79,6 +87,9 @@ void main() {
       expect(restored!.places.map((p) => p.id), ['a', 'b']);
       expect(restored.places.last.isDeleted, isTrue);
       expect(restored.places.last.hiddenOnMap, isTrue);
+      expect(restored.places.first.images, const [
+        ReviewImage(src: 'data:image/jpeg;base64,AAAA', label: 'Theke'),
+      ]);
       expect(restored.lists.single.name, 'Liste');
       expect(restored.reports.single.noteId, 42);
       expect(restored.reports.single.state, PoiReportState.sent);
@@ -250,6 +261,30 @@ void main() {
       expect(merge.placesKept, 2);
       expect(merge.placesAdded, 1);
       expect(merge.placesOverwritten, 0);
+    });
+
+    test('Bilder wandern mit der jüngeren Fassung des Ortes', () {
+      final merge = UserDataMerge.of(
+        incoming: UserDataDocument(
+          exportedAt: DateTime.utc(2026, 11, 27),
+          places: [
+            _place(
+              'a',
+              updatedAt: DateTime.utc(2026, 3, 1),
+              images: const [
+                ReviewImage(src: 'https://files.mangrove.reviews/a'),
+              ],
+            ),
+          ],
+        ),
+        currentPlaces: [_place('a', updatedAt: DateTime.utc(2026, 1, 1))],
+        currentLists: const [],
+      );
+
+      expect(merge.places.single.images, const [
+        ReviewImage(src: 'https://files.mangrove.reviews/a'),
+      ]);
+      expect(merge.placesOverwritten, 1);
     });
 
     test('ein neuerer Grabstein setzt sich durch', () {

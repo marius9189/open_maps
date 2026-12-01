@@ -42,6 +42,13 @@ final openDetailPoint = ValueNotifier<GeoPoint?>(null);
 /// im Blatt, nicht dem Kartenzoom.
 final detailPanelHovered = ValueNotifier<bool>(false);
 
+/// Bilder der eigenen Bewertung bei Mangrove, solange sie noch dort steht.
+/// Eine gelöschte Bewertung bietet nichts zum Übernehmen an.
+List<ReviewImage> _publishedImagesOf(AppState state, String subject) {
+  final record = state.published?.forSubject(subject);
+  return record == null || record.isDeleted ? const [] : record.images;
+}
+
 /// Nach einem eigenen Schreiben: die Zwischenspeicher der Quellen verwerfen
 /// und die sichtbaren Listen neu holen lassen. Sonst zeigt die App minutenlang
 /// die Fassung von vorher.
@@ -662,7 +669,11 @@ class _PlaceDetailsBodyState extends State<_PlaceDetailsBody> {
         const Divider(height: 32),
         Text(l10n.reviews, style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
-        OwnReviewSection(place: place, onSave: state.save),
+        OwnReviewSection(
+          place: place,
+          onSave: state.save,
+          publishedImages: _publishedImagesOf(state, place.geo.build()),
+        ),
         if (state.identity != null && state.published != null) ...[
           const SizedBox(height: 8),
           PublishReviewSection(
@@ -975,6 +986,7 @@ class _PoiDetailsState extends State<_PoiDetails> {
           key: ValueKey(_reviewGeneration),
           place: _ownPlace ?? _draft,
           onSave: _saveOwnReview,
+          publishedImages: _publishedImagesOf(widget.state, geo.build()),
         ),
         if (widget.state.identity != null && widget.state.published != null) ...[
           const SizedBox(height: 8),

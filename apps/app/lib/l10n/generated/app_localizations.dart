@@ -560,6 +560,36 @@ abstract class AppLocalizations {
   /// **'Privat speichern'**
   String get saveReview;
 
+  /// No description provided for @addImages.
+  ///
+  /// In de, this message translates to:
+  /// **'Bilder hinzufügen'**
+  String get addImages;
+
+  /// No description provided for @addImagesOwn.
+  ///
+  /// In de, this message translates to:
+  /// **'Eigenes Bild auswählen'**
+  String get addImagesOwn;
+
+  /// No description provided for @addImagesLimit.
+  ///
+  /// In de, this message translates to:
+  /// **'Höchstens fünf Bilder je Bewertung.'**
+  String get addImagesLimit;
+
+  /// No description provided for @addImagesFromPrivate.
+  ///
+  /// In de, this message translates to:
+  /// **'Aus privater Bewertung übernehmen ({count})'**
+  String addImagesFromPrivate(int count);
+
+  /// No description provided for @addImagesFromPublished.
+  ///
+  /// In de, this message translates to:
+  /// **'Aus veröffentlichter Bewertung übernehmen ({count})'**
+  String addImagesFromPublished(int count);
+
   /// No description provided for @notSavedYet.
   ///
   /// In de, this message translates to:
@@ -2105,7 +2135,7 @@ abstract class AppLocalizations {
   /// No description provided for @publishConsentBody.
   ///
   /// In de, this message translates to:
-  /// **'Was in dieser Karte steht, wird mit deinem Schlüssel signiert und öffentlich eingereicht. Deine private Bewertung oben bleibt unberührt.\n\nLizenz: CC BY-SA 4.0. Andere dürfen die Bewertung weiterverwenden, auch kommerziell, wenn sie die Quelle nennen und Bearbeitungen unter derselben Lizenz teilen. Mangrove lässt nur CC BY 4.0, CC BY-SA 4.0 und CC BY-SA 3.0 zu.\n\nUnter demselben Schlüssel erscheinen deine weiteren Bewertungen als eine Person. Löschen entfernt sie später bei Mangrove, nicht aber aus Kopien, die andere schon geladen haben.'**
+  /// **'Was in dieser Karte steht, wird mit deinem Schlüssel signiert und öffentlich eingereicht. Deine private Bewertung oben bleibt unberührt.\n\nBilder in dieser Karte gehen an Mangroves Dateidienst und sind danach öffentlich. Vor dem Hochladen werden sie neu geschrieben; dabei fallen alle Metadaten weg (EXIF, GPS, Kamera, Aufnahmezeit).\n\nLizenz: CC BY-SA 4.0. Andere dürfen die Bewertung weiterverwenden, auch kommerziell, wenn sie die Quelle nennen und Bearbeitungen unter derselben Lizenz teilen. Mangrove lässt nur CC BY 4.0, CC BY-SA 4.0 und CC BY-SA 3.0 zu.\n\nUnter demselben Schlüssel erscheinen deine weiteren Bewertungen als eine Person. Löschen entfernt sie später bei Mangrove, nicht aber aus Kopien, die andere schon geladen haben.'**
   String get publishConsentBody;
 
   /// No description provided for @publishConsentAccept.

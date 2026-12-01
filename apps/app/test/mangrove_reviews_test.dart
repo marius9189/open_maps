@@ -14,6 +14,7 @@ Map<String, Object?> _record({
   required int rating,
   required int iat,
   String? action,
+  List<Object?>? images,
 }) =>
     {
       'signature': signature,
@@ -22,6 +23,7 @@ Map<String, Object?> _record({
         'rating': rating,
         'iat': iat,
         'action': ?action,
+        'images': ?images,
         'metadata': {'license': 'CC-BY-4.0'},
       },
     };
@@ -71,6 +73,38 @@ void main() {
     }
     // Die jüngere Fassung steht hinten.
     expect(reviews.last.rating, ratingToStars(40));
+  });
+
+  test('Bilder einer Bewertung kommen mit Adresse und Alternativtext', () async {
+    final client = MockClient((request) async {
+      return http.Response.bytes(
+        utf8.encode(jsonEncode({
+          'reviews': [
+            _record(
+              signature: 'MIT-BILD',
+              sub: 'geo:52.37,9.73?q=B%C3%A4ckerei',
+              rating: 80,
+              iat: 100,
+              images: [
+                {
+                  'src': 'https://files.mangrove.reviews/hash',
+                  'label': 'Theke',
+                },
+              ],
+            ),
+          ],
+        })),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+
+    final reviews =
+        await MangroveReviewSource(client: client).forSubject('geo:52.37,9.73');
+
+    expect(reviews.single.images, const [
+      ReviewImage(src: 'https://files.mangrove.reviews/hash', label: 'Theke'),
+    ]);
   });
 
   test('Löschvermerke werden als Kennung mit Zeitpunkt gelesen', () async {

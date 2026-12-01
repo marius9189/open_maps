@@ -54,6 +54,36 @@ void main() {
       expect(store.forSubject('geo:1,2')?.opinion, isNull);
       expect(store.forSubject('geo:3,4')?.rating, 4);
     });
+
+    test('übernimmt Bilder beim Abgleich und schreibt sie fort', () async {
+      final settings = _MemorySettings();
+      final store = PublishedReviewStore(settings);
+
+      await store.syncFrom(
+        reviews: [
+          Review(
+            id: 'sig',
+            subject: 'geo:1,2',
+            rating: 4,
+            createdAt: DateTime.utc(2026, 1, 1),
+            images: const [
+              ReviewImage(src: 'https://files.mangrove.reviews/a'),
+            ],
+          ),
+        ],
+        deletions: const {},
+      );
+
+      expect(store.forSubject('geo:1,2')?.images, const [
+        ReviewImage(src: 'https://files.mangrove.reviews/a'),
+      ]);
+
+      final reloaded = PublishedReviewStore(settings);
+      await reloaded.load();
+      expect(reloaded.forSubject('geo:1,2')?.images, const [
+        ReviewImage(src: 'https://files.mangrove.reviews/a'),
+      ]);
+    });
   });
 
   group('ReviewIdentityStore', () {

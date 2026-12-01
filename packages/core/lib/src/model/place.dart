@@ -2,6 +2,7 @@ import '../geouri.dart';
 import '../ids.dart';
 import 'category.dart';
 import 'json_value.dart';
+import 'review_image.dart';
 
 /// Woher ein gemerkter Ort stammt. Nur Herkunft, nie Identität.
 enum PlaceSource { self, osm, photon, import }
@@ -22,6 +23,7 @@ class Place {
     this.categoryId = 'other',
     this.note,
     this.myRating,
+    this.images = const [],
     this.tags = const [],
     this.listId,
     this.visited = false,
@@ -43,6 +45,10 @@ class Place {
 
   /// Eigener Stern, 1–5. Privat, nie Teil eines öffentlichen Aggregats.
   final int? myRating;
+
+  /// Bilder der privaten Bewertung. `data:`-URIs, solange sie nur hier liegen;
+  /// aus einer Mangrove-Bewertung übernommene Bilder behalten ihre Adresse.
+  final List<ReviewImage> images;
   final List<String> tags;
   final String? listId;
   final bool visited;
@@ -74,6 +80,7 @@ class Place {
     String? categoryId,
     Object? note = _unset,
     Object? myRating = _unset,
+    List<ReviewImage>? images,
     List<String>? tags,
     Object? listId = _unset,
     bool? visited,
@@ -90,6 +97,7 @@ class Place {
       categoryId: categoryId ?? this.categoryId,
       note: note == _unset ? this.note : note as String?,
       myRating: myRating == _unset ? this.myRating : myRating as int?,
+      images: images ?? this.images,
       tags: tags ?? this.tags,
       listId: listId == _unset ? this.listId : listId as String?,
       visited: visited ?? this.visited,
@@ -111,6 +119,8 @@ class Place {
         'category': categoryId,
         if (note != null) 'note': note,
         if (myRating != null) 'myRating': myRating,
+        if (images.isNotEmpty)
+          'images': [for (final image in images) image.toJson()],
         'tags': tags,
         if (listId != null) 'listId': listId,
         'visited': visited,
@@ -140,6 +150,7 @@ class Place {
       categoryId: stringValue(json['category']) ?? 'other',
       note: stringValue(json['note']),
       myRating: intValue(json['myRating']),
+      images: ReviewImage.listFromJson(json['images']),
       tags: listValue(json['tags'])?.whereType<String>().toList() ?? const [],
       listId: stringValue(json['listId']),
       visited: boolValue(json['visited']) ?? false,
