@@ -1085,7 +1085,6 @@ class _MapPageState extends State<MapPage> {
     final center = _center();
     final within = await _visibleBounds();
     final own = _ownResults(query, center, within);
-    var review = _reviewResults(query, center, within);
     // Kategorie-Chips haben Vorrang; sonst darf auch der Suchtext eine
     // Kategorie treffen („Klamotten" → Kleidung).
     final categoryMatches = _tag == null
@@ -1096,6 +1095,11 @@ class _MapPageState extends State<MapPage> {
         : const <PlaceCategory>[];
     final category =
         categoryMatches.isEmpty ? null : categoryMatches.first;
+    // Eine Kategoriesuche meint POIs dieser Kategorie; ein Bewertungspunkt
+    // ohne POI hat keine Kategorie und gehört dann nicht in die Liste.
+    var review = category == null
+        ? _reviewResults(query, center, within)
+        : const <SearchResult>[];
     var categoryFallback = false;
 
     Future<SearchOutcome> request({required bool scoped}) async {
@@ -1155,7 +1159,9 @@ class _MapPageState extends State<MapPage> {
           return;
         }
         final ownAll = _ownResults(query, center, null);
-        review = _reviewResults(query, center, null);
+        review = category == null
+            ? _reviewResults(query, center, null)
+            : const <SearchResult>[];
         merged = _mergeResults(ownAll, review, outcome.results);
       }
 
@@ -1344,26 +1350,14 @@ class _MapPageState extends State<MapPage> {
 
   /// Ein eigener Ort oder Bewertungspunkt verdrängt den gleichnamigen
   /// Netztreffer an derselben Stelle – sonst stünde der Ort zweimal in der
-  /// Liste.
+  /// Liste. Die Regeln stehen in [mergeLocalSearchResults], damit sie prüfbar
+  /// bleiben.
   List<SearchResult> _mergeResults(
     List<SearchResult> own,
     List<SearchResult> review,
     List<SearchResult> remote,
-  ) {
-    bool samePlace(SearchResult a, SearchResult b) =>
-        normalizeSearchText(a.label) == normalizeSearchText(b.label) &&
-        distanceMeters(a.point, b.point) < 50;
-
-    final reviewKept = review
-        .where((result) => !own.any((place) => samePlace(place, result)))
-        .toList();
-    final remoteKept = remote
-        .where((result) =>
-            !own.any((place) => samePlace(place, result)) &&
-            !reviewKept.any((place) => samePlace(place, result)))
-        .toList();
-    return [...own, ...reviewKept, ...remoteKept];
-  }
+  ) =>
+      mergeLocalSearchResults(own: own, review: review, remote: remote);
 
   Future<void> _selectResult(int index) async {
     final result = _results[index];
