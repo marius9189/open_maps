@@ -43,6 +43,38 @@ void main() {
     expect(wilma.point.lon, closeTo(9.7326998, 1e-9));
   });
 
+  test('findet Bewertungspunkte über den Suchtext und grenzt den Ausschnitt ein',
+      () {
+    const wilma = MapReviewPoint(
+      name: 'Wilma Wunder',
+      point: GeoPoint(52.3774847, 9.7326998),
+      count: 2,
+    );
+    const falafel = MapReviewPoint(
+      name: 'Falafel Sultan',
+      point: GeoPoint(52.3750004, 9.7020345),
+      count: 1,
+    );
+
+    expect(
+      matchingReviewPoints([wilma, falafel], 'wilma').map((p) => p.name),
+      ['Wilma Wunder'],
+    );
+    expect(
+      matchingReviewPoints([wilma, falafel], 'Hannover'),
+      isEmpty,
+    );
+    // 9.70 liegt außerhalb des Ausschnitts um die Goseriede.
+    expect(
+      matchingReviewPoints(
+        [wilma, falafel],
+        'sultan',
+        within: GeoBounds(52.3760, 9.7250, 52.3790, 9.7400),
+      ),
+      isEmpty,
+    );
+  });
+
   test('überspringt Subjekte ohne lesbare Geo-URI oder ohne Namen', () {
     final points = reviewPointsOf([
       _review(id: 'A', subject: 'urn:maresi:irgendwas'),

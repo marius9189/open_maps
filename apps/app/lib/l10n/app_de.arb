@@ -441,6 +441,7 @@
   "settingsMangroveHint": "Nickname, Signaturschlüssel und eigene Bewertungen",
   "mapReviewPoints": "Bewertungspunkte auf der Karte",
   "mapReviewPointsExplain": "Zeigt Orte mit Mangrove-Bewertungen auch dann, wenn OSM dort keinen POI mehr kennt. Diese Punkte bleiben von OSM-POIs getrennt.",
+  "reviewPointResult": "Bewertungspunkt · Mangrove",
   "settingsDataTitle": "Daten exportieren/importieren",
   "settingsDataHint": "Orte, Listen, Einstellungen und Signaturschlüssel als Datei",
   "settingsWikipediaHint": "Abschnitt in den Ortsdetails und Namenssuche",

@@ -337,6 +337,7 @@
   "settingsMangroveHint": "Nickname, signing key and your reviews",
   "mapReviewPoints": "Review points on the map",
   "mapReviewPointsExplain": "Shows places with Mangrove reviews even when OSM no longer knows a POI there. These points stay separate from OSM POIs.",
+  "reviewPointResult": "Review point · Mangrove",
   "settingsDataTitle": "Export/import data",
   "settingsDataHint": "Places, lists, settings and signing key as one file",
   "settingsWikipediaHint": "Section in place details and name search",

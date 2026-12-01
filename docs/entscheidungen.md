@@ -154,8 +154,10 @@ stehen im [README](../README.md).
   holt die Karte die Mangrove-Bewertungen im sichtbaren Ausschnitt (`bbox`) und
   zeichnet je Geo-Subjekt einen türkisen Punkt mit Namen. Damit bleiben Orte
   sichtbar, die OSM nicht (mehr) kennt – etwa ein umbenanntes oder
-  geschlossenes Geschäft. Die Punkte werden bewusst **nicht** mit OSM-POIs
-  zusammengeführt; Antippen öffnet die Bewertungen. Der Schalter steht unter
+  geschlossenes Geschäft. Sie erscheinen auch in der Suche, wenn ihr Name zum
+  Suchtext passt – ein gleichnamiger OSM-Treffer an derselben Stelle gewinnt.
+  Die Punkte werden bewusst **nicht** mit OSM-POIs zusammengeführt; Antippen
+  öffnet die Bewertungen. Der Schalter steht unter
   „Mangrove-Bewertungen“ in den Einstellungen, ist standardmäßig an und wandert
   als `showReviewPoints` durch Export und Import.
 - **OSM-Historie beweist keine Schließung.** Sie zeigt, wann ein Objekt

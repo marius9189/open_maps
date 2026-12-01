@@ -894,6 +894,7 @@ class _MapPageState extends State<MapPage> {
     final center = _center();
     final within = await _visibleBounds();
     final own = _ownResults(query, center, within);
+    var review = _reviewResults(query, center, within);
     // Kategorie-Chips haben Vorrang; sonst darf auch der Suchtext eine
     // Kategorie treffen („Klamotten" → Kleidung).
     final categoryMatches = _tag == null
@@ -948,7 +949,7 @@ class _MapPageState extends State<MapPage> {
         return;
       }
 
-      var merged = _mergeOwn(own, outcome.results);
+      var merged = _mergeResults(own, review, outcome.results);
       var filterDropped = false;
 
       // Nichts im Ausschnitt: der Filter hat sich erledigt, also ohne ihn
@@ -962,7 +963,9 @@ class _MapPageState extends State<MapPage> {
           if (more) setState(() => _loadingMore = false);
           return;
         }
-        merged = _mergeOwn(_ownResults(query, center, null), outcome.results);
+        final ownAll = _ownResults(query, center, null);
+        review = _reviewResults(query, center, null);
+        merged = _mergeResults(ownAll, review, outcome.results);
       }
 
       setState(() {
@@ -1007,10 +1010,10 @@ class _MapPageState extends State<MapPage> {
         // Beim Nachladen bleibt die bisherige Seite stehen: ein Fehler beim
         // Weitersuchen darf die Treffer nicht wegwischen.
         if (!more) {
-          _results = own;
+          _results = _mergeResults(own, review, const []);
           _remoteCount = 0;
           _scopeLabel = null;
-          _searchFailed = own.isEmpty;
+          _searchFailed = _results.isEmpty;
         }
         _searching = false;
         _loadingMore = false;
@@ -1116,21 +1119,51 @@ class _MapPageState extends State<MapPage> {
         .toList();
   }
 
-  /// Ein eigener Ort verdrängt den gleichnamigen Netztreffer an derselben
-  /// Stelle – sonst stünde der Ort zweimal in der Liste.
-  List<SearchResult> _mergeOwn(List<SearchResult> own, List<SearchResult> remote) {
-    final kept = remote.where((result) {
-      for (final place in own) {
-        final sameName = normalizeSearchText(place.label) ==
-            normalizeSearchText(result.label);
-        final near = (place.distanceMeters ?? 0) > 0 &&
-            distanceMeters(place.point, result.point) < 50 &&
-            sameName;
-        if (near) return false;
-      }
-      return true;
-    });
-    return [...own, ...kept];
+  /// Bewertungspunkte aus dem geladenen Kartenausschnitt, die zum Suchtext
+  /// passen. Sie stehen zwischen eigenen Orten und Netztreffern: ein Ort, den
+  /// nur noch die Bewertung kennt, soll in der Suche nicht fehlen.
+  List<SearchResult> _reviewResults(
+    String query,
+    GeoPoint center,
+    GeoBounds? within,
+  ) {
+    if (!_state.showReviewPoints || _reviewPoints.isEmpty) return const [];
+    final l10n = AppLocalizations.of(context);
+    return matchingReviewPoints(_reviewPoints, query, within: within)
+        .map(
+          (point) => SearchResult(
+            label: point.name,
+            subtitle: l10n.reviewPointResult,
+            point: point.point,
+            categoryId: 'other',
+            source: 'mangrove',
+            distanceMeters: distanceMeters(center, point.point),
+          ),
+        )
+        .toList();
+  }
+
+  /// Ein eigener Ort oder Bewertungspunkt verdrängt den gleichnamigen
+  /// Netztreffer an derselben Stelle – sonst stünde der Ort zweimal in der
+  /// Liste.
+  List<SearchResult> _mergeResults(
+    List<SearchResult> own,
+    List<SearchResult> review,
+    List<SearchResult> remote,
+  ) {
+    bool samePlace(SearchResult a, SearchResult b) =>
+        normalizeSearchText(a.label) == normalizeSearchText(b.label) &&
+        distanceMeters(a.point, b.point) < 50;
+
+    final reviewKept = review
+        .where((result) => !own.any((place) => samePlace(place, result)))
+        .toList();
+    final remoteKept = remote
+        .where((result) =>
+            !own.any((place) => samePlace(place, result)) &&
+            !reviewKept.any((place) => samePlace(place, result)))
+        .toList();
+    return [...own, ...reviewKept, ...remoteKept];
   }
 
   Future<void> _selectResult(int index) async {
