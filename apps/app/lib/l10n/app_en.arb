@@ -77,6 +77,25 @@
   "ratingOfFive": "{rating} of 5",
   "noteHintReview": "What did you notice?",
   "saveReview": "Save privately",
+  "addImages": "Add photos",
+  "addImagesOwn": "Choose a photo",
+  "addImagesLimit": "At most five photos per review.",
+  "addImagesFromPrivate": "Take from private review ({count})",
+  "@addImagesFromPrivate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addImagesFromPublished": "Take from published review ({count})",
+  "@addImagesFromPublished": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "notSavedYet": "Not saved yet",
   "savedStatus": "Saved",
   "tapStarsHint": "Tap stars and write a note",
@@ -502,7 +521,7 @@
   },
   "publishOpinionTooLong": "The note is longer than 1000 characters – Mangrove accepts at most 1000.",
   "publishConsentTitle": "Publish to Mangrove?",
-  "publishConsentBody": "What this card holds is signed with your key and submitted publicly. Your private review above stays untouched.\n\nLicence: CC BY-SA 4.0. Others may reuse the review, including commercially, as long as they credit the source and share adaptations under the same licence. Mangrove allows only CC BY 4.0, CC BY-SA 4.0 and CC BY-SA 3.0.\n\nUnder the same key your further reviews appear as one person. Deleting later removes the review from Mangrove, but not from copies others have already fetched.",
+  "publishConsentBody": "What this card holds is signed with your key and submitted publicly. Your private review above stays untouched.\n\nPhotos in this card go to Mangrove's file service and are public afterwards. They are re-encoded before upload, which removes all metadata (EXIF, GPS, camera and capture time).\n\nLicence: CC BY-SA 4.0. Others may reuse the review, including commercially, as long as they credit the source and share adaptations under the same licence. Mangrove allows only CC BY 4.0, CC BY-SA 4.0 and CC BY-SA 3.0.\n\nUnder the same key your further reviews appear as one person. Deleting later removes the review from Mangrove, but not from copies others have already fetched.",
   "publishConsentAccept": "Agree and publish",
   "publishLicense": "View licence",
   "backupRequiredTitle": "Back up your signing key",

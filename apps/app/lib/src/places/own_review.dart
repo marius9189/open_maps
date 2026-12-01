@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../storage/review_image_files.dart';
+import '../widgets/review_images_add.dart';
 import '../widgets/stars.dart';
 
 /// Eigene, private Bewertung eines Ortes: Sterne und Notiz, ausdrücklich
@@ -14,10 +16,18 @@ class OwnReviewSection extends StatefulWidget {
     super.key,
     required this.place,
     required this.onSave,
+    this.publishedImages = const [],
+    this.imageFiles = const BrowserReviewImageFiles(),
   });
 
   final Place place;
   final Future<void> Function(Place place) onSave;
+
+  /// Bilder der eigenen veröffentlichten Bewertung, zum Übernehmen.
+  final List<ReviewImage> publishedImages;
+
+  /// Dateiauswahl; Tests setzen eine eigene Umsetzung ein.
+  final ReviewImageFiles imageFiles;
 
   @override
   State<OwnReviewSection> createState() => _OwnReviewSectionState();
@@ -26,15 +36,26 @@ class OwnReviewSection extends StatefulWidget {
 class _OwnReviewSectionState extends State<OwnReviewSection> {
   late final TextEditingController _text;
   late int? _rating;
+  late List<ReviewImage> _images;
   late Place _place;
 
   bool get _dirty =>
       _rating != _place.myRating ||
-      _text.text.trim() != (_place.note ?? '');
+      _text.text.trim() != (_place.note ?? '') ||
+      !_sameImages(_images, _place.images);
+
+  static bool _sameImages(List<ReviewImage> a, List<ReviewImage> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 
   Place get _next => widget.place.copyWith(
         myRating: _rating,
         note: _text.text.trim().isEmpty ? null : _text.text.trim(),
+        images: _images,
       );
 
   @override
@@ -42,6 +63,7 @@ class _OwnReviewSectionState extends State<OwnReviewSection> {
     super.initState();
     _place = widget.place;
     _rating = _place.myRating;
+    _images = _place.images;
     _text = TextEditingController(text: _place.note ?? '')
       ..addListener(() => setState(() {}));
   }
@@ -52,6 +74,7 @@ class _OwnReviewSectionState extends State<OwnReviewSection> {
     if (widget.place.id != _place.id) {
       _place = widget.place;
       _rating = _place.myRating;
+      _images = _place.images;
       _text.text = _place.note ?? '';
       return;
     }
@@ -59,6 +82,7 @@ class _OwnReviewSectionState extends State<OwnReviewSection> {
     // solange hier nichts Ungespeichertes steht.
     if (!_dirty && widget.place.updatedAt != _place.updatedAt) {
       _place = widget.place;
+      _images = _place.images;
     }
   }
 
@@ -157,6 +181,17 @@ class _OwnReviewSectionState extends State<OwnReviewSection> {
                 alignLabelWithHint: true,
                 border: const OutlineInputBorder(),
               ),
+            ),
+            ReviewImagesEditor(
+              images: _images,
+              transferable: widget.publishedImages,
+              transferLabel: l10n.addImagesFromPublished(
+                widget.publishedImages.length,
+              ),
+              pick: () => widget.imageFiles.pick(
+                max: ReviewImage.maxCount - _images.length,
+              ),
+              onChanged: (next) => setState(() => _images = next),
             ),
             const SizedBox(height: 8),
             Row(

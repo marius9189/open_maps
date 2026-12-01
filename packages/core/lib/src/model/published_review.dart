@@ -1,4 +1,5 @@
 import 'json_value.dart';
+import 'review_image.dart';
 
 /// Was von einer eigenen Bewertung bei Mangrove steht.
 ///
@@ -13,6 +14,7 @@ class PublishedReview {
     required this.signature,
     required this.rating,
     this.opinion,
+    this.images = const [],
     required this.publishedAt,
     this.editedAt,
     this.deletedAt,
@@ -29,19 +31,38 @@ class PublishedReview {
   final int rating;
   final String? opinion;
 
+  /// Was zuletzt bei Mangrove an Bildern eingereicht wurde.
+  final List<ReviewImage> images;
+
   final DateTime publishedAt;
   final DateTime? editedAt;
   final DateTime? deletedAt;
 
   bool get isDeleted => deletedAt != null;
 
-  /// Ob [rating] und [opinion] von dieser Fassung abweichen.
-  bool differsFrom({required int rating, String? opinion}) =>
-      this.rating != rating || (this.opinion ?? '') != (opinion ?? '');
+  /// Ob [rating], [opinion] oder [images] von dieser Fassung abweichen.
+  /// Ohne [images] wird nur der Text verglichen.
+  bool differsFrom({
+    required int rating,
+    String? opinion,
+    List<ReviewImage>? images,
+  }) =>
+      this.rating != rating ||
+      (this.opinion ?? '') != (opinion ?? '') ||
+      (images != null && !_sameImages(this.images, images));
+
+  static bool _sameImages(List<ReviewImage> a, List<ReviewImage> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 
   PublishedReview copyWith({
     int? rating,
     Object? opinion = _unset,
+    List<ReviewImage>? images,
     DateTime? editedAt,
     DateTime? deletedAt,
   }) =>
@@ -50,6 +71,7 @@ class PublishedReview {
         signature: signature,
         rating: rating ?? this.rating,
         opinion: opinion == _unset ? this.opinion : opinion as String?,
+        images: images ?? this.images,
         publishedAt: publishedAt,
         editedAt: editedAt ?? this.editedAt,
         deletedAt: deletedAt ?? this.deletedAt,
@@ -60,6 +82,8 @@ class PublishedReview {
         'signature': signature,
         'rating': rating,
         if (opinion != null) 'opinion': opinion,
+        if (images.isNotEmpty)
+          'images': [for (final image in images) image.toJson()],
         'publishedAt': publishedAt.toIso8601String(),
         if (editedAt != null) 'editedAt': editedAt!.toIso8601String(),
         if (deletedAt != null) 'deletedAt': deletedAt!.toIso8601String(),
@@ -78,6 +102,7 @@ class PublishedReview {
       signature: signature,
       rating: rating.toInt(),
       opinion: stringValue(json['opinion']),
+      images: ReviewImage.listFromJson(json['images']),
       publishedAt: _date(json['publishedAt']) ?? epoch,
       editedAt: _date(json['editedAt']),
       deletedAt: _date(json['deletedAt']),

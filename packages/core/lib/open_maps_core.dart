@@ -18,6 +18,7 @@ export 'src/model/poi_report.dart';
 export 'src/model/provider_profile.dart';
 export 'src/model/published_review.dart';
 export 'src/model/review.dart';
+export 'src/model/review_image.dart';
 export 'src/model/review_summary.dart';
 export 'src/model/wiki_article.dart';
 export 'src/oauth/pkce.dart';

@@ -278,6 +278,25 @@ class AppLocalizationsDe extends AppLocalizations {
   String get saveReview => 'Privat speichern';
 
   @override
+  String get addImages => 'Bilder hinzufügen';
+
+  @override
+  String get addImagesOwn => 'Eigenes Bild auswählen';
+
+  @override
+  String get addImagesLimit => 'Höchstens fünf Bilder je Bewertung.';
+
+  @override
+  String addImagesFromPrivate(int count) {
+    return 'Aus privater Bewertung übernehmen ($count)';
+  }
+
+  @override
+  String addImagesFromPublished(int count) {
+    return 'Aus veröffentlichter Bewertung übernehmen ($count)';
+  }
+
+  @override
   String get notSavedYet => 'Noch nicht gespeichert';
 
   @override
@@ -1159,7 +1178,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get publishConsentBody =>
-      'Was in dieser Karte steht, wird mit deinem Schlüssel signiert und öffentlich eingereicht. Deine private Bewertung oben bleibt unberührt.\n\nLizenz: CC BY-SA 4.0. Andere dürfen die Bewertung weiterverwenden, auch kommerziell, wenn sie die Quelle nennen und Bearbeitungen unter derselben Lizenz teilen. Mangrove lässt nur CC BY 4.0, CC BY-SA 4.0 und CC BY-SA 3.0 zu.\n\nUnter demselben Schlüssel erscheinen deine weiteren Bewertungen als eine Person. Löschen entfernt sie später bei Mangrove, nicht aber aus Kopien, die andere schon geladen haben.';
+      'Was in dieser Karte steht, wird mit deinem Schlüssel signiert und öffentlich eingereicht. Deine private Bewertung oben bleibt unberührt.\n\nBilder in dieser Karte gehen an Mangroves Dateidienst und sind danach öffentlich. Vor dem Hochladen werden sie neu geschrieben; dabei fallen alle Metadaten weg (EXIF, GPS, Kamera, Aufnahmezeit).\n\nLizenz: CC BY-SA 4.0. Andere dürfen die Bewertung weiterverwenden, auch kommerziell, wenn sie die Quelle nennen und Bearbeitungen unter derselben Lizenz teilen. Mangrove lässt nur CC BY 4.0, CC BY-SA 4.0 und CC BY-SA 3.0 zu.\n\nUnter demselben Schlüssel erscheinen deine weiteren Bewertungen als eine Person. Löschen entfernt sie später bei Mangrove, nicht aber aus Kopien, die andere schon geladen haben.';
 
   @override
   String get publishConsentAccept => 'Einverstanden, veröffentlichen';

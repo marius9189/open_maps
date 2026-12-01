@@ -77,12 +77,14 @@ class PublishedReviewStore extends ChangeNotifier {
         signature: review.id,
         rating: review.rating.round(),
         opinion: review.opinion,
+        images: review.images,
         publishedAt: same ? existing.publishedAt : review.createdAt,
         editedAt: same ? existing.editedAt : null,
       );
       if (same && existing.differsFrom(
             rating: record.rating,
             opinion: record.opinion,
+            images: record.images,
           )) {
         // Inhalt geändert, seit wir ihn zuletzt gesehen haben: die Uhr der
         // Bewertung wandert mit, die der Veröffentlichung bleibt.

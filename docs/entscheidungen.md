@@ -324,6 +324,19 @@ stehen im [README](../README.md).
   überschreibt. Die öffentliche Fassung liegt in `PublishedReviewStore` unter
   `mangrove.published`, nach Subjekt geordnet, und trägt die Kennung der
   Bewertung (den dritten Teil ihres JWT).
+- **Bilder gehören zu genau einer der beiden Bewertungen.** Die private
+  Bewertung trägt ihre Bilder in `Place.images`, die veröffentlichte in
+  `PublishedReview.images`. Die privaten hängen am Ort und wandern deshalb in
+  Export und Import; die veröffentlichten sind bei Mangrove kanonisch und
+  kommen über den Abgleich zurück. Mangrove liest Bilder als Objekte mit `src` und optionalem
+  `label` (höchstens fünf). Der Dateidialog schreibt jedes Bild über ein Canvas
+  neu als JPEG (längste Kante 1000 px). Damit fallen **alle Metadaten** weg –
+  EXIF, GPS, Kamera und Aufnahmezeit –, bevor ein Bild gespeichert oder zu
+  `files.mangrove.reviews` hochgeladen wird. Der Upload läuft beim
+  Veröffentlichen im selben Versuch wie das Signieren; erst danach steht die
+  öffentliche Adresse in der Bewertung. Über „Bilder hinzufügen" lässt sich die
+  jeweils andere Seite ausdrücklich übernehmen, aber nur, wenn dort Bilder
+  liegen – die private Bewertung wird nie stillschweigend mitveröffentlicht.
 - **Ändern und Löschen** laufen über `urn:maresi:<Kennung>` mit demselben
   Schlüssel: `action: "edit"` nennt immer die **ursprüngliche** Bewertung, nie
   eine frühere Änderung, `action: "delete"` entfernt sie. Eine gelöschte

@@ -11,6 +11,7 @@ import 'package:pointycastle/random/fortuna_random.dart';
 import 'package:pointycastle/signers/ecdsa_signer.dart';
 
 import '../model/review.dart';
+import '../model/review_image.dart';
 
 /// Ein Signaturschlüssel für Mangrove-Bewertungen: ES256, also ECDSA über
 /// P-256 mit SHA-256. Der private Teil signiert, der öffentliche steht als
@@ -164,6 +165,7 @@ class ReviewIdentity {
     required String subject,
     required int rating,
     String? opinion,
+    List<ReviewImage> images = const [],
     String? nickname,
     DateTime? iat,
     String? clientId,
@@ -173,6 +175,7 @@ class ReviewIdentity {
       sub: subject,
       rating: rating,
       opinion: _checkedOpinion(opinion),
+      images: _checkedImages(images),
       nickname: _checkedNickname(nickname),
       iat: iat,
       clientId: clientId,
@@ -186,6 +189,7 @@ class ReviewIdentity {
     required String signature,
     required int rating,
     String? opinion,
+    List<ReviewImage> images = const [],
     String? nickname,
     DateTime? iat,
     String? clientId,
@@ -195,6 +199,7 @@ class ReviewIdentity {
       sub: maresiSubject(signature),
       rating: rating,
       opinion: _checkedOpinion(opinion),
+      images: _checkedImages(images),
       nickname: _checkedNickname(nickname),
       action: 'edit',
       iat: iat,
@@ -234,6 +239,44 @@ class ReviewIdentity {
     return text;
   }
 
+  /// Mangrove nimmt nur öffentlich erreichbare Adressen an. Lokale Bilder
+  /// müssen vor dem Signieren hochgeladen sein; ein `data:`-URI würde sonst
+  /// ungeprüft in der Bewertung landen.
+  static List<ReviewImage> _checkedImages(List<ReviewImage> images) {
+    if (images.length > ReviewImage.maxCount) {
+      throw ArgumentError.value(
+        images.length,
+        'images',
+        'Mangrove nimmt höchstens ${ReviewImage.maxCount} Bilder',
+      );
+    }
+    final checked = <ReviewImage>[];
+    for (final image in images) {
+      final src = image.src.trim();
+      if (!src.startsWith('http://') && !src.startsWith('https://')) {
+        throw ArgumentError.value(
+          src,
+          'images',
+          'Bilder brauchen eine öffentliche Adresse',
+        );
+      }
+      final label = image.label?.trim();
+      if (label != null && label.length > ReviewImage.maxLabelLength) {
+        throw ArgumentError.value(
+          label.length,
+          'images',
+          'Der Alternativtext darf höchstens '
+              '${ReviewImage.maxLabelLength} Zeichen haben',
+        );
+      }
+      checked.add(ReviewImage(
+        src: src,
+        label: label == null || label.isEmpty ? null : label,
+      ));
+    }
+    return checked;
+  }
+
   static String? _checkedNickname(String? nickname) {
     final name = nickname?.trim();
     if (name != null && name.length > maxNicknameLength) {
@@ -251,6 +294,7 @@ class ReviewIdentity {
     required String sub,
     int? rating,
     String? opinion,
+    List<ReviewImage> images = const [],
     String? nickname,
     String? action,
     DateTime? iat,
@@ -264,6 +308,8 @@ class ReviewIdentity {
       'sub': sub,
       if (rating != null) 'rating': rating,
       if (opinion != null && opinion.isNotEmpty) 'opinion': opinion,
+      if (images.isNotEmpty)
+        'images': [for (final image in images) image.toJson()],
       if (action != null) 'action': action,
       if (withMetadata)
         'metadata': <String, dynamic>{

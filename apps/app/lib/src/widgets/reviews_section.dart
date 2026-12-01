@@ -5,6 +5,7 @@ import 'package:open_maps_core/open_maps_core.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../reviews/review_events.dart';
 import 'attribution.dart';
+import 'review_images.dart';
 import 'stars.dart';
 
 /// Bewertungen zu einem Subjekt, gelesen aus Mangrove.
@@ -156,6 +157,10 @@ class _ReviewTile extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodyMedium,
             ),
+          if (review.images.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            ReviewImageStrip(images: review.images, size: 72),
+          ],
           const SizedBox(height: 2),
           Text(
             [

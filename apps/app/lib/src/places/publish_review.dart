@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../config/services.dart';
+import '../reviews/mangrove_images.dart';
 import '../reviews/mangrove_publisher.dart';
 import '../reviews/mangrove_reviews.dart';
 import '../reviews/passphrase_dialog.dart';
@@ -13,7 +14,10 @@ import '../reviews/published_review_store.dart';
 import '../reviews/review_identity_store.dart';
 import '../settings/settings_sheet.dart';
 import '../storage/backup_files.dart';
+import '../storage/review_image_files.dart';
 import '../widgets/progress_dialog.dart';
+import '../widgets/review_images.dart';
+import '../widgets/review_images_add.dart';
 import '../widgets/stars.dart';
 
 /// Die eigene Bewertung bei Mangrove: veröffentlichen, ändern, löschen.
@@ -39,6 +43,7 @@ class PublishReviewSection extends StatefulWidget {
     this.client,
     this.services = const Services(),
     this.files = const BrowserBackupFiles(),
+    this.imageFiles = const BrowserReviewImageFiles(),
   });
 
   final Place place;
@@ -72,6 +77,9 @@ class PublishReviewSection extends StatefulWidget {
   /// Nur für Tests: der Dateidialog für die Sicherung.
   final BackupFiles files;
 
+  /// Dateiauswahl für Bilder; Tests setzen eine eigene Umsetzung ein.
+  final ReviewImageFiles imageFiles;
+
   @override
   State<PublishReviewSection> createState() => _PublishReviewSectionState();
 }
@@ -79,6 +87,7 @@ class PublishReviewSection extends StatefulWidget {
 class _PublishReviewSectionState extends State<PublishReviewSection> {
   late final TextEditingController _opinion;
   int? _stars;
+  List<ReviewImage> _images = const [];
   String? _subject;
   PublishedReview? _record;
   bool _busy = false;
@@ -153,6 +162,9 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
     _stars = active?.rating ?? (record == null ? place.myRating : null);
     final text = active?.opinion ?? (record == null ? place.note : null);
     _opinion.text = text ?? '';
+    // Bilder werden nicht vorbelegt: die privaten Fotos gehen erst auf
+    // ausdrücklichen Wunsch mit („Aus privater Bewertung übernehmen“).
+    _images = active?.images ?? const [];
   }
 
   /// Ob die Felder von dem abweichen, was bei Mangrove steht.
@@ -163,6 +175,7 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
         : active.differsFrom(
             rating: _stars ?? 0,
             opinion: _opinion.text.trim(),
+            images: _images,
           );
   }
 
@@ -295,16 +308,24 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
       if (!weiter || !mounted) return;
     }
 
-    final draft = ReviewDraft(
-      subject: _placeSubject,
-      rating: stars,
-      opinion: text.isEmpty ? null : text,
-      createdAt: DateTime.now().toUtc(),
-    );
     final record = _active;
 
     await _run(
       () async {
+        // Lokale Bilder zuerst zu Mangrove; was schon dort liegt, bleibt.
+        // Der Upload läuft im selben Versuch wie das Signieren, damit ein
+        // Fehler als Meldung ankommt und keine halbe Bewertung rausgeht.
+        final images = await MangroveImageUploader(
+          client: _client,
+          services: widget.services,
+        ).uploadAll(_images);
+        final draft = ReviewDraft(
+          subject: _placeSubject,
+          rating: stars,
+          opinion: text.isEmpty ? null : text,
+          createdAt: DateTime.now().toUtc(),
+          images: images,
+        );
         // Der Zugriff auf den Schlüssel gehört **in** den Versuch: was hier
         // schiefgeht, muss als Meldung ankommen und nicht stumm bleiben.
         final publisher = MangrovePublisher(
@@ -318,13 +339,25 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
           final signature = await publisher.submit(draft);
           return _rememberOrWarn(
             l10n,
-            () => _remember(signature, stars, text, firstTime: true),
+            () => _remember(
+              signature,
+              stars,
+              text,
+              images: images,
+              firstTime: true,
+            ),
           );
         }
         await publisher.edit(signature: record.signature, draft: draft);
         return _rememberOrWarn(
           l10n,
-          () => _remember(record.signature, stars, text, firstTime: false),
+          () => _remember(
+            record.signature,
+            stars,
+            text,
+            images: images,
+            firstTime: false,
+          ),
         );
       },
       record == null ? l10n.publishDone : l10n.publishEdited,
@@ -395,6 +428,7 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
     String signature,
     int stars,
     String text, {
+    required List<ReviewImage> images,
     required bool firstTime,
   }) async {
     final now = DateTime.now().toUtc();
@@ -404,15 +438,22 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
             signature: signature,
             rating: stars,
             opinion: text.isEmpty ? null : text,
+            images: images,
             publishedAt: now,
           )
         : _record!.copyWith(
             rating: stars,
             opinion: text.isEmpty ? null : text,
+            images: images,
             editedAt: now,
           );
     await widget.published.save(record);
-    if (mounted) setState(() => _record = record);
+    if (mounted) {
+      setState(() {
+        _record = record;
+        _images = record.images;
+      });
+    }
   }
 
   /// Der Server hat geschrieben. Scheitert das lokale Merken, ist die Bewertung
@@ -893,6 +934,23 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
               )
             else
               _preview(l10n),
+            const SizedBox(height: 8),
+            if (_editable)
+              ReviewImagesEditor(
+                images: _images,
+                transferable: widget.place.images,
+                transferLabel:
+                    l10n.addImagesFromPrivate(widget.place.images.length),
+                pick: () => widget.imageFiles.pick(
+                  max: ReviewImage.maxCount - _images.length,
+                ),
+                onChanged: (next) => setState(() {
+                  _images = next;
+                  _message = null;
+                }),
+              )
+            else if (_images.isNotEmpty)
+              ReviewImageStrip(images: _images),
             const SizedBox(height: 4),
             Wrap(
               spacing: 8,
