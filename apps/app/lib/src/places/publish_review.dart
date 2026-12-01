@@ -43,6 +43,7 @@ class PublishReviewSection extends StatefulWidget {
     this.wikiNameSearch = true,
     this.onWikiNameSearchChanged,
     this.onWritten,
+    this.ensurePlace,
     this.client,
     this.services = const Services(),
     this.files = const BrowserBackupFiles(),
@@ -74,6 +75,10 @@ class PublishReviewSection extends StatefulWidget {
   /// Wird nach jedem Schreiben mit dem Subjekt gerufen, damit die Umgebung
   /// Zwischenspeicher verwerfen und Listen neu holen kann.
   final ValueChanged<String>? onWritten;
+
+  /// Speichert den Ort, bevor signiert wird – für den Editor, in dem der Ort
+  /// erst durch das Veröffentlichen zum Datensatz wird.
+  final Future<Place> Function()? ensurePlace;
 
   /// Nur für Tests: der HTTP-Client für das Einreichen.
   final http.Client? client;
@@ -365,9 +370,9 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
 
   /// Nach der ersten Veröffentlichung eines Ortes ohne OSM-Herkunft fragen,
   /// ob der Ort zusätzlich als OSM-Notiz vorgeschlagen werden soll.
-  Future<void> _maybeSuggestOsm() async {
+  Future<void> _maybeSuggestOsm(Place place) async {
     final state = widget.state;
-    if (state == null || widget.place.sourceRef != null) return;
+    if (state == null || place.sourceRef != null) return;
     final l10n = AppLocalizations.of(context);
     final yes = await showDialog<bool>(
       context: context,
@@ -390,12 +395,12 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
     await showReportSheet(
       context: context,
       state: state,
-      title: widget.place.name,
-      point: GeoPoint(widget.place.lat, widget.place.lon),
-      placeId: widget.place.id,
-      categoryId: widget.place.categoryId,
+      title: place.name,
+      point: GeoPoint(place.lat, place.lon),
+      placeId: place.id,
+      categoryId: place.categoryId,
       newPlace: true,
-      attributes: widget.place.osmAttributes,
+      attributes: place.osmAttributes,
     );
   }
 
@@ -424,6 +429,20 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
     // Der Inhalt geht öffentlich: erst zustimmen, dann signieren.
     if (!await _consent()) return;
     if (!mounted) return;
+
+    Place place = widget.place;
+    final ensurePlace = widget.ensurePlace;
+    if (ensurePlace != null) {
+      try {
+        place = await ensurePlace();
+      } catch (error) {
+        if (mounted) {
+          setState(() => _error = AppLocalizations.of(context).publishFailed('$error'));
+        }
+        return;
+      }
+      if (!mounted) return;
+    }
 
     if (!await _ensureUnlocked()) return;
     if (!mounted) return;
@@ -490,7 +509,7 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
       record == null ? l10n.publishDone : l10n.publishEdited,
     );
     if (record == null && _error == null && _record != null && mounted) {
-      await _maybeSuggestOsm();
+      await _maybeSuggestOsm(place);
     }
   }
 

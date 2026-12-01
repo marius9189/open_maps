@@ -5,9 +5,12 @@ import '../../l10n/generated/app_localizations.dart';
 import '../app_state.dart';
 import '../categories.dart';
 import '../reports/report_sheet.dart';
+import '../reviews/mangrove_reviews.dart';
+import '../reviews/review_events.dart';
 import '../widgets/section_header.dart';
 import '../widgets/stars.dart';
 import 'detail_sheets.dart';
+import 'publish_review.dart';
 
 Future<void> showPlaceEditor({
   required BuildContext context,
@@ -74,6 +77,15 @@ class _PlaceEditorState extends State<_PlaceEditor> {
   late bool _visited;
   bool _nameError = false;
 
+  /// Stabile Kennung für das Entwurfs-Ortsblatt, bevor der Ort gespeichert ist.
+  late final String _draftId;
+  late final DateTime _draftCreatedAt;
+
+  /// Sobald aus dem Editor heraus gespeichert wurde (auch beim Veröffentlichen
+  /// einer Mangrove-Bewertung), arbeitet der Editor auf diesem Datensatz.
+  Place? _persisted;
+  bool _savedAsDuplicate = false;
+
   @override
   void initState() {
     super.initState();
@@ -92,6 +104,8 @@ class _PlaceEditorState extends State<_PlaceEditor> {
         existing?.categoryId ?? widget.initialCategory ?? 'other';
     _rating = existing?.myRating;
     _visited = existing?.visited ?? false;
+    _draftId = existing?.id ?? newId();
+    _draftCreatedAt = existing?.createdAt ?? DateTime.now().toUtc();
   }
 
   @override
@@ -111,28 +125,26 @@ class _PlaceEditorState extends State<_PlaceEditor> {
     return value.isEmpty ? null : value;
   }
 
-  Future<void> _save({bool propose = false}) async {
+  /// Der Ort, wie er gerade im Formular steht – noch nicht gespeichert.
+  /// Basis ist der vorhandene/gespeicherte Datensatz oder ein stabiler Entwurf.
+  Place _currentPlace() {
     final name = _name.text.trim();
-    if (name.isEmpty) {
-      setState(() => _nameError = true);
-      return;
-    }
-
-    final duplicate = widget.state.duplicateOf(widget.point, name);
-    final base = widget.existing ?? duplicate;
+    final base = widget.existing ??
+        _persisted ??
+        Place(
+          id: _draftId,
+          lat: widget.point.lat,
+          lon: widget.point.lon,
+          name: name.isEmpty ? 'Ort' : name,
+          categoryId: _category,
+          source: widget.initialSource,
+          sourceRef: widget.initialSourceRef,
+          createdAt: _draftCreatedAt,
+          updatedAt: _draftCreatedAt,
+        );
     final note = _note.text.trim();
-
-    final place = (base ??
-            Place.create(
-              lat: widget.point.lat,
-              lon: widget.point.lon,
-              name: name,
-              categoryId: _category,
-              source: widget.initialSource,
-              sourceRef: widget.initialSourceRef,
-            ))
-        .copyWith(
-      name: name,
+    return base.copyWith(
+      name: name.isEmpty ? base.name : name,
       categoryId: _category,
       note: note.isEmpty ? null : note,
       myRating: _rating,
@@ -142,11 +154,48 @@ class _PlaceEditorState extends State<_PlaceEditor> {
       phone: _text(_phone),
       openingHours: _text(_hours),
     );
+  }
 
+  /// Speichert den aktuellen Stand, ohne den Editor zu schließen. Wird auch
+  /// vom Mangrove-Block gebraucht: Erst muss der Ort existieren, dann darf
+  /// seine Bewertung signiert werden.
+  Future<Place> _persist() async {
+    final name = _name.text.trim();
+    if (name.isEmpty) {
+      throw StateError('Der Ort braucht einen Namen.');
+    }
+    final duplicate = widget.state.duplicateOf(widget.point, name);
+    final wasDuplicate = widget.existing == null &&
+        _persisted == null &&
+        duplicate != null;
+    // Die Dublettenregel ergibt den vorhandenen Datensatz (samt OSM-Herkunft);
+    // ohne sie entstünde beim Speichern ein zweiter Ort.
+    if (wasDuplicate) _persisted = duplicate;
+    final place = _currentPlace();
     await widget.state.save(place);
+    _persisted = place;
+    _savedAsDuplicate = wasDuplicate;
+    return place;
+  }
+
+  Future<void> _save({bool propose = false}) async {
+    final name = _name.text.trim();
+    if (name.isEmpty) {
+      setState(() => _nameError = true);
+      return;
+    }
+
+    final Place place;
+    try {
+      place = await _persist();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _nameError = true);
+      return;
+    }
     if (!mounted) return;
     final l10n = AppLocalizations.of(context);
-    final message = duplicate != null && widget.existing == null
+    final message = _savedAsDuplicate
         ? l10n.savedDuplicate(name)
         : l10n.savedToast;
     final navigator = Navigator.of(context);
@@ -214,6 +263,20 @@ class _PlaceEditorState extends State<_PlaceEditor> {
     Navigator.of(context).pop();
   }
 
+  /// Nach einem Schreiben aus dem Editor: dieselben Zwischenspeicher wie im
+  /// Ortsblatt verwerfen.
+  void _forgetCachedReviews(String subject) {
+    final reviews = widget.state.reviews;
+    if (reviews is ReviewCacheInvalidator) {
+      (reviews as ReviewCacheInvalidator).invalidate(subject);
+    }
+    final summaries = widget.state.summaries;
+    if (summaries is ReviewCacheInvalidator) {
+      (summaries as ReviewCacheInvalidator).invalidate(subject);
+    }
+    reviewWritten();
+  }
+
   /// Eine Angabe: Adresse, Website, Telefon, Öffnungszeiten.
   Widget _field(TextEditingController controller, String label) => TextField(
     controller: controller,
@@ -257,9 +320,9 @@ class _PlaceEditorState extends State<_PlaceEditor> {
                 errorText: _nameError ? l10n.nameRequired : null,
                 border: const OutlineInputBorder(),
               ),
-              onChanged: (_) {
-                if (_nameError) setState(() => _nameError = false);
-              },
+              onChanged: (_) => setState(() {
+                if (_nameError) _nameError = false;
+              }),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
@@ -297,6 +360,17 @@ class _PlaceEditorState extends State<_PlaceEditor> {
               },
             ),
             SectionHeader(
+              l10n.reportNewPlaceDetails,
+              icon: Icons.info_outline,
+            ),
+            _field(_address, l10n.reportAddressLabel),
+            const SizedBox(height: 8),
+            _field(_website, l10n.reportWebsiteLabel),
+            const SizedBox(height: 8),
+            _field(_phone, l10n.reportPhoneLabel),
+            const SizedBox(height: 8),
+            _field(_hours, l10n.reportHoursLabel),
+            SectionHeader(
               l10n.privateReviewSection,
               icon: Icons.rate_review_outlined,
             ),
@@ -311,6 +385,7 @@ class _PlaceEditorState extends State<_PlaceEditor> {
               maxLines: 5,
               maxLength: maxReviewTextLength,
               textCapitalization: TextCapitalization.sentences,
+              onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 labelText: l10n.noteLabel,
                 hintText: l10n.noteHintEditor,
@@ -318,17 +393,27 @@ class _PlaceEditorState extends State<_PlaceEditor> {
                 alignLabelWithHint: true,
               ),
             ),
-            SectionHeader(
-              l10n.reportNewPlaceDetails,
-              icon: Icons.info_outline,
-            ),
-            _field(_address, l10n.reportAddressLabel),
-            const SizedBox(height: 8),
-            _field(_website, l10n.reportWebsiteLabel),
-            const SizedBox(height: 8),
-            _field(_phone, l10n.reportPhoneLabel),
-            const SizedBox(height: 8),
-            _field(_hours, l10n.reportHoursLabel),
+            if (_name.text.trim().isNotEmpty &&
+                widget.state.identity != null &&
+                widget.state.published != null) ...[
+              const SizedBox(height: 8),
+              PublishReviewSection(
+                place: _currentPlace(),
+                state: widget.state,
+                identity: widget.state.identity!,
+                published: widget.state.published!,
+                services: widget.state.services,
+                syncSource: ownReviewSourceOf(widget.state.reviews),
+                locale: widget.state.locale,
+                onLocaleChanged: widget.state.setLocale,
+                wikiNearby: widget.state.wikiNearby,
+                onWikiNearbyChanged: widget.state.setWikiNearby,
+                wikiNameSearch: widget.state.wikiNameSearch,
+                onWikiNameSearchChanged: widget.state.setWikiNameSearch,
+                ensurePlace: _persist,
+                onWritten: _forgetCachedReviews,
+              ),
+            ],
             const SizedBox(height: 8),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
