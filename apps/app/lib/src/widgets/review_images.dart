@@ -145,42 +145,163 @@ class ReviewImageView extends StatelessWidget {
   }
 }
 
-/// Öffnet ein Bild in einem Dialog, mit Alternativtext als Beschriftung.
+/// Öffnet ein Bild in einem Dialog. Der Rahmen folgt dem Seitenverhältnis des
+/// Bildes, damit keine breiten Leerflächen entstehen; das X sitzt oben rechts
+/// über dem Bild.
 Future<void> showReviewImageViewer(BuildContext context, ReviewImage image) {
   return showDialog<void>(
     context: context,
-    builder: (context) => Dialog(
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Flexible(
-            child: InteractiveViewer(
-              maxScale: 5,
-              child: ReviewImageView(image: image, fit: BoxFit.contain),
-            ),
-          ),
-          if (image.label != null && image.label!.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: Text(
-                image.label!,
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-            ),
-          Align(
-            alignment: Alignment.centerRight,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-              child: TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(MaterialLocalizations.of(context).closeButtonLabel),
-              ),
-            ),
-          ),
-        ],
-      ),
-    ),
+    barrierColor: Colors.black87,
+    builder: (_) => _ReviewImageViewerDialog(image: image),
   );
+}
+
+class _ReviewImageViewerDialog extends StatefulWidget {
+  const _ReviewImageViewerDialog({required this.image});
+
+  final ReviewImage image;
+
+  @override
+  State<_ReviewImageViewerDialog> createState() =>
+      _ReviewImageViewerDialogState();
+}
+
+class _ReviewImageViewerDialogState extends State<_ReviewImageViewerDialog> {
+  ImageStream? _stream;
+  ImageStreamListener? _listener;
+  Size? _size;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final provider = _providerOf(widget.image);
+    final stream = provider.resolve(ImageConfiguration.empty);
+    final listener = ImageStreamListener(
+      (info, _) {
+        if (!mounted) return;
+        setState(() {
+          _size = Size(
+            info.image.width.toDouble(),
+            info.image.height.toDouble(),
+          );
+        });
+      },
+      onError: (error, stack) {
+        if (!mounted) return;
+        setState(() => _failed = true);
+      },
+    );
+    _stream = stream;
+    _listener = listener;
+    stream.addListener(listener);
+  }
+
+  @override
+  void dispose() {
+    final stream = _stream;
+    final listener = _listener;
+    if (stream != null && listener != null) stream.removeListener(listener);
+    super.dispose();
+  }
+
+  static ImageProvider _providerOf(ReviewImage image) {
+    final bytes = ReviewImageView._dataBytes(image.src);
+    if (bytes != null) return MemoryImage(bytes);
+    return NetworkImage(
+      image.src,
+      webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final screen = MediaQuery.sizeOf(context);
+    final maxWidth = screen.width * 0.92;
+    final maxHeight = screen.height * 0.92;
+    final size = _size;
+
+    final Widget content;
+    if (size != null && size.width > 0 && size.height > 0) {
+      content = ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxWidth, maxHeight: maxHeight),
+        child: AspectRatio(
+          aspectRatio: size.width / size.height,
+          child: _frame(context, _ViewImageViewer(image: widget.image)),
+        ),
+      );
+    } else {
+      content = SizedBox(
+        width: maxWidth.clamp(280.0, 360.0).toDouble(),
+        height: 280,
+        child: _frame(
+          context,
+          Center(
+            child: _failed
+                ? const Icon(Icons.broken_image_outlined, size: 36)
+                : const CircularProgressIndicator(),
+          ),
+        ),
+      );
+    }
+
+    return Dialog(
+      insetPadding: const EdgeInsets.all(16),
+      clipBehavior: Clip.antiAlias,
+      backgroundColor: Colors.black,
+      child: content,
+    );
+  }
+
+  Widget _frame(BuildContext context, Widget child) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        child,
+        if (widget.image.label != null && widget.image.label!.isNotEmpty)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(12, 8, 56, 8),
+              color: Colors.black54,
+              child: Text(
+                widget.image.label!,
+                style: const TextStyle(color: Colors.white),
+              ),
+            ),
+          ),
+        Positioned(
+          top: 8,
+          right: 8,
+          child: IconButton(
+            tooltip: MaterialLocalizations.of(context).closeButtonLabel,
+            onPressed: () => Navigator.pop(context),
+            style: IconButton.styleFrom(
+              backgroundColor: Colors.black54,
+              foregroundColor: Colors.white,
+            ),
+            icon: const Icon(Icons.close),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Das Bild im Dialog, ohne eigenen Rahmen; das Seitenverhältnis kommt vom
+/// Dialog selbst.
+class _ViewImageViewer extends StatelessWidget {
+  const _ViewImageViewer({required this.image});
+
+  final ReviewImage image;
+
+  @override
+  Widget build(BuildContext context) {
+    return InteractiveViewer(
+      maxScale: 5,
+      child: ReviewImageView(image: image, fit: BoxFit.contain),
+    );
+  }
 }

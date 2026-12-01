@@ -4,6 +4,7 @@ import 'package:open_maps/l10n/generated/app_localizations.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 import 'package:open_maps/src/places/own_review.dart';
 import 'package:open_maps/src/storage/review_image_files.dart';
+import 'package:open_maps/src/widgets/review_images.dart';
 
 /// Ein winziges PNG, damit die Vorschau ohne Netz auskommt.
 const _png =
@@ -126,6 +127,39 @@ void main() {
     expect(saved.single.images, const [
       ReviewImage(src: _png, label: 'Theke'),
     ]);
+  });
+
+  testWidgets('ein Bild öffnet sich groß und schließt über das X',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('de'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: OwnReviewSection(
+              place: Place.create(lat: 52.37, lon: 9.73, name: 'Café')
+                  .copyWith(images: const [ReviewImage(src: _png)]),
+              onSave: (place) async {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byType(ReviewImageView));
+    // Kein pumpAndSettle: solange das Bild noch dekodiert, dreht der
+    // Ladekreis und die Oberfläche käme nie zur Ruhe.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(find.byTooltip('Schließen'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Schließen'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(Dialog), findsNothing);
   });
 
   testWidgets('ein eigenes Bild landet in der privaten Bewertung',
