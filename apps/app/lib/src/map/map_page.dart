@@ -458,22 +458,32 @@ class _MapPageState extends State<MapPage> {
           // ruhiger als die violetten Treffer, amberfarbenen eigenen Orte und
           // der rote Punkt des offenen Blattes.
           circleRadius: [
-            'interpolate',
-            ['linear'],
-            ['zoom'],
-            12,
-            4,
-            16,
-            6,
+            'case',
+            ['==', ['get', 'closed'], 1],
+            13,
+            ['interpolate', ['linear'], ['zoom'], 12, 4, 16, 6],
           ],
+          // Geschlossene Punkte liegen oft genau auf dem heutigen Nachfolger.
+          // Deshalb nur ein dünner Ring statt einer gefüllten Fläche – der
+          // OSM-POI darunter bleibt sichtbar.
           circleColor: [
             'case',
             ['==', ['get', 'closed'], 1],
-            '#9ca3af',
+            'rgba(0,0,0,0)',
             '#0f766e',
           ],
-          circleStrokeColor: '#ffffff',
-          circleStrokeWidth: 1.2,
+          circleStrokeColor: [
+            'case',
+            ['==', ['get', 'closed'], 1],
+            '#6b7280',
+            '#ffffff',
+          ],
+          circleStrokeWidth: [
+            'case',
+            ['==', ['get', 'closed'], 1],
+            1.6,
+            1.2,
+          ],
           circleOpacity: 0.72,
         ),
         // Sobald OSM denselben Namen am selben Ort kennt, genügt der POI dort;
@@ -489,7 +499,7 @@ class _MapPageState extends State<MapPage> {
           textField: [
             'case',
             ['==', ['get', 'closed'], 1],
-            '×',
+            '',
             '*',
           ],
           textFont: const ['Noto Sans Regular'],
@@ -516,7 +526,15 @@ class _MapPageState extends State<MapPage> {
         SymbolLayerProperties(
           textField: ['get', 'name'],
           textFont: const ['Noto Sans Regular'],
-          textSize: 10,
+          textSize: [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            17,
+            0,
+            18,
+            10,
+          ],
           textColor: [
             'case',
             ['==', ['get', 'closed'], 1],
@@ -940,7 +958,14 @@ class _MapPageState extends State<MapPage> {
         final name = (props['name'] as String?)?.trim();
         final lat = (props['lat'] as num?)?.toDouble();
         final lon = (props['lon'] as num?)?.toDouble();
-        if (name != null && name.isNotEmpty && lat != null && lon != null) {
+        // Ein geschlossener Punkt ist nur ein Ring um den heutigen POI. Der
+        // Klick gehört dann dem POI; die alte Bewertung steht in der Suche.
+        final closed = _intOf(props['closed']) == 1;
+        if (!closed &&
+            name != null &&
+            name.isNotEmpty &&
+            lat != null &&
+            lon != null) {
           await showPoiDetails(
             context: context,
             state: _state,

@@ -160,11 +160,11 @@ stehen im [README](../README.md).
   erscheinen auch in der Suche, wenn ihr Name zum
   Suchtext passt – ein gleichnamiger OSM-Treffer an derselben Stelle gewinnt.
   Trägt der heutige OSM-POI dort einen anderen Namen und kennt seine Historie
-  den alten, wird der Punkt grau und der Treffer sagt „dauerhaft geschlossen ·
-  seit … nicht mehr in OSM“ (Beispiel: derselbe OSM-Knoten 11174608800 war bis
-  Januar 2026 „Wilma Wunder“ und heißt seit Mai 2026 „Mezem“). Die Punkte
-  werden bewusst **nicht** mit OSM-POIs zusammengeführt; Antippen
-  öffnet die Bewertungen. Der Schalter steht unter
+  den alten, wird der Punkt zu einem dünnen grauen **Ring** um den heutigen
+  POI – der POI darunter bleibt sichtbar und antippbar; die Bewertung steht in
+  der Suche. Beispiel: derselbe OSM-Knoten 11174608800 war bis Januar 2026
+  „Wilma Wunder“ und heißt seit Mai 2026 „Mezem“. Die Punkte werden bewusst
+  **nicht** mit OSM-POIs zusammengeführt. Der Schalter steht unter
   „Mangrove-Bewertungen“ in den Einstellungen, ist standardmäßig an und wandert
   als `showReviewPoints` durch Export und Import.
 - **OSM-Historie beweist keine Schließung.** Sie zeigt, wann ein Objekt
