@@ -34,6 +34,7 @@
   "placeGone": "This place is no longer saved.",
   "visited": "Visited",
   "edit": "Edit",
+  "moreActions": "More actions",
   "reviews": "Reviews",
   "remember": "Save",
   "savedReviewPrivate": "Saved as a place. Your review stays private.",
@@ -48,6 +49,12 @@
   "nameRequired": "Please enter a name",
   "categoryLabel": "Category",
   "yourStarsPrivate": "Your stars (private)",
+  "placeSection": "Place",
+  "privateReviewSection": "Your review (private)",
+  "discardDraftTitle": "Discard draft?",
+  "discardDraftBody": "The details for this place have not been saved yet.",
+  "discardDraftKeep": "Keep editing",
+  "discardDraftDiscard": "Discard",
   "noteHintEditor": "What do you want to remember?",
   "coordsPrivate": "{lat}, {lon} · private, this device only",
   "savedDuplicate": "“{name}” already existed here – updated.",
@@ -73,10 +80,28 @@
   "emptyRoot": "Nothing saved yet. Tap a place on the map.",
   "yourReview": "Your review",
   "private": "private",
-  "noStars": "No stars yet",
   "ratingOfFive": "{rating} of 5",
   "noteHintReview": "What did you notice?",
   "saveReview": "Save privately",
+  "addImages": "Add photos",
+  "addImagesOwn": "Choose a photo",
+  "addImagesLimit": "At most five photos per review.",
+  "addImagesFromPrivate": "Take from private review ({count})",
+  "@addImagesFromPrivate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addImagesFromPublished": "Take from published review ({count})",
+  "@addImagesFromPublished": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "notSavedYet": "Not saved yet",
   "savedStatus": "Saved",
   "tapStarsHint": "Tap stars and write a note",
@@ -95,6 +120,13 @@
   "wheelchairYes": "yes",
   "wheelchairLimited": "limited",
   "wheelchairNo": "no",
+  "sectionOsmInfo": "OSM info",
+  "privateLabel": "Private",
+  "mangroveSection": "At Mangrove",
+  "reviewsOthers": "Reviews from others",
+  "sources": "Sources",
+  "wikiMoreArticles": "{count, plural, =1{One more article} other{{count} more articles}}",
+  "wikiFewerArticles": "Show fewer",
   "wikipedia": "Wikipedia nearby",
   "wikiAttribution": "Content from Wikipedia · CC BY-SA 4.0",
   "wikiLoadMore": "Load more",
@@ -207,6 +239,30 @@
   "publishReviewAction": "Publish",
   "publishReviewHint": "Stars and note go public to Mangrove. Your key stays on this device.",
   "publishSeparate": "Your public review. It sits separately from the private one above and can be changed or deleted here.",
+  "publishNotOsmHint": "This place is not in OpenStreetMap. The review appears as a Mangrove review point, not as an OSM POI.",
+  "publishDuplicateOsmTitle": "Place already in OpenStreetMap?",
+  "publishDuplicateOsmBody": "“{name}” already exists here as an OSM POI. Better review it there instead of creating a second point.",
+  "@publishDuplicateOsmBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "publishDuplicateReviewTitle": "Review already exists?",
+  "publishDuplicateReviewBody": "There is already a Mangrove review for “{name}” here. Another one would create a second review point.",
+  "@publishDuplicateReviewBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "publishDuplicateContinue": "Publish anyway",
+  "publishSuggestOsmTitle": "Also suggest to OpenStreetMap?",
+  "publishSuggestOsmBody": "The place is missing from OpenStreetMap. Should a note with name, category and position be sent there? OSM contributors will check it.",
+  "publishSuggestOsmAction": "Suggest",
+  "publishSuggestOsmLater": "Not now",
   "publishOpinionHint": "What should others read?",
   "publishPreview": "Preview",
   "publishNoText": "No text",
@@ -309,6 +365,17 @@
   "settingsTitle": "Settings",
   "settingsMangroveTitle": "Mangrove reviews",
   "settingsMangroveHint": "Nickname, signing key and your reviews",
+  "mapReviewPoints": "Review points on the map",
+  "mapReviewPointsExplain": "Shows places with Mangrove reviews even when OSM no longer knows a POI there. These points stay separate from OSM POIs.",
+  "reviewPointResult": "Review point · Mangrove",
+  "reviewPointClosed": "Permanently closed · no longer in OSM since {date}",
+  "@reviewPointClosed": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "settingsDataTitle": "Export/import data",
   "settingsDataHint": "Places, lists, settings and signing key as one file",
   "settingsWikipediaHint": "Section in place details and name search",
@@ -502,7 +569,7 @@
   },
   "publishOpinionTooLong": "The note is longer than 1000 characters – Mangrove accepts at most 1000.",
   "publishConsentTitle": "Publish to Mangrove?",
-  "publishConsentBody": "What this card holds is signed with your key and submitted publicly. Your private review above stays untouched.\n\nLicence: CC BY-SA 4.0. Others may reuse the review, including commercially, as long as they credit the source and share adaptations under the same licence. Mangrove allows only CC BY 4.0, CC BY-SA 4.0 and CC BY-SA 3.0.\n\nUnder the same key your further reviews appear as one person. Deleting later removes the review from Mangrove, but not from copies others have already fetched.",
+  "publishConsentBody": "What this card holds is signed with your key and submitted publicly. Your private review above stays untouched.\n\nPhotos in this card go to Mangrove's file service and are public afterwards. They are re-encoded before upload, which removes all metadata (EXIF, GPS, camera and capture time).\n\nLicence: CC BY-SA 4.0. Others may reuse the review, including commercially, as long as they credit the source and share adaptations under the same licence. Mangrove allows only CC BY 4.0, CC BY-SA 4.0 and CC BY-SA 3.0.\n\nUnder the same key your further reviews appear as one person. Deleting later removes the review from Mangrove, but not from copies others have already fetched.",
   "publishConsentAccept": "Agree and publish",
   "publishLicense": "View licence",
   "backupRequiredTitle": "Back up your signing key",

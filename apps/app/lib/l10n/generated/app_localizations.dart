@@ -302,6 +302,12 @@ abstract class AppLocalizations {
   /// **'Bearbeiten'**
   String get edit;
 
+  /// No description provided for @moreActions.
+  ///
+  /// In de, this message translates to:
+  /// **'Weitere Aktionen'**
+  String get moreActions;
+
   /// No description provided for @reviews.
   ///
   /// In de, this message translates to:
@@ -385,6 +391,42 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Deine Sterne (privat)'**
   String get yourStarsPrivate;
+
+  /// No description provided for @placeSection.
+  ///
+  /// In de, this message translates to:
+  /// **'Ort'**
+  String get placeSection;
+
+  /// No description provided for @privateReviewSection.
+  ///
+  /// In de, this message translates to:
+  /// **'Deine Bewertung (privat)'**
+  String get privateReviewSection;
+
+  /// No description provided for @discardDraftTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Entwurf verwerfen?'**
+  String get discardDraftTitle;
+
+  /// No description provided for @discardDraftBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Eingaben zu diesem Ort sind noch nicht gespeichert.'**
+  String get discardDraftBody;
+
+  /// No description provided for @discardDraftKeep.
+  ///
+  /// In de, this message translates to:
+  /// **'Weiter bearbeiten'**
+  String get discardDraftKeep;
+
+  /// No description provided for @discardDraftDiscard.
+  ///
+  /// In de, this message translates to:
+  /// **'Verwerfen'**
+  String get discardDraftDiscard;
 
   /// No description provided for @noteHintEditor.
   ///
@@ -536,12 +578,6 @@ abstract class AppLocalizations {
   /// **'privat'**
   String get private;
 
-  /// No description provided for @noStars.
-  ///
-  /// In de, this message translates to:
-  /// **'Noch keine Sterne'**
-  String get noStars;
-
   /// No description provided for @ratingOfFive.
   ///
   /// In de, this message translates to:
@@ -559,6 +595,36 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Privat speichern'**
   String get saveReview;
+
+  /// No description provided for @addImages.
+  ///
+  /// In de, this message translates to:
+  /// **'Bilder hinzufügen'**
+  String get addImages;
+
+  /// No description provided for @addImagesOwn.
+  ///
+  /// In de, this message translates to:
+  /// **'Eigenes Bild auswählen'**
+  String get addImagesOwn;
+
+  /// No description provided for @addImagesLimit.
+  ///
+  /// In de, this message translates to:
+  /// **'Höchstens fünf Bilder je Bewertung.'**
+  String get addImagesLimit;
+
+  /// No description provided for @addImagesFromPrivate.
+  ///
+  /// In de, this message translates to:
+  /// **'Aus privater Bewertung übernehmen ({count})'**
+  String addImagesFromPrivate(int count);
+
+  /// No description provided for @addImagesFromPublished.
+  ///
+  /// In de, this message translates to:
+  /// **'Aus veröffentlichter Bewertung übernehmen ({count})'**
+  String addImagesFromPublished(int count);
 
   /// No description provided for @notSavedYet.
   ///
@@ -661,6 +727,48 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'nein'**
   String get wheelchairNo;
+
+  /// No description provided for @sectionOsmInfo.
+  ///
+  /// In de, this message translates to:
+  /// **'OSM-Infos'**
+  String get sectionOsmInfo;
+
+  /// No description provided for @privateLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Privat'**
+  String get privateLabel;
+
+  /// No description provided for @mangroveSection.
+  ///
+  /// In de, this message translates to:
+  /// **'Bei Mangrove'**
+  String get mangroveSection;
+
+  /// No description provided for @reviewsOthers.
+  ///
+  /// In de, this message translates to:
+  /// **'Bewertungen anderer'**
+  String get reviewsOthers;
+
+  /// No description provided for @sources.
+  ///
+  /// In de, this message translates to:
+  /// **'Quellen'**
+  String get sources;
+
+  /// No description provided for @wikiMoreArticles.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{Ein weiterer Artikel} other{{count} weitere Artikel}}'**
+  String wikiMoreArticles(int count);
+
+  /// No description provided for @wikiFewerArticles.
+  ///
+  /// In de, this message translates to:
+  /// **'Weniger anzeigen'**
+  String get wikiFewerArticles;
 
   /// No description provided for @wikipedia.
   ///
@@ -1334,6 +1442,66 @@ abstract class AppLocalizations {
   /// **'Deine öffentliche Bewertung. Sie steht getrennt neben der privaten oben und lässt sich hier ändern oder löschen.'**
   String get publishSeparate;
 
+  /// No description provided for @publishNotOsmHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Dieser Ort ist nicht in OpenStreetMap. Die Bewertung erscheint als Mangrove-Bewertungspunkt, nicht als OSM-POI.'**
+  String get publishNotOsmHint;
+
+  /// No description provided for @publishDuplicateOsmTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Ort schon in OpenStreetMap?'**
+  String get publishDuplicateOsmTitle;
+
+  /// No description provided for @publishDuplicateOsmBody.
+  ///
+  /// In de, this message translates to:
+  /// **'„{name}“ gibt es hier schon als OSM-POI. Am besten dort bewerten, statt einen zweiten Punkt anzulegen.'**
+  String publishDuplicateOsmBody(String name);
+
+  /// No description provided for @publishDuplicateReviewTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Bewertung schon vorhanden?'**
+  String get publishDuplicateReviewTitle;
+
+  /// No description provided for @publishDuplicateReviewBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Zu „{name}“ gibt es hier bereits eine Mangrove-Bewertung. Eine weitere würde einen zweiten Bewertungspunkt erzeugen.'**
+  String publishDuplicateReviewBody(String name);
+
+  /// No description provided for @publishDuplicateContinue.
+  ///
+  /// In de, this message translates to:
+  /// **'Trotzdem veröffentlichen'**
+  String get publishDuplicateContinue;
+
+  /// No description provided for @publishSuggestOsmTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Auch bei OpenStreetMap vorschlagen?'**
+  String get publishSuggestOsmTitle;
+
+  /// No description provided for @publishSuggestOsmBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Ort fehlt in OpenStreetMap. Soll eine Notiz mit Name, Kategorie und Position dorthin gehen? OSM-Mitwirkende prüfen den Vorschlag.'**
+  String get publishSuggestOsmBody;
+
+  /// No description provided for @publishSuggestOsmAction.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorschlagen'**
+  String get publishSuggestOsmAction;
+
+  /// No description provided for @publishSuggestOsmLater.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht jetzt'**
+  String get publishSuggestOsmLater;
+
   /// No description provided for @publishOpinionHint.
   ///
   /// In de, this message translates to:
@@ -1567,6 +1735,30 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Nickname, Signaturschlüssel und eigene Bewertungen'**
   String get settingsMangroveHint;
+
+  /// No description provided for @mapReviewPoints.
+  ///
+  /// In de, this message translates to:
+  /// **'Bewertungspunkte auf der Karte'**
+  String get mapReviewPoints;
+
+  /// No description provided for @mapReviewPointsExplain.
+  ///
+  /// In de, this message translates to:
+  /// **'Zeigt Orte mit Mangrove-Bewertungen auch dann, wenn OSM dort keinen POI mehr kennt. Diese Punkte bleiben von OSM-POIs getrennt.'**
+  String get mapReviewPointsExplain;
+
+  /// No description provided for @reviewPointResult.
+  ///
+  /// In de, this message translates to:
+  /// **'Bewertungspunkt · Mangrove'**
+  String get reviewPointResult;
+
+  /// No description provided for @reviewPointClosed.
+  ///
+  /// In de, this message translates to:
+  /// **'Dauerhaft geschlossen · seit {date} nicht mehr in OSM'**
+  String reviewPointClosed(String date);
 
   /// No description provided for @settingsDataTitle.
   ///
@@ -2105,7 +2297,7 @@ abstract class AppLocalizations {
   /// No description provided for @publishConsentBody.
   ///
   /// In de, this message translates to:
-  /// **'Was in dieser Karte steht, wird mit deinem Schlüssel signiert und öffentlich eingereicht. Deine private Bewertung oben bleibt unberührt.\n\nLizenz: CC BY-SA 4.0. Andere dürfen die Bewertung weiterverwenden, auch kommerziell, wenn sie die Quelle nennen und Bearbeitungen unter derselben Lizenz teilen. Mangrove lässt nur CC BY 4.0, CC BY-SA 4.0 und CC BY-SA 3.0 zu.\n\nUnter demselben Schlüssel erscheinen deine weiteren Bewertungen als eine Person. Löschen entfernt sie später bei Mangrove, nicht aber aus Kopien, die andere schon geladen haben.'**
+  /// **'Was in dieser Karte steht, wird mit deinem Schlüssel signiert und öffentlich eingereicht. Deine private Bewertung oben bleibt unberührt.\n\nBilder in dieser Karte gehen an Mangroves Dateidienst und sind danach öffentlich. Vor dem Hochladen werden sie neu geschrieben; dabei fallen alle Metadaten weg (EXIF, GPS, Kamera, Aufnahmezeit).\n\nLizenz: CC BY-SA 4.0. Andere dürfen die Bewertung weiterverwenden, auch kommerziell, wenn sie die Quelle nennen und Bearbeitungen unter derselben Lizenz teilen. Mangrove lässt nur CC BY 4.0, CC BY-SA 4.0 und CC BY-SA 3.0 zu.\n\nUnter demselben Schlüssel erscheinen deine weiteren Bewertungen als eine Person. Löschen entfernt sie später bei Mangrove, nicht aber aus Kopien, die andere schon geladen haben.'**
   String get publishConsentBody;
 
   /// No description provided for @publishConsentAccept.

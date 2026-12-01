@@ -122,7 +122,7 @@ die signierte Bewertung.
 | Photon | `https://photon.komoot.io/api/` | Adress- und POI-Suche, Ortsauflösung („Apotheke Linden"), Tippfehler-Varianten | Suche nicht verfügbar; lokale Orte und Kategorien bleiben | OSM-Daten, ODbL; öffentlich, ohne Key |
 | Nominatim | `https://nominatim.openstreetmap.org` | Details zum POI: Adresse, Website, Telefon, Öffnungszeiten, Betreiber, Barrierefreiheit | Info-Block bleibt leer | OSM-Daten, ODbL; eine Anfrage pro Sekunde |
 | Overpass API | kein Standard-Endpunkt (bewusst offen); siehe `docs/plan-private.md` | Kategoriensuche als Rückfall, wenn keine vorberechnete Region passt oder noch keine geladen ist | Kategoriensuche entfällt | OSM-Daten, ODbL |
-| Wikipedia | `https://<sprache>.wikipedia.org/w/api.php`, Bilder von `upload.wikimedia.org` | Slideshow der drei besten Artikel (Einleitung, Bild), per „Weitere laden" bis zehn; Geosuche mit wachsendem Umkreis (bis 10 km) plus Namenssuche für Ketten (beide in den Einstellungen schaltbar); Sprache folgt der Oberfläche (de/en) | Abschnitt entfällt | CC BY-SA |
+| Wikipedia | `https://<sprache>.wikipedia.org/w/api.php`, Bilder von `upload.wikimedia.org` | Liste der drei besten Artikel (Einleitung, ein- und ausklappbar, Bild), über „Weitere Artikel" bis zehn und über „Weniger anzeigen" zurück auf drei; Geosuche mit wachsendem Umkreis (bis 10 km) plus Namenssuche für Ketten (beide in den Einstellungen schaltbar); Sprache folgt der Oberfläche (de/en) | Abschnitt entfällt | CC BY-SA |
 | Mangrove Reviews | `https://api.mangrove.reviews` | Bewertungen lesen, Kurzfassung für Pins, eigene Bewertung signiert veröffentlichen, ändern, löschen | Bewertungen fehlen; Veröffentlichen nicht möglich | je Eintrag CC BY 4.0, CC BY-SA 4.0 oder 3.0; eigene Bewertungen CC BY-SA 4.0 |
 | OpenStreetMap (Notes) | `https://api.openstreetmap.org/api/0.6/notes` | Meldungen: Korrektur an einem POI oder neuer Ort geht als Notiz raus; Stand und Kommentare werden gelesen | Meldungen bleiben als Entwurf/fehlgeschlagen liegen und lassen sich später senden | ODbL; anonym erlaubt, außer IP-Sperre und ModerationZone |
 | OpenStreetMap (Anmeldung) | `https://www.openstreetmap.org/oauth2/…` | optional: Notiz unter dem eigenen OSM-Namen, Antworten per E-Mail, Kommentare | Anmeldung nicht verfügbar; anonyme Meldungen bleiben | OAuth 2.0 mit PKCE, Scope `write_notes read_prefs` |
@@ -168,16 +168,20 @@ Einstellungen → App → Externe Dienste.
 Korrekturen und neue Orte gehen als **OSM-Notiz** raus; die App führt ein
 lokales Journal darüber.
 
-- **Korrektur:** Ortsblatt → „Korrektur vorschlagen" → Typ (geschlossen,
+- **Korrektur:** Ortsblatt → Drei-Punkte-Knopf neben dem Lesezeichen →
+  „Korrektur vorschlagen" → Typ (geschlossen,
   umgezogen, Öffnungszeiten, Name, Adresse, doppelt, sonstiges) → Angabe und
   optionaler Hinweis → Vorschau → senden.
 - **Direkt in OSM bearbeiten:** Ist Art und Kennung des Objekts bekannt (der
   Info-Block löst sie über Nominatim auf, auch wenn die Kachel nur eine Zahl
-  liefert), steht „In OSM bearbeiten" neben „Korrektur vorschlagen". Der Link
+  liefert), steht „In OSM bearbeiten" im selben Menü neben „Korrektur
+  vorschlagen". Der Link
   öffnet den iD-Editor auf genau diesem Objekt; ein OSM-Konto braucht es erst
   beim Speichern. Der Weg über die Notiz bleibt für alle ohne Konto.
 - **Neuer Ort:** im Editor „An OSM vorschlagen …", oder im Ortsblatt
-  „Bei OSM vorschlagen". Der Ort ist sofort lokal gespeichert; die Meldung ist
+  „Bei OSM vorschlagen". Adresse, Website, Telefon und Öffnungszeiten fragt
+  schon der Editor ab („Weitere Angaben (optional)") und behält sie am Ort;
+  die Meldung legt sie vor. Der Ort ist sofort lokal gespeichert; die Meldung ist
   ein eigener, ausdrücklicher Schritt: Im nächsten Blatt stehen Name und
   Kategorie, dazu optional Adresse, Website, Telefon und Öffnungszeiten, darunter
   die Vorschau – gesendet wird erst mit „An OpenStreetMap senden". Der Knopf
@@ -196,8 +200,9 @@ lokales Journal darüber.
 - **Eigene Orte ausblenden:** Ein gemeldeter Ort ist ein normaler eigener Ort
   und erscheint in Suche und Karte – petrolfarben statt amber, in der Suche mit
   dem Zusatz „Vorschlag". `hiddenOnMap` nimmt ihn einzeln von Karte und Suche
-  wieder weg; „Meine Orte" und die Meldungsliste behalten ihn. Schalter im
-  Ortsblatt (Chip) und in der Meldungsliste.
+  wieder weg; „Meine Orte" und die Meldungsliste behalten ihn. Der Menü-Eintrag
+  „Auf Karte ausblenden" im Ortsblatt und der Schalter in der Meldungsliste
+  tun das.
 
 Alles davon steht im Datenexport: Orte samt `hiddenOnMap`, die Meldungen mit
 Notiz und Stand, der Schalter „Nie mehr fragen" und der zuletzt verknüpfte

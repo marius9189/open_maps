@@ -72,6 +72,10 @@ class AppState extends ChangeNotifier {
   /// Ob der Abschnitt auch per Namenssuche nach Ketten sucht.
   bool wikiNameSearch = true;
 
+  /// Ob Bewertungspunkte auf der Karte erscheinen, auch wenn OSM dort keinen
+  /// POI (mehr) kennt. Abschaltbar, weil es die Karte füllen kann.
+  bool showReviewPoints = true;
+
   /// Ob vor einer anonymen Meldung an OSM nach einer Anmeldung gefragt wird.
   /// „Nie mehr fragen" setzt das auf `false`; der Schalter in den Einstellungen
   /// holt es zurück.
@@ -83,6 +87,7 @@ class AppState extends ChangeNotifier {
   static const _localeKey = 'locale';
   static const _wikiKey = 'wikiNearby';
   static const _wikiNameKey = 'wikiNameSearch';
+  static const _reviewPointsKey = 'map.reviewPoints';
   static const _osmAskKey = 'osm.ask';
   static const _osmUsernameKey = 'osm.username';
 
@@ -95,6 +100,7 @@ class AppState extends ChangeNotifier {
     }
     wikiNearby = await settings?.read(_wikiKey) != 'false';
     wikiNameSearch = await settings?.read(_wikiNameKey) != 'false';
+    showReviewPoints = await settings?.read(_reviewPointsKey) != 'false';
     osmAskBeforeAnonymous = await settings?.read(_osmAskKey) != 'false';
     osmUsername = await settings?.read(_osmUsernameKey);
     if (osmUsername != null && osmUsername!.isEmpty) osmUsername = null;
@@ -175,6 +181,13 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Bewertungspunkte auf der Karte ein- oder ausblenden.
+  Future<void> setShowReviewPoints(bool next) async {
+    showReviewPoints = next;
+    await settings?.write(_reviewPointsKey, next ? 'true' : 'false');
+    notifyListeners();
+  }
+
   /// Ob vor einer anonymen Meldung nach dem OSM-Konto gefragt wird.
   Future<void> setOsmAskBeforeAnonymous(bool next) async {
     osmAskBeforeAnonymous = next;
@@ -228,6 +241,7 @@ class AppState extends ChangeNotifier {
         nickname: identity?.nickname,
         osmAskBeforeAnonymous: osmAskBeforeAnonymous,
         osmUsername: osm?.username ?? osmUsername,
+        showReviewPoints: showReviewPoints,
       ),
       identity: includeIdentity ? identity?.exportVault() : null,
     );
@@ -259,7 +273,8 @@ class AppState extends ChangeNotifier {
         settings.wikiNameSearch != wikiNameSearch ||
         settings.nickname != identity?.nickname ||
         settings.osmAskBeforeAnonymous != osmAskBeforeAnonymous ||
-        settings.osmUsername != (osm?.username ?? osmUsername);
+        settings.osmUsername != (osm?.username ?? osmUsername) ||
+        settings.showReviewPoints != showReviewPoints;
 
     return UserDataImportPreview(
       merge: merge,
@@ -298,6 +313,7 @@ class AppState extends ChangeNotifier {
     await setWikiNearby(settings.wikiNearby);
     await setWikiNameSearch(settings.wikiNameSearch);
     await setOsmAskBeforeAnonymous(settings.osmAskBeforeAnonymous);
+    await setShowReviewPoints(settings.showReviewPoints);
     // Nur der Name, nie das Token: nach einem Import heißt es „bitte erneut
     // anmelden", nicht „angemeldet". Fehlt der Name in der Datei, wird auch
     // der lokale Hinweis geleert – sonst meldet die Vorschau eine Änderung,

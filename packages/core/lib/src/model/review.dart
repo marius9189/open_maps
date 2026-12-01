@@ -1,4 +1,5 @@
 import 'json_value.dart';
+import 'review_image.dart';
 
 /// Längste Notiz, die diese App schreibt. Es ist zugleich Mangroves Grenze
 /// für `opinion`: die Notiz ist derselbe Text, der beim Veröffentlichen dort
@@ -34,7 +35,7 @@ class Review {
   final DateTime createdAt;
   final String? author;
   final double? credibility;
-  final List<String> images;
+  final List<ReviewImage> images;
 
   /// Lizenz der Bewertung, z. B. `CC-BY-SA-4.0`. Gehört zur Attribution.
   final String? license;
@@ -50,7 +51,7 @@ class Review {
         'createdAt': createdAt.toIso8601String(),
         if (author != null) 'author': author,
         if (credibility != null) 'credibility': credibility,
-        'images': images,
+        'images': [for (final image in images) image.toJson()],
         if (license != null) 'license': license,
         'origin': origin,
       };
@@ -75,7 +76,7 @@ class ReviewDraft {
   final int rating;
   final String? opinion;
   final DateTime createdAt;
-  final List<String> images;
+  final List<ReviewImage> images;
   final String state;
 
   Map<String, dynamic> toJson() => {
@@ -83,7 +84,7 @@ class ReviewDraft {
         'rating': rating,
         if (opinion != null) 'opinion': opinion,
         'createdAt': createdAt.toIso8601String(),
-        'images': images,
+        'images': [for (final image in images) image.toJson()],
         'state': state,
       };
 
@@ -99,7 +100,7 @@ class ReviewDraft {
       rating: rating.toInt(),
       opinion: stringValue(json['opinion']),
       createdAt: DateTime.tryParse(stringValue(json['createdAt']) ?? '') ?? epoch,
-      images: listValue(json['images'])?.whereType<String>().toList() ?? const [],
+      images: ReviewImage.listFromJson(json['images']),
       state: stringValue(json['state']) ?? 'draft',
     );
   }

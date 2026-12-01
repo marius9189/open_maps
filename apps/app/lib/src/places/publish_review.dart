@@ -5,7 +5,10 @@ import 'package:open_maps_core/open_maps_core.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../app_state.dart';
 import '../config/services.dart';
+import '../reports/report_sheet.dart';
+import '../reviews/mangrove_images.dart';
 import '../reviews/mangrove_publisher.dart';
 import '../reviews/mangrove_reviews.dart';
 import '../reviews/passphrase_dialog.dart';
@@ -13,7 +16,10 @@ import '../reviews/published_review_store.dart';
 import '../reviews/review_identity_store.dart';
 import '../settings/settings_sheet.dart';
 import '../storage/backup_files.dart';
+import '../storage/review_image_files.dart';
 import '../widgets/progress_dialog.dart';
+import '../widgets/review_images.dart';
+import '../widgets/review_images_add.dart';
 import '../widgets/stars.dart';
 
 /// Die eigene Bewertung bei Mangrove: veröffentlichen, ändern, löschen.
@@ -28,6 +34,7 @@ class PublishReviewSection extends StatefulWidget {
     required this.place,
     required this.identity,
     required this.published,
+    this.state,
     this.syncSource,
     this.locale,
     this.onLocaleChanged,
@@ -36,14 +43,21 @@ class PublishReviewSection extends StatefulWidget {
     this.wikiNameSearch = true,
     this.onWikiNameSearchChanged,
     this.onWritten,
+    this.ensurePlace,
+    this.validatePlace,
     this.client,
     this.services = const Services(),
     this.files = const BrowserBackupFiles(),
+    this.imageFiles = const BrowserReviewImageFiles(),
   });
 
   final Place place;
   final ReviewIdentityStore identity;
   final PublishedReviewStore published;
+
+  /// Für Dublettenprüfung und den OSM-Vorschlag nach dem Veröffentlichen.
+  /// Fehlt er (Tests, eingebettete Nutzung), entfallen diese Schritte.
+  final AppState? state;
 
   /// Für den Abgleich in den Einstellungen; fehlt sie, gibt es den Knopf dort
   /// nicht.
@@ -63,6 +77,14 @@ class PublishReviewSection extends StatefulWidget {
   /// Zwischenspeicher verwerfen und Listen neu holen kann.
   final ValueChanged<String>? onWritten;
 
+  /// Speichert den Ort, bevor signiert wird – für den Editor, in dem der Ort
+  /// erst durch das Veröffentlichen zum Datensatz wird.
+  final Future<Place> Function()? ensurePlace;
+
+  /// Prüft den Ortsentwurf vor dem Signieren und gibt eine Meldung zurück,
+  /// wenn zum Beispiel noch der Name fehlt.
+  final String? Function()? validatePlace;
+
   /// Nur für Tests: der HTTP-Client für das Einreichen.
   final http.Client? client;
 
@@ -72,6 +94,9 @@ class PublishReviewSection extends StatefulWidget {
   /// Nur für Tests: der Dateidialog für die Sicherung.
   final BackupFiles files;
 
+  /// Dateiauswahl für Bilder; Tests setzen eine eigene Umsetzung ein.
+  final ReviewImageFiles imageFiles;
+
   @override
   State<PublishReviewSection> createState() => _PublishReviewSectionState();
 }
@@ -79,6 +104,7 @@ class PublishReviewSection extends StatefulWidget {
 class _PublishReviewSectionState extends State<PublishReviewSection> {
   late final TextEditingController _opinion;
   int? _stars;
+  List<ReviewImage> _images = const [];
   String? _subject;
   PublishedReview? _record;
   bool _busy = false;
@@ -153,6 +179,9 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
     _stars = active?.rating ?? (record == null ? place.myRating : null);
     final text = active?.opinion ?? (record == null ? place.note : null);
     _opinion.text = text ?? '';
+    // Bilder werden nicht vorbelegt: die privaten Fotos gehen erst auf
+    // ausdrücklichen Wunsch mit („Aus privater Bewertung übernehmen“).
+    _images = active?.images ?? const [];
   }
 
   /// Ob die Felder von dem abweichen, was bei Mangrove steht.
@@ -163,6 +192,7 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
         : active.differsFrom(
             rating: _stars ?? 0,
             opinion: _opinion.text.trim(),
+            images: _images,
           );
   }
 
@@ -262,9 +292,131 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
     }
   }
 
+  /// Vor dem Signieren prüfen, ob der Ort schon als OSM-POI oder als
+  /// vorhandener Mangrove-Bewertungspunkt existiert. Das verhindert einen
+  /// zweiten Punkt für dieselbe Stelle, ohne automatisch zusammenzuführen.
+  Future<bool> _checkDuplicates() async {
+    final state = widget.state;
+    if (state == null || widget.place.sourceRef != null) return true;
+    final l10n = AppLocalizations.of(context);
+    final point = GeoPoint(widget.place.lat, widget.place.lon);
+    final wanted = normalizeSearchText(widget.place.name);
+
+    try {
+      final outcome = await state.search.search(
+        widget.place.name,
+        near: point,
+        limit: 5,
+      );
+      final hasOsm = outcome.results.any((result) =>
+          normalizeSearchText(result.label) == wanted &&
+          distanceMeters(point, result.point) < 50);
+      if (hasOsm) {
+        if (!await _confirmDuplicate(
+          l10n.publishDuplicateOsmTitle,
+          l10n.publishDuplicateOsmBody(widget.place.name),
+        )) {
+          return false;
+        }
+      }
+    } catch (_) {
+      // Ohne Netz keine Dublettenprüfung; das Veröffentlichen bleibt möglich.
+    }
+
+    try {
+      final reviews = await state.reviews.inBounds(
+        GeoBounds(point.lat - 0.0006, point.lon - 0.001,
+            point.lat + 0.0006, point.lon + 0.001),
+      );
+      final hasReview = reviews.any((review) {
+        if (review.subject == _placeSubject) return false;
+        final geo = GeoUri.tryParse(review.subject);
+        final name = geo?.query?.trim();
+        return geo != null &&
+            name != null &&
+            normalizeSearchText(name) == wanted &&
+            distanceMeters(point, GeoPoint(geo.lat, geo.lon)) < 50;
+      });
+      if (hasReview) {
+        if (!await _confirmDuplicate(
+          l10n.publishDuplicateReviewTitle,
+          l10n.publishDuplicateReviewBody(widget.place.name),
+        )) {
+          return false;
+        }
+      }
+    } catch (_) {
+      // Wie oben: die Prüfung ist eine Hilfe, keine Sperre.
+    }
+    return true;
+  }
+
+  Future<bool> _confirmDuplicate(String title, String body) async {
+    final l10n = AppLocalizations.of(context);
+    final weiter = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.publishDuplicateContinue),
+          ),
+        ],
+      ),
+    );
+    return weiter ?? false;
+  }
+
+  /// Nach der ersten Veröffentlichung eines Ortes ohne OSM-Herkunft fragen,
+  /// ob der Ort zusätzlich als OSM-Notiz vorgeschlagen werden soll.
+  Future<void> _maybeSuggestOsm(Place place) async {
+    final state = widget.state;
+    if (state == null || place.sourceRef != null) return;
+    final l10n = AppLocalizations.of(context);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.publishSuggestOsmTitle),
+        content: Text(l10n.publishSuggestOsmBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.publishSuggestOsmLater),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.publishSuggestOsmAction),
+          ),
+        ],
+      ),
+    );
+    if (yes != true || !mounted) return;
+    await showReportSheet(
+      context: context,
+      state: state,
+      title: place.name,
+      point: GeoPoint(place.lat, place.lon),
+      placeId: place.id,
+      categoryId: place.categoryId,
+      newPlace: true,
+      attributes: place.osmAttributes,
+    );
+  }
+
   /// Veröffentlichen (erster Eintrag) oder ändern (bestehender).
   Future<void> _submit() async {
     final l10n = AppLocalizations.of(context);
+    final placeProblem = widget.validatePlace?.call();
+    if (placeProblem != null) {
+      setState(() => _error = placeProblem);
+      return;
+    }
     final stars = _stars;
     if (stars == null) {
       setState(() => _error = l10n.publishNeedStars);
@@ -281,9 +433,26 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
       return;
     }
 
+    if (!await _checkDuplicates()) return;
+    if (!mounted) return;
+
     // Der Inhalt geht öffentlich: erst zustimmen, dann signieren.
     if (!await _consent()) return;
     if (!mounted) return;
+
+    Place place = widget.place;
+    final ensurePlace = widget.ensurePlace;
+    if (ensurePlace != null) {
+      try {
+        place = await ensurePlace();
+      } catch (error) {
+        if (mounted) {
+          setState(() => _error = AppLocalizations.of(context).publishFailed('$error'));
+        }
+        return;
+      }
+      if (!mounted) return;
+    }
 
     if (!await _ensureUnlocked()) return;
     if (!mounted) return;
@@ -295,16 +464,24 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
       if (!weiter || !mounted) return;
     }
 
-    final draft = ReviewDraft(
-      subject: _placeSubject,
-      rating: stars,
-      opinion: text.isEmpty ? null : text,
-      createdAt: DateTime.now().toUtc(),
-    );
     final record = _active;
 
     await _run(
       () async {
+        // Lokale Bilder zuerst zu Mangrove; was schon dort liegt, bleibt.
+        // Der Upload läuft im selben Versuch wie das Signieren, damit ein
+        // Fehler als Meldung ankommt und keine halbe Bewertung rausgeht.
+        final images = await MangroveImageUploader(
+          client: _client,
+          services: widget.services,
+        ).uploadAll(_images);
+        final draft = ReviewDraft(
+          subject: _placeSubject,
+          rating: stars,
+          opinion: text.isEmpty ? null : text,
+          createdAt: DateTime.now().toUtc(),
+          images: images,
+        );
         // Der Zugriff auf den Schlüssel gehört **in** den Versuch: was hier
         // schiefgeht, muss als Meldung ankommen und nicht stumm bleiben.
         final publisher = MangrovePublisher(
@@ -318,17 +495,32 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
           final signature = await publisher.submit(draft);
           return _rememberOrWarn(
             l10n,
-            () => _remember(signature, stars, text, firstTime: true),
+            () => _remember(
+              signature,
+              stars,
+              text,
+              images: images,
+              firstTime: true,
+            ),
           );
         }
         await publisher.edit(signature: record.signature, draft: draft);
         return _rememberOrWarn(
           l10n,
-          () => _remember(record.signature, stars, text, firstTime: false),
+          () => _remember(
+            record.signature,
+            stars,
+            text,
+            images: images,
+            firstTime: false,
+          ),
         );
       },
       record == null ? l10n.publishDone : l10n.publishEdited,
     );
+    if (record == null && _error == null && _record != null && mounted) {
+      await _maybeSuggestOsm(place);
+    }
   }
 
   Future<void> _delete() async {
@@ -395,6 +587,7 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
     String signature,
     int stars,
     String text, {
+    required List<ReviewImage> images,
     required bool firstTime,
   }) async {
     final now = DateTime.now().toUtc();
@@ -404,15 +597,22 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
             signature: signature,
             rating: stars,
             opinion: text.isEmpty ? null : text,
+            images: images,
             publishedAt: now,
           )
         : _record!.copyWith(
             rating: stars,
             opinion: text.isEmpty ? null : text,
+            images: images,
             editedAt: now,
           );
     await widget.published.save(record);
-    if (mounted) setState(() => _record = record);
+    if (mounted) {
+      setState(() {
+        _record = record;
+        _images = record.images;
+      });
+    }
   }
 
   /// Der Server hat geschrieben. Scheitert das lokale Merken, ist die Bewertung
@@ -492,6 +692,13 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
                   color: Theme.of(context).colorScheme.primary,
                 ),
               ),
+              if (widget.place.sourceRef == null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  l10n.publishNotOsmHint,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
             ],
           ),
         ),
@@ -787,14 +994,16 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
                 children: [
                   Icon(
                     Icons.cloud_upload_outlined,
-                    size: 18,
-                    color: theme.colorScheme.primary,
+                    size: 16,
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      l10n.publishReview,
-                      style: theme.textTheme.titleSmall,
+                      l10n.mangroveSection,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ],
@@ -834,14 +1043,16 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
               children: [
                 Icon(
                   Icons.cloud_upload_outlined,
-                  size: 18,
-                  color: theme.colorScheme.primary,
+                  size: 16,
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    l10n.publishReview,
-                    style: theme.textTheme.titleSmall,
+                    l10n.mangroveSection,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ],
@@ -856,6 +1067,15 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
                         : theme.colorScheme.onSurfaceVariant,
               ),
             ),
+            if (widget.place.sourceRef == null) ...[
+              const SizedBox(height: 4),
+              Text(
+                l10n.publishNotOsmHint,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
             const SizedBox(height: 8),
             Row(
               children: [
@@ -893,6 +1113,23 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
               )
             else
               _preview(l10n),
+            const SizedBox(height: 8),
+            if (_editable)
+              ReviewImagesEditor(
+                images: _images,
+                transferable: widget.place.images,
+                transferLabel:
+                    l10n.addImagesFromPrivate(widget.place.images.length),
+                pick: () => widget.imageFiles.pick(
+                  max: ReviewImage.maxCount - _images.length,
+                ),
+                onChanged: (next) => setState(() {
+                  _images = next;
+                  _message = null;
+                }),
+              )
+            else if (_images.isNotEmpty)
+              ReviewImageStrip(images: _images),
             const SizedBox(height: 4),
             Wrap(
               spacing: 8,

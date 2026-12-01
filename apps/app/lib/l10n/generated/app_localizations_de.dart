@@ -125,6 +125,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get edit => 'Bearbeiten';
 
   @override
+  String get moreActions => 'Weitere Aktionen';
+
+  @override
   String get reviews => 'Bewertungen';
 
   @override
@@ -169,6 +172,25 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get yourStarsPrivate => 'Deine Sterne (privat)';
+
+  @override
+  String get placeSection => 'Ort';
+
+  @override
+  String get privateReviewSection => 'Deine Bewertung (privat)';
+
+  @override
+  String get discardDraftTitle => 'Entwurf verwerfen?';
+
+  @override
+  String get discardDraftBody =>
+      'Die Eingaben zu diesem Ort sind noch nicht gespeichert.';
+
+  @override
+  String get discardDraftKeep => 'Weiter bearbeiten';
+
+  @override
+  String get discardDraftDiscard => 'Verwerfen';
 
   @override
   String get noteHintEditor => 'Was willst du dir merken?';
@@ -264,9 +286,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get private => 'privat';
 
   @override
-  String get noStars => 'Noch keine Sterne';
-
-  @override
   String ratingOfFive(int rating) {
     return '$rating von 5';
   }
@@ -276,6 +295,25 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get saveReview => 'Privat speichern';
+
+  @override
+  String get addImages => 'Bilder hinzufügen';
+
+  @override
+  String get addImagesOwn => 'Eigenes Bild auswählen';
+
+  @override
+  String get addImagesLimit => 'Höchstens fünf Bilder je Bewertung.';
+
+  @override
+  String addImagesFromPrivate(int count) {
+    return 'Aus privater Bewertung übernehmen ($count)';
+  }
+
+  @override
+  String addImagesFromPublished(int count) {
+    return 'Aus veröffentlichter Bewertung übernehmen ($count)';
+  }
 
   @override
   String get notSavedYet => 'Noch nicht gespeichert';
@@ -331,6 +369,35 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get wheelchairNo => 'nein';
+
+  @override
+  String get sectionOsmInfo => 'OSM-Infos';
+
+  @override
+  String get privateLabel => 'Privat';
+
+  @override
+  String get mangroveSection => 'Bei Mangrove';
+
+  @override
+  String get reviewsOthers => 'Bewertungen anderer';
+
+  @override
+  String get sources => 'Quellen';
+
+  @override
+  String wikiMoreArticles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count weitere Artikel',
+      one: 'Ein weiterer Artikel',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get wikiFewerArticles => 'Weniger anzeigen';
 
   @override
   String get wikipedia => 'Wikipedia in der Nähe';
@@ -691,6 +758,42 @@ class AppLocalizationsDe extends AppLocalizations {
       'Deine öffentliche Bewertung. Sie steht getrennt neben der privaten oben und lässt sich hier ändern oder löschen.';
 
   @override
+  String get publishNotOsmHint =>
+      'Dieser Ort ist nicht in OpenStreetMap. Die Bewertung erscheint als Mangrove-Bewertungspunkt, nicht als OSM-POI.';
+
+  @override
+  String get publishDuplicateOsmTitle => 'Ort schon in OpenStreetMap?';
+
+  @override
+  String publishDuplicateOsmBody(String name) {
+    return '„$name“ gibt es hier schon als OSM-POI. Am besten dort bewerten, statt einen zweiten Punkt anzulegen.';
+  }
+
+  @override
+  String get publishDuplicateReviewTitle => 'Bewertung schon vorhanden?';
+
+  @override
+  String publishDuplicateReviewBody(String name) {
+    return 'Zu „$name“ gibt es hier bereits eine Mangrove-Bewertung. Eine weitere würde einen zweiten Bewertungspunkt erzeugen.';
+  }
+
+  @override
+  String get publishDuplicateContinue => 'Trotzdem veröffentlichen';
+
+  @override
+  String get publishSuggestOsmTitle => 'Auch bei OpenStreetMap vorschlagen?';
+
+  @override
+  String get publishSuggestOsmBody =>
+      'Der Ort fehlt in OpenStreetMap. Soll eine Notiz mit Name, Kategorie und Position dorthin gehen? OSM-Mitwirkende prüfen den Vorschlag.';
+
+  @override
+  String get publishSuggestOsmAction => 'Vorschlagen';
+
+  @override
+  String get publishSuggestOsmLater => 'Nicht jetzt';
+
+  @override
   String get publishOpinionHint => 'Was sollen andere lesen?';
 
   @override
@@ -829,6 +932,21 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get settingsMangroveHint =>
       'Nickname, Signaturschlüssel und eigene Bewertungen';
+
+  @override
+  String get mapReviewPoints => 'Bewertungspunkte auf der Karte';
+
+  @override
+  String get mapReviewPointsExplain =>
+      'Zeigt Orte mit Mangrove-Bewertungen auch dann, wenn OSM dort keinen POI mehr kennt. Diese Punkte bleiben von OSM-POIs getrennt.';
+
+  @override
+  String get reviewPointResult => 'Bewertungspunkt · Mangrove';
+
+  @override
+  String reviewPointClosed(String date) {
+    return 'Dauerhaft geschlossen · seit $date nicht mehr in OSM';
+  }
 
   @override
   String get settingsDataTitle => 'Daten exportieren/importieren';
@@ -1159,7 +1277,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get publishConsentBody =>
-      'Was in dieser Karte steht, wird mit deinem Schlüssel signiert und öffentlich eingereicht. Deine private Bewertung oben bleibt unberührt.\n\nLizenz: CC BY-SA 4.0. Andere dürfen die Bewertung weiterverwenden, auch kommerziell, wenn sie die Quelle nennen und Bearbeitungen unter derselben Lizenz teilen. Mangrove lässt nur CC BY 4.0, CC BY-SA 4.0 und CC BY-SA 3.0 zu.\n\nUnter demselben Schlüssel erscheinen deine weiteren Bewertungen als eine Person. Löschen entfernt sie später bei Mangrove, nicht aber aus Kopien, die andere schon geladen haben.';
+      'Was in dieser Karte steht, wird mit deinem Schlüssel signiert und öffentlich eingereicht. Deine private Bewertung oben bleibt unberührt.\n\nBilder in dieser Karte gehen an Mangroves Dateidienst und sind danach öffentlich. Vor dem Hochladen werden sie neu geschrieben; dabei fallen alle Metadaten weg (EXIF, GPS, Kamera, Aufnahmezeit).\n\nLizenz: CC BY-SA 4.0. Andere dürfen die Bewertung weiterverwenden, auch kommerziell, wenn sie die Quelle nennen und Bearbeitungen unter derselben Lizenz teilen. Mangrove lässt nur CC BY 4.0, CC BY-SA 4.0 und CC BY-SA 3.0 zu.\n\nUnter demselben Schlüssel erscheinen deine weiteren Bewertungen als eine Person. Löschen entfernt sie später bei Mangrove, nicht aber aus Kopien, die andere schon geladen haben.';
 
   @override
   String get publishConsentAccept => 'Einverstanden, veröffentlichen';

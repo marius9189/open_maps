@@ -124,6 +124,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get edit => 'Edit';
 
   @override
+  String get moreActions => 'More actions';
+
+  @override
   String get reviews => 'Reviews';
 
   @override
@@ -168,6 +171,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get yourStarsPrivate => 'Your stars (private)';
+
+  @override
+  String get placeSection => 'Place';
+
+  @override
+  String get privateReviewSection => 'Your review (private)';
+
+  @override
+  String get discardDraftTitle => 'Discard draft?';
+
+  @override
+  String get discardDraftBody =>
+      'The details for this place have not been saved yet.';
+
+  @override
+  String get discardDraftKeep => 'Keep editing';
+
+  @override
+  String get discardDraftDiscard => 'Discard';
 
   @override
   String get noteHintEditor => 'What do you want to remember?';
@@ -261,9 +283,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get private => 'private';
 
   @override
-  String get noStars => 'No stars yet';
-
-  @override
   String ratingOfFive(int rating) {
     return '$rating of 5';
   }
@@ -273,6 +292,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get saveReview => 'Save privately';
+
+  @override
+  String get addImages => 'Add photos';
+
+  @override
+  String get addImagesOwn => 'Choose a photo';
+
+  @override
+  String get addImagesLimit => 'At most five photos per review.';
+
+  @override
+  String addImagesFromPrivate(int count) {
+    return 'Take from private review ($count)';
+  }
+
+  @override
+  String addImagesFromPublished(int count) {
+    return 'Take from published review ($count)';
+  }
 
   @override
   String get notSavedYet => 'Not saved yet';
@@ -328,6 +366,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wheelchairNo => 'no';
+
+  @override
+  String get sectionOsmInfo => 'OSM info';
+
+  @override
+  String get privateLabel => 'Private';
+
+  @override
+  String get mangroveSection => 'At Mangrove';
+
+  @override
+  String get reviewsOthers => 'Reviews from others';
+
+  @override
+  String get sources => 'Sources';
+
+  @override
+  String wikiMoreArticles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more articles',
+      one: 'One more article',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get wikiFewerArticles => 'Show fewer';
 
   @override
   String get wikipedia => 'Wikipedia nearby';
@@ -687,6 +754,42 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your public review. It sits separately from the private one above and can be changed or deleted here.';
 
   @override
+  String get publishNotOsmHint =>
+      'This place is not in OpenStreetMap. The review appears as a Mangrove review point, not as an OSM POI.';
+
+  @override
+  String get publishDuplicateOsmTitle => 'Place already in OpenStreetMap?';
+
+  @override
+  String publishDuplicateOsmBody(String name) {
+    return '“$name” already exists here as an OSM POI. Better review it there instead of creating a second point.';
+  }
+
+  @override
+  String get publishDuplicateReviewTitle => 'Review already exists?';
+
+  @override
+  String publishDuplicateReviewBody(String name) {
+    return 'There is already a Mangrove review for “$name” here. Another one would create a second review point.';
+  }
+
+  @override
+  String get publishDuplicateContinue => 'Publish anyway';
+
+  @override
+  String get publishSuggestOsmTitle => 'Also suggest to OpenStreetMap?';
+
+  @override
+  String get publishSuggestOsmBody =>
+      'The place is missing from OpenStreetMap. Should a note with name, category and position be sent there? OSM contributors will check it.';
+
+  @override
+  String get publishSuggestOsmAction => 'Suggest';
+
+  @override
+  String get publishSuggestOsmLater => 'Not now';
+
+  @override
   String get publishOpinionHint => 'What should others read?';
 
   @override
@@ -823,6 +926,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsMangroveHint => 'Nickname, signing key and your reviews';
+
+  @override
+  String get mapReviewPoints => 'Review points on the map';
+
+  @override
+  String get mapReviewPointsExplain =>
+      'Shows places with Mangrove reviews even when OSM no longer knows a POI there. These points stay separate from OSM POIs.';
+
+  @override
+  String get reviewPointResult => 'Review point · Mangrove';
+
+  @override
+  String reviewPointClosed(String date) {
+    return 'Permanently closed · no longer in OSM since $date';
+  }
 
   @override
   String get settingsDataTitle => 'Export/import data';
@@ -1152,7 +1270,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get publishConsentBody =>
-      'What this card holds is signed with your key and submitted publicly. Your private review above stays untouched.\n\nLicence: CC BY-SA 4.0. Others may reuse the review, including commercially, as long as they credit the source and share adaptations under the same licence. Mangrove allows only CC BY 4.0, CC BY-SA 4.0 and CC BY-SA 3.0.\n\nUnder the same key your further reviews appear as one person. Deleting later removes the review from Mangrove, but not from copies others have already fetched.';
+      'What this card holds is signed with your key and submitted publicly. Your private review above stays untouched.\n\nPhotos in this card go to Mangrove\'s file service and are public afterwards. They are re-encoded before upload, which removes all metadata (EXIF, GPS, camera and capture time).\n\nLicence: CC BY-SA 4.0. Others may reuse the review, including commercially, as long as they credit the source and share adaptations under the same licence. Mangrove allows only CC BY 4.0, CC BY-SA 4.0 and CC BY-SA 3.0.\n\nUnder the same key your further reviews appear as one person. Deleting later removes the review from Mangrove, but not from copies others have already fetched.';
 
   @override
   String get publishConsentAccept => 'Agree and publish';

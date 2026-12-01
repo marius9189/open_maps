@@ -16,6 +16,9 @@ class Services {
     this.nominatimBase = 'https://nominatim.openstreetmap.org',
     this.wikipediaHostPattern = '{lang}.wikipedia.org',
     this.mangroveBase = 'https://api.mangrove.reviews',
+    this.mangroveUploadBase = 'https://upload.mangrove.reviews',
+    this.mangroveFilesBase = 'https://files.mangrove.reviews',
+    this.osmHistoryBase = 'https://api.openstreetmap.org',
     this.overpassEndpoints = const [],
     this.osm = OsmEndpoints.production,
   });
@@ -33,6 +36,18 @@ class Services {
   /// Mangrove-API.
   final String mangroveBase;
 
+  /// Mangroves Dateidienst: `PUT /` mit einem Multipart-Feld `files` nimmt
+  /// Bilder an und antwortet mit ihren base64url-kodierten SHA-256-Hashes.
+  final String mangroveUploadBase;
+
+  /// Ablage der angenommenen Bilder; die Adresse ist `<Basis>/<Hash>`.
+  final String mangroveFilesBase;
+
+  /// Öffentliche OSM-API für die Historie. Bewusst **Produktion**, auch wenn
+  /// Meldungen und Konten auf dem Dev-Server liegen: Die Historie eines realen
+  /// Ortes steht nur dort.
+  final String osmHistoryBase;
+
   /// Overpass-Endpunkte für den Rückfall der Kategoriensuche. Leer heißt:
   /// kein Rückfall (bewusst so, siehe `docs/plan-private.md`).
   final List<String> overpassEndpoints;
@@ -43,6 +58,11 @@ class Services {
   static const _nominatimBase = String.fromEnvironment('NOMINATIM_BASE');
   static const _wikipediaHost = String.fromEnvironment('WIKIPEDIA_HOST');
   static const _mangroveBase = String.fromEnvironment('MANGROVE_BASE');
+  static const _mangroveUploadBase =
+      String.fromEnvironment('MANGROVE_UPLOAD_BASE');
+  static const _mangroveFilesBase =
+      String.fromEnvironment('MANGROVE_FILES_BASE');
+  static const _osmHistoryBase = String.fromEnvironment('OSM_HISTORY_BASE');
   static const _overpassEndpoints = String.fromEnvironment('OVERPASS_ENDPOINTS');
 
   /// Ohne `--dart-define` die Vorgaben. `OSM_PRODUCTION` schaltet OSM auf
@@ -59,6 +79,14 @@ class Services {
           _wikipediaHost.isEmpty ? defaults.wikipediaHostPattern : _wikipediaHost,
       mangroveBase:
           _mangroveBase.isEmpty ? defaults.mangroveBase : _mangroveBase,
+      mangroveUploadBase: _mangroveUploadBase.isEmpty
+          ? defaults.mangroveUploadBase
+          : _mangroveUploadBase,
+      mangroveFilesBase: _mangroveFilesBase.isEmpty
+          ? defaults.mangroveFilesBase
+          : _mangroveFilesBase,
+      osmHistoryBase:
+          _osmHistoryBase.isEmpty ? defaults.osmHistoryBase : _osmHistoryBase,
       overpassEndpoints: _overpassEndpoints.isEmpty
           ? defaults.overpassEndpoints
           : [
@@ -74,6 +102,17 @@ class Services {
 
   Uri mangrove(String path, [Map<String, String>? query]) =>
       Uri.parse('$mangroveBase$path').replace(queryParameters: query);
+
+  /// Der Upload-Endpunkt des Dateidienstes.
+  Uri mangroveUpload([String path = '/']) =>
+      Uri.parse('$mangroveUploadBase$path');
+
+  /// Die öffentliche Adresse eines hochgeladenen Bildes.
+  String mangroveImage(String hash) => '$mangroveFilesBase/$hash';
+
+  /// Historie eines OSM-Objekts.
+  Uri osmHistory(String type, int id) =>
+      Uri.parse('$osmHistoryBase/api/0.6/$type/$id/history.json');
 
   String wikipediaHost(String languageCode) =>
       wikipediaHostPattern.replaceAll('{lang}', languageCode);
