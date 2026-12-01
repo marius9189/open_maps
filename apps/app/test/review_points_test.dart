@@ -83,6 +83,11 @@ void main() {
       ['Wilma Wunder'],
     );
     expect(
+      matchingReviewPoints([wilma, falafel], 'Wilma Wunder Hannover')
+          .map((p) => p.name),
+      ['Wilma Wunder'],
+    );
+    expect(
       matchingReviewPoints([wilma, falafel], 'Hannover'),
       isEmpty,
     );
