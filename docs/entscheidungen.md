@@ -150,10 +150,10 @@ stehen im [README](../README.md).
   OSM-Mitwirkende, Wikipedia, Mangrove. Vorher unterbrach jede Zeile ihren
   Abschnitt mitten im Inhalt. Sichtbar bleiben sie – die Lizenz verlangt die
   Nennung –, nur eben nicht mehr im Weg.
-- **Bewertungspunkte liegen als eigene Kartenebene über OSM.** Ab Zoom 17
-  holt die Karte die Mangrove-Bewertungen im sichtbaren Ausschnitt (`bbox`) und
-  zeichnet je Geo-Subjekt einen kleinen, gedämpften Punkt mit Sternchen und
-  Namen. Erst dort zeichnet der Liberty-Stil auch die kleinen POIs; vorher
+- **Bewertungspunkte liegen als eigene Kartenebene über OSM.** Ab Zoom 12
+  holt die Karte die Mangrove-Bewertungen im sichtbaren Ausschnitt (`bbox`),
+  damit die Suche sie findet. Gezeichnet und gegen OSM geprüft werden sie erst
+  ab Zoom 17: Dort zeichnet der Liberty-Stil auch die kleinen POIs; vorher
   fehlten sie in der Prüfung. Kennt OSM denselben Namen am selben Ort, entfällt der
   Punkt dort – der OSM-POI genügt. Damit bleiben Orte sichtbar, die OSM nicht
   (mehr) kennt – etwa ein umbenanntes oder geschlossenes Geschäft. Sie
