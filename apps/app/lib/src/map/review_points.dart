@@ -38,21 +38,51 @@ List<MapReviewPoint> matchingReviewPoints(
 }
 
 List<MapReviewPoint> reviewPointsOf(Iterable<Review> reviews) {
-  final bySubject = <String, MapReviewPoint>{};
-  final seen = <String, Set<String>>{};
+  // Nicht über den exakten Subjekt-String zusammenfassen: derselbe Ort kann
+  // mit anderem Radius (`u=10`, `u=30`, `u=50`) oder anderer Schreibweise
+  // mehrfach auftauchen. Name plus Nähe entscheidet, nicht der String.
+  final groups = <_ReviewGroup>[];
   for (final review in reviews) {
     final geo = GeoUri.tryParse(review.subject);
     final name = geo?.query?.trim();
     if (geo == null || name == null || name.isEmpty) continue;
+    final point = GeoPoint(geo.lat, geo.lon);
+    final normalized = normalizeSearchText(name);
 
-    final ids = seen.putIfAbsent(review.subject, () => <String>{});
-    final added = ids.add(review.id) ? 1 : 0;
-    final existing = bySubject[review.subject];
-    bySubject[review.subject] = MapReviewPoint(
-      name: name,
-      point: GeoPoint(geo.lat, geo.lon),
-      count: (existing?.count ?? 0) + added,
-    );
+    _ReviewGroup? group;
+    for (final candidate in groups) {
+      if (candidate.normalized == normalized &&
+          distanceMeters(candidate.point, point) < 50) {
+        group = candidate;
+        break;
+      }
+    }
+    if (group == null) {
+      group = _ReviewGroup(name: name, normalized: normalized, point: point);
+      groups.add(group);
+    }
+    // Änderungen tragen dieselbe Kennung und zählen nicht doppelt.
+    group.ids.add(review.id);
   }
-  return bySubject.values.toList(growable: false);
+  return [
+    for (final group in groups)
+      MapReviewPoint(
+        name: group.name,
+        point: group.point,
+        count: group.ids.length,
+      ),
+  ];
+}
+
+class _ReviewGroup {
+  _ReviewGroup({
+    required this.name,
+    required this.normalized,
+    required this.point,
+  });
+
+  final String name;
+  final String normalized;
+  final GeoPoint point;
+  final Set<String> ids = {};
 }
