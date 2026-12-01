@@ -174,6 +174,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get yourStarsPrivate => 'Deine Sterne (privat)';
 
   @override
+  String get placeSection => 'Ort';
+
+  @override
+  String get privateReviewSection => 'Deine Bewertung (privat)';
+
+  @override
   String get noteHintEditor => 'Was willst du dir merken?';
 
   @override

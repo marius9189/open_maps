@@ -70,6 +70,8 @@
   "nameRequired": "Bitte einen Namen eintragen",
   "categoryLabel": "Kategorie",
   "yourStarsPrivate": "Deine Sterne (privat)",
+  "placeSection": "Ort",
+  "privateReviewSection": "Deine Bewertung (privat)",
   "noteHintEditor": "Was willst du dir merken?",
   "coordsPrivate": "{lat}, {lon} · privat, nur auf diesem Gerät",
   "@coordsPrivate": {

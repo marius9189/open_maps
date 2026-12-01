@@ -49,6 +49,8 @@
   "nameRequired": "Please enter a name",
   "categoryLabel": "Category",
   "yourStarsPrivate": "Your stars (private)",
+  "placeSection": "Place",
+  "privateReviewSection": "Your review (private)",
   "noteHintEditor": "What do you want to remember?",
   "coordsPrivate": "{lat}, {lon} · private, this device only",
   "savedDuplicate": "“{name}” already existed here – updated.",
