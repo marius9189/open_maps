@@ -29,6 +29,10 @@ class Place {
     this.sourceRef,
     this.hiddenOnMap = false,
     this.visibility = 'private',
+    this.address,
+    this.website,
+    this.phone,
+    this.openingHours,
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
@@ -58,6 +62,23 @@ class Place {
 
   /// In der Vorstufe immer `private`; die Spalte existiert für Plan 1.
   final String visibility;
+
+  /// Was der Nutzer selbst über den Ort weiß: Adresse, Website, Telefon und
+  /// Öffnungszeiten. Freiwillig und **nicht** aus OSM – im Editor stehen sie
+  /// neben Name und Notiz, und eine Meldung an OSM nimmt sie als Vorschlag mit.
+  final String? address;
+  final String? website;
+  final String? phone;
+  final String? openingHours;
+
+  /// Diese Angaben in den Namen, die eine OSM-Meldung benutzt.
+  Map<String, String> get osmAttributes => {
+        if (address != null) 'addr': address!,
+        if (website != null) 'website': website!,
+        if (phone != null) 'phone': phone!,
+        if (openingHours != null) 'opening_hours': openingHours!,
+      };
+
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -79,6 +100,10 @@ class Place {
     bool? visited,
     Object? sourceRef = _unset,
     bool? hiddenOnMap,
+    Object? address = _unset,
+    Object? website = _unset,
+    Object? phone = _unset,
+    Object? openingHours = _unset,
     DateTime? updatedAt,
     Object? deletedAt = _unset,
   }) {
@@ -97,6 +122,12 @@ class Place {
       sourceRef: sourceRef == _unset ? this.sourceRef : sourceRef as String?,
       hiddenOnMap: hiddenOnMap ?? this.hiddenOnMap,
       visibility: visibility,
+      address: address == _unset ? this.address : address as String?,
+      website: website == _unset ? this.website : website as String?,
+      phone: phone == _unset ? this.phone : phone as String?,
+      openingHours: openingHours == _unset
+          ? this.openingHours
+          : openingHours as String?,
       createdAt: createdAt,
       updatedAt: updatedAt ?? DateTime.now().toUtc(),
       deletedAt: deletedAt == _unset ? this.deletedAt : deletedAt as DateTime?,
@@ -118,6 +149,10 @@ class Place {
         if (sourceRef != null) 'sourceRef': sourceRef,
         if (hiddenOnMap) 'hiddenOnMap': true,
         'visibility': visibility,
+        if (address != null) 'address': address,
+        if (website != null) 'website': website,
+        if (phone != null) 'phone': phone,
+        if (openingHours != null) 'openingHours': openingHours,
         'createdAt': createdAt.toIso8601String(),
         'updatedAt': updatedAt.toIso8601String(),
         if (deletedAt != null) 'deletedAt': deletedAt!.toIso8601String(),
@@ -147,6 +182,10 @@ class Place {
       sourceRef: stringValue(json['sourceRef']),
       hiddenOnMap: boolValue(json['hiddenOnMap']) ?? false,
       visibility: stringValue(json['visibility']) ?? 'private',
+      address: stringValue(json['address']),
+      website: stringValue(json['website']),
+      phone: stringValue(json['phone']),
+      openingHours: stringValue(json['openingHours']),
       createdAt: _date(json['createdAt']) ?? epoch,
       updatedAt: _date(json['updatedAt']) ?? epoch,
       deletedAt: _date(json['deletedAt']),

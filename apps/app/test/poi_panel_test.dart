@@ -7,6 +7,7 @@ import 'package:open_maps/l10n/generated/app_localizations.dart';
 import 'package:open_maps/src/app_state.dart';
 import 'package:open_maps/src/places/detail_sheets.dart';
 import 'package:open_maps/src/places/place_editor.dart';
+import 'package:open_maps/src/reports/poi_report_store.dart';
 import 'package:open_maps/src/reviews/published_review_store.dart';
 import 'package:open_maps/src/storage/settings_store.dart';
 import 'package:open_maps_core/open_maps_core.dart';
@@ -62,13 +63,13 @@ void main() {
     moving.value = true;
     await tester.tap(find.text('öffnen'));
     await tester.pumpAndSettle();
-    expect(find.text('Bewertungen').hitTestable(), findsOneWidget);
+    expect(find.byTooltip('Verkleinern'), findsOneWidget);
     expect(openDetailPoint.value, const GeoPoint(52.37, 9.73));
 
     // Über dem Blatt gehört das Mausrad dem Blatt, nicht der Karte.
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: Offset.zero);
-    await mouse.moveTo(tester.getCenter(find.text('Bewertungen')));
+    await mouse.moveTo(tester.getCenter(find.byTooltip('Verkleinern')));
     await tester.pump();
     expect(detailPanelHovered.value, isTrue);
     await mouse.moveTo(const Offset(4, 4));
@@ -80,14 +81,14 @@ void main() {
     await tester.tapAt(const Offset(40, 150));
     await tester.pumpAndSettle();
     expect(mapTaps, 1);
-    expect(find.text('Bewertungen'), findsOneWidget);
+    expect(find.byTooltip('Verkleinern'), findsOneWidget);
 
     // Kartenbewegung: Blatt klappt auf die Kopfzeile mit Adresse zusammen.
     moving.value = false;
     await tester.pumpAndSettle();
     moving.value = true;
     await tester.pumpAndSettle();
-    expect(find.text('Bewertungen').hitTestable(), findsNothing);
+    expect(find.byTooltip('Verkleinern'), findsNothing);
     expect(find.byTooltip('Details einblenden'), findsOneWidget);
     expect(
       find.text('Lister Meile 12, 30159 Hannover').hitTestable(),
@@ -102,7 +103,7 @@ void main() {
     // Erst ein Tipp auf das minimierte Blatt klappt es wieder auf.
     await tester.tap(find.text('Café').first);
     await tester.pumpAndSettle();
-    expect(find.text('Bewertungen').hitTestable(), findsOneWidget);
+    expect(find.byTooltip('Verkleinern'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Schließen'));
     await tester.pumpAndSettle();
@@ -154,7 +155,7 @@ void main() {
 
     await tester.tap(find.text('öffnen'));
     await tester.pumpAndSettle();
-    expect(find.text('Bewertungen').hitTestable(), findsOneWidget);
+    expect(find.byTooltip('Verkleinern'), findsOneWidget);
 
     await tester.tap(find.text('anlegen'));
     await tester.pumpAndSettle();
@@ -195,11 +196,11 @@ void main() {
 
     await tester.tap(find.text('öffnen'));
     await tester.pumpAndSettle();
-    expect(find.text('Bewertungen').hitTestable(), findsOneWidget);
+    expect(find.byTooltip('Verkleinern'), findsOneWidget);
 
     collapseOpenDetailPanel();
     await tester.pumpAndSettle();
-    expect(find.text('Bewertungen').hitTestable(), findsNothing);
+    expect(find.byTooltip('Verkleinern'), findsNothing);
     expect(find.byTooltip('Details einblenden'), findsOneWidget);
     expect(find.text('Café').hitTestable(), findsOneWidget);
   });
@@ -273,7 +274,9 @@ void main() {
     await tester.tap(find.text('B öffnen'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Noch keine Sterne'), findsOneWidget);
+    // Leere Sterne statt eines Hinweises: keine Bewertung, keine Notiz.
+    expect(find.byIcon(Icons.star_border), findsNWidgets(5));
+    expect(find.text('4 von 5'), findsNothing);
     expect(find.text('Sehr nett'), findsNothing);
     expect(store.places, hasLength(1), reason: 'B hat nichts gespeichert');
   });
@@ -342,7 +345,8 @@ void main() {
     await tester.tap(find.text('B öffnen'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Noch keine Sterne'), findsOneWidget);
+    expect(find.byIcon(Icons.star_border), findsNWidgets(5));
+    expect(find.text('4 von 5'), findsNothing);
     expect(find.text('Sehr nett'), findsNothing);
     expect(store.places, hasLength(1), reason: 'B hat nichts gespeichert');
   });
@@ -384,7 +388,9 @@ void main() {
     addTearDown(tester.view.reset);
 
     final store = _MemoryStore();
-    final state = _stateOn(store);
+    // Mit Meldungsablage gibt es den Drei-Punkte-Knopf; er ist der äußerste
+    // Knopf der Reihe und muss bündig am Rand stehen.
+    final state = _stateOn(store, reports: PoiReportStore(_MemorySettings()));
     await state.init();
 
     await tester.pumpWidget(
@@ -413,30 +419,87 @@ void main() {
     await tester.tap(find.text('öffnen'));
     await tester.pumpAndSettle();
 
-    // Noch nicht gemerkt: der Knopf speichert, das Blatt bleibt stehen.
-    expect(find.text('Merken'), findsOneWidget);
-    await tester.tap(find.text('Merken'));
+    // Die Knöpfe stehen rechts genau so weit vom Rand wie die Kategorie links:
+    // das Blatt polstert mit 16 Punkten, und der Knopf ist ganz sichtbar.
+    final body = tester.getRect(find.byType(ListView));
+    final chip = tester.getRect(find.widgetWithText(Chip, 'Café'));
+    final menu = tester.getRect(find.byTooltip('Weitere Aktionen'));
+    expect(chip.left - body.left, closeTo(16, 0.5));
+    expect(body.right - menu.right, closeTo(16, 0.5));
+
+    // Noch nicht gemerkt: der Knopf speichert, das Blatt bleibt stehen. Das
+    // Lesezeichen nennt sich im Kurzhinweis, nicht in einer Beschriftung.
+    expect(find.byTooltip('Merken'), findsOneWidget);
+    await tester.tap(find.byTooltip('Merken'));
     await tester.pumpAndSettle();
     expect(store.places, hasLength(1));
     expect(store.places.values.single.sourceRef, 'osm:node/1');
-    expect(find.text('Merken'), findsNothing, reason: 'jetzt ist er gemerkt');
+    expect(find.byTooltip('Merken'), findsNothing, reason: 'jetzt ist er gemerkt');
 
-    // Danach bietet derselbe Knopf das Entfernen an – mit Rückfrage im Blatt.
-    expect(find.text('Ort entfernen'), findsOneWidget);
-    await tester.tap(find.text('Ort entfernen'));
-    await tester.pumpAndSettle();
-    expect(find.text('Ort entfernen?'), findsOneWidget);
-    final bestaetigen = find.widgetWithText(FilledButton, 'Entfernen');
-    expect(bestaetigen, findsOneWidget);
-    await tester.tap(bestaetigen);
+    // Danach bietet derselbe Knopf das Entfernen an. Ein POI aus OSM bleibt auf
+    // der Karte stehen – hier fragt nichts nach, der Ort ist sofort weg.
+    expect(find.byTooltip('Ort entfernen'), findsOneWidget);
+    await tester.tap(find.byTooltip('Ort entfernen'));
     await tester.pumpAndSettle();
 
+    expect(find.text('Ort entfernen?'), findsNothing);
     expect(
       store.places.values.where((p) => p.isDeleted).length,
       1,
       reason: 'der Ort ist als gelöscht markiert',
     );
-    expect(find.text('Merken'), findsOneWidget, reason: 'wieder merken möglich');
+    expect(find.byTooltip('Merken'), findsOneWidget, reason: 'wieder merken möglich');
+  });
+
+  // Ein eigener Ort verschwindet wirklich von der Karte – der einzige Fall, in
+  // dem das Entfernen nachfragt.
+  testWidgets('eigener Ort fragt vor dem Entfernen nach', (tester) async {
+    final store = _MemoryStore();
+    final own = Place.create(
+      lat: 52.37,
+      lon: 9.73,
+      name: 'Café',
+      categoryId: 'cafe',
+    );
+    await store.save(own);
+    final state = _stateOn(store);
+    await state.init();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('de'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showPoiDetails(
+                context: context,
+                state: state,
+                point: const GeoPoint(52.37, 9.73),
+                name: 'Café',
+                categoryId: 'cafe',
+              ),
+              child: const Text('öffnen'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('öffnen'));
+    await tester.pumpAndSettle();
+
+    // Der POI an dieser Stelle ist der eigene Ort: er fragt nach.
+    expect(find.byTooltip('Ort entfernen'), findsOneWidget);
+    await tester.tap(find.byTooltip('Ort entfernen'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ort entfernen?'), findsOneWidget);
+    expect(find.textContaining('von deiner Karte genommen'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Entfernen'));
+    await tester.pumpAndSettle();
+
+    expect(store.places[own.id]!.isDeleted, isTrue);
   });
 
   testWidgets('Wikipedia-Abschnitt folgt der Einstellung', (tester) async {
@@ -547,8 +610,10 @@ void main() {
     await tester.tap(find.text('öffnen'));
     await tester.pumpAndSettle();
 
-    // Der Knopf steht neben „Bearbeiten", nicht erst im Editor.
-    await tester.tap(find.byTooltip('Entfernen'));
+    // Der Knopf steht neben „Bearbeiten"; das Entfernen liegt im Menü.
+    await tester.tap(find.byTooltip('Weitere Aktionen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Entfernen'));
     await tester.pumpAndSettle();
     expect(find.text('Ort entfernen?'), findsOneWidget);
     expect(find.textContaining('von deiner Karte genommen'), findsOneWidget);
@@ -558,6 +623,131 @@ void main() {
 
     expect(store.places[place.id]!.isDeleted, isTrue);
   });
+
+  // Ein gemerkter POI aus OSM verschwindet nicht von der Karte: ihn nimmt das
+  // Entfernen ohne Rückfrage zurück.
+  testWidgets('gemerkter OSM-Ort verschwindet ohne Rückfrage', (tester) async {
+    final store = _MemoryStore();
+    final place = Place.create(
+      lat: 52.37,
+      lon: 9.73,
+      name: 'Steintor',
+      categoryId: 'other',
+      source: PlaceSource.osm,
+      sourceRef: 'osm:node/1',
+    );
+    await store.save(place);
+    final state = _stateOn(store);
+    await state.init();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('de'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showPlaceDetails(
+                context: context,
+                state: state,
+                placeId: place.id,
+              ),
+              child: const Text('öffnen'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('öffnen'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Weitere Aktionen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Entfernen'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ort entfernen?'), findsNothing);
+    expect(store.places[place.id]!.isDeleted, isTrue);
+  });
+
+  // Das Blatt gliedert sich in Abschnitte mit demselben Kopf; Etiketten sind
+  // Etiketten und Aktionen sind Knöpfe; die Quellenzeilen stehen gebündelt am
+  // Ende statt zwischen dem Inhalt.
+  testWidgets('Abschnitte, Etiketten und Quellen stehen geordnet',
+      (tester) async {
+    // Große Fläche, damit das ganze Blatt sichtbar ist.
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final store = _MemoryStore();
+    final place = Place.create(
+      lat: 52.37,
+      lon: 9.73,
+      name: 'Test',
+      categoryId: 'other',
+      source: PlaceSource.osm,
+      sourceRef: 'osm:node/123',
+    );
+    await store.save(place);
+    final state = _stateOn(store);
+    await state.init();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('de'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showPlaceDetails(
+                context: context,
+                state: state,
+                placeId: place.id,
+              ),
+              child: const Text('öffnen'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('öffnen'));
+    await tester.pumpAndSettle();
+
+    // Ein Kopf je Abschnitt, in derselben Form.
+    expect(find.text('OSM-Infos'), findsOneWidget);
+    expect(find.text('Deine Bewertung'), findsOneWidget);
+    expect(find.text('Bewertungen anderer'), findsOneWidget);
+    expect(find.text('Quellen'), findsOneWidget);
+
+    // Kategorie und Besuch sind Etiketten; „Bearbeiten" ist der einzige
+    // sichtbare Knopf. „Auf Karte verbergen" war ein ActionChip zwischen den
+    // Etiketten und liegt jetzt wie das Entfernen im Menü.
+    expect(find.widgetWithText(Chip, 'Sonstiges'), findsOneWidget);
+    expect(find.byType(ActionChip), findsNothing);
+    expect(find.byTooltip('Bearbeiten'), findsOneWidget);
+    expect(find.byTooltip('Auf Karte ausblenden'), findsNothing);
+
+    await tester.tap(find.byTooltip('Weitere Aktionen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Auf Karte ausblenden'), findsOneWidget);
+    expect(find.text('Entfernen'), findsOneWidget);
+    expect(find.text('In OSM bearbeiten'), findsOneWidget);
+    // Ohne Meldungsablage gibt es den Weg in den Melde-Ablauf nicht.
+    expect(find.text('Korrektur vorschlagen'), findsNothing);
+
+    // Die Quellenzeilen stehen am Ende gebündelt, nicht mehr im Inhalt.
+    expect(
+      find.text('Angaben von OpenStreetMap-Mitwirkenden \u00b7 ODbL'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Quelle: Mangrove Reviews, CC BY-SA 4.0'),
+      findsOneWidget,
+    );
+  });
 }
 
 AppState _state() => _stateOn(_Store());
@@ -566,10 +756,12 @@ AppState _stateOn(
   PlaceStore store, {
   PublishedReviewStore? published,
   WikiSource? wiki,
+  PoiReportStore? reports,
 }) =>
     AppState(
       store: store,
       published: published,
+      reports: reports,
       profile: const ProviderProfile(
         id: 'test',
         label: 'Test',

@@ -4,7 +4,6 @@ import 'package:open_maps_core/open_maps_core.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../reviews/review_events.dart';
-import 'attribution.dart';
 import 'stars.dart';
 
 /// Bewertungen zu einem Subjekt, gelesen aus Mangrove.
@@ -79,17 +78,7 @@ class _ReviewsSectionState extends State<ReviewsSection> {
         }
         final reviews = snapshot.data ?? const <Review>[];
         if (reviews.isEmpty) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.noReviews,
-                style: theme.textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 4),
-              AttributionText(l10n.mangroveSource),
-            ],
-          );
+          return Text(l10n.noReviews, style: theme.textTheme.bodyMedium);
         }
 
         final average =
@@ -114,8 +103,6 @@ class _ReviewsSectionState extends State<ReviewsSection> {
             ),
             const SizedBox(height: 8),
             ...reviews.take(10).map((r) => _ReviewTile(review: r)),
-            const SizedBox(height: 4),
-            AttributionText(l10n.reviewsLicense),
           ],
         );
       },

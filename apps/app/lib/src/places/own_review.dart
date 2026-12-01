@@ -111,37 +111,39 @@ class _OwnReviewSectionState extends State<OwnReviewSection> {
             Row(
               children: [
                 Icon(
-                  Icons.rate_review_outlined,
-                  size: 18,
-                  color: theme.colorScheme.primary,
+                  Icons.lock_outline,
+                  size: 16,
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
-                const SizedBox(width: 8),
-                Text(l10n.yourReview, style: theme.textTheme.titleSmall),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
                 Text(
-                  l10n.private,
-                  style: theme.textTheme.bodySmall?.copyWith(
+                  l10n.privateLabel,
+                  style: theme.textTheme.labelLarge?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 4),
+            // Ohne Bewertung steht neben den Sternen nichts: fünf leere Sterne
+            // sagen dasselbe, „Noch keine Sterne" war nur Wiederholung.
             Row(
               children: [
                 StarsInput(
                   value: _rating,
                   onChanged: (value) => setState(() => _rating = value),
                 ),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    _rating == null ? l10n.noStars : l10n.ratingOfFive(_rating!),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                if (_rating != null) ...[
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      l10n.ratingOfFive(_rating!),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                ),
+                ],
               ],
             ),
             const SizedBox(height: 8),

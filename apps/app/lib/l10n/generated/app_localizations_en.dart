@@ -124,6 +124,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get edit => 'Edit';
 
   @override
+  String get moreActions => 'More actions';
+
+  @override
   String get reviews => 'Reviews';
 
   @override
@@ -261,9 +264,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get private => 'private';
 
   @override
-  String get noStars => 'No stars yet';
-
-  @override
   String ratingOfFive(int rating) {
     return '$rating of 5';
   }
@@ -328,6 +328,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wheelchairNo => 'no';
+
+  @override
+  String get sectionOsmInfo => 'OSM info';
+
+  @override
+  String get privateLabel => 'Private';
+
+  @override
+  String get mangroveSection => 'At Mangrove';
+
+  @override
+  String get reviewsOthers => 'Reviews from others';
+
+  @override
+  String get sources => 'Sources';
+
+  @override
+  String wikiMoreArticles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more articles',
+      one: 'One more article',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get wikiFewerArticles => 'Show fewer';
 
   @override
   String get wikipedia => 'Wikipedia nearby';
