@@ -701,6 +701,7 @@ class _PlaceDetailsBodyState extends State<_PlaceDetailsBody> {
           const SizedBox(height: 8),
           PublishReviewSection(
             place: place,
+            state: state,
             identity: state.identity!,
             published: state.published!,
             services: state.services,
@@ -1036,6 +1037,7 @@ class _PoiDetailsState extends State<_PoiDetails> {
           const SizedBox(height: 8),
           PublishReviewSection(
             place: _ownPlace ?? _draft,
+            state: widget.state,
             identity: widget.state.identity!,
             published: widget.state.published!,
             services: widget.state.services,

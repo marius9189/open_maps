@@ -153,6 +153,16 @@ class _PlaceEditorState extends State<_PlaceEditor> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
     );
+    if (!propose && widget.existing == null) {
+      // Direkt dort weiter, wo die Mangrove-Bewertung steht: unter den
+      // privaten Angaben im Ortsblatt. So braucht ein neuer Ort ohne OSM-POI
+      // keinen zweiten Anlauf.
+      await showPlaceDetails(
+        context: navigator.context,
+        state: widget.state,
+        placeId: place.id,
+      );
+    }
     if (propose) {
       // Nur ein Ort ohne OSM-Herkunft ist ein Vorschlag. Kam der Treffer über
       // einen vorhandenen OSM-Datensatz zustande (Dublettenregel), gibt es
