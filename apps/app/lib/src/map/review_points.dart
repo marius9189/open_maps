@@ -55,9 +55,22 @@ List<MapReviewPoint> matchingReviewPoints(
 }) {
   final needle = normalizeSearchText(query);
   if (needle.isEmpty) return const [];
+  final queryWords = needle.split(' ');
+  bool matches(String name) {
+    final normalized = normalizeSearchText(name);
+    if (normalized.isEmpty) return false;
+    if (normalized.contains(needle)) return true;
+    final nameWords = normalized.split(' ');
+    // „Wilma Wunder Hannover“ trifft „Wilma Wunder“: der Ortszusatz steht
+    // nicht im Bewertungsnamen. Umgekehrt reicht auch ein einzelnes Wort.
+    final nameInQuery = nameWords.every(queryWords.contains);
+    final queryInName = queryWords.every(nameWords.contains);
+    return nameInQuery || queryInName;
+  }
+
   return points
       .where((point) =>
-          normalizeSearchText(point.name).contains(needle) &&
+          matches(point.name) &&
           (within == null || within.contains(point.point)))
       .take(limit)
       .toList(growable: false);
