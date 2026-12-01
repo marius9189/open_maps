@@ -109,6 +109,7 @@ class UserSettings {
     this.nickname,
     this.osmAskBeforeAnonymous = true,
     this.osmUsername,
+    this.showReviewPoints = true,
   });
 
   /// Sprachcode; `null` folgt der Systemsprache.
@@ -127,6 +128,11 @@ class UserSettings {
   /// deshalb „bitte erneut anmelden", nicht „angemeldet".
   final String? osmUsername;
 
+  /// Ob Bewertungspunkte auf der Karte erscheinen, auch wenn kein POI in OSM
+  /// dazu existiert. Anzeige-Einstellung, keine Nutzerdaten im engeren Sinn –
+  /// sie wandert trotzdem mit, damit ein zweites Gerät gleich aussieht.
+  final bool showReviewPoints;
+
   Map<String, dynamic> toJson() => {
         if (locale != null) 'locale': locale,
         'wikiNearby': wikiNearby,
@@ -134,6 +140,7 @@ class UserSettings {
         if (nickname != null) 'nickname': nickname,
         'osmAskBeforeAnonymous': osmAskBeforeAnonymous,
         if (osmUsername != null) 'osmUsername': osmUsername,
+        'showReviewPoints': showReviewPoints,
       };
 
   static UserSettings? tryFromJson(Object? json) {
@@ -147,6 +154,7 @@ class UserSettings {
       osmAskBeforeAnonymous:
           boolValue(json['osmAskBeforeAnonymous']) ?? true,
       osmUsername: stringValue(json['osmUsername']),
+      showReviewPoints: boolValue(json['showReviewPoints']) ?? true,
     );
   }
 }

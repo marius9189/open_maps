@@ -150,6 +150,21 @@ stehen im [README](../README.md).
   OSM-Mitwirkende, Wikipedia, Mangrove. Vorher unterbrach jede Zeile ihren
   Abschnitt mitten im Inhalt. Sichtbar bleiben sie – die Lizenz verlangt die
   Nennung –, nur eben nicht mehr im Weg.
+- **Bewertungspunkte liegen als eigene Kartenebene über OSM.** Ab Zoom 12
+  holt die Karte die Mangrove-Bewertungen im sichtbaren Ausschnitt (`bbox`) und
+  zeichnet je Geo-Subjekt einen türkisen Punkt mit Namen. Damit bleiben Orte
+  sichtbar, die OSM nicht (mehr) kennt – etwa ein umbenanntes oder
+  geschlossenes Geschäft. Die Punkte werden bewusst **nicht** mit OSM-POIs
+  zusammengeführt; Antippen öffnet die Bewertungen. Der Schalter steht unter
+  „Mangrove-Bewertungen“ in den Einstellungen, ist standardmäßig an und wandert
+  als `showReviewPoints` durch Export und Import.
+- **OSM-Historie beweist keine Schließung.** Sie zeigt, wann ein Objekt
+  existierte, umbenannt oder gelöscht wurde – nicht, ob es ein Fehler, eine
+  Dublette oder eine Geschäftsaufgabe war. Ein Zeitfenster „in den letzten n
+  Jahren verschwunden“ ist aus der Historie ableitbar, braucht aber einen
+  eigenen Index/Cache; live per Overpass bei jedem Kartenausschnitt ist es zu
+  teuer. Solange es den nicht gibt, bleibt es bei den Bewertungspunkten als
+  Gedächtnis und bei der klaren Trennung von Nachfolgebetrieben.
 - **Suche:** Kategorie-Chips (Apotheke, Café, Restaurant, Bäckerei,
   Supermarkt, Tankstelle) setzen ein Photon-`osm_tag`; „Im Kartenbereich
   suchen" begrenzt auf den sichtbaren Ausschnitt, also auf die Kartenmitte.

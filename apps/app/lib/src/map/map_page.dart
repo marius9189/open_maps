@@ -12,6 +12,7 @@ import '../app_state.dart';
 import '../categories.dart';
 import '../location/location_tracker.dart';
 import 'map_pointer.dart';
+import 'review_points.dart';
 import '../places/detail_sheets.dart';
 import '../places/place_editor.dart';
 import '../places/places_list_sheet.dart';
@@ -36,6 +37,9 @@ class _MapPageState extends State<MapPage> {
   static const _resultsSource = 'search-results';
   static const _positionSource = 'my-position';
   static const _detailSource = 'detail-point';
+  static const _reviewsSource = 'mangrove-review-points';
+  static const _reviewsLayer = 'mangrove-review-points-circle';
+  static const _reviewsLabel = 'mangrove-review-points-label';
 
   MapLibreMapController? _controller;
   bool _styleReady = false;
@@ -129,12 +133,24 @@ class _MapPageState extends State<MapPage> {
   final Map<String, ReviewSummary?> _summaries = {};
   int _summaryGeneration = 0;
 
+  /// Bewertungspunkte im Kartenausschnitt, nach Subjekt zusammengefasst.
+  List<MapReviewPoint> _reviewPoints = const [];
+  Timer? _reviewTimer;
+  int _reviewGeneration = 0;
+  String? _reviewBoundsKey;
+  bool _reviewPointsEnabled = true;
+
+  /// Unterhalb dieser Zoomstufe wird nicht nach Bewertungen gefragt: die
+  /// Anfrage wäre zu groß und die Punkte lägen dicht an dicht.
+  static const _reviewMinZoom = 12.0;
+
   AppState get _state => widget.state;
 
   @override
   void initState() {
     super.initState();
     _state.addListener(_onStateChanged);
+    _reviewPointsEnabled = _state.showReviewPoints;
     openDetailPoint.addListener(_syncDetailPoint);
     detailPanelHovered.addListener(_onDetailPanelHovered);
     _watchStyleLoad();
@@ -198,6 +214,7 @@ class _MapPageState extends State<MapPage> {
     detailPanelHovered.removeListener(_onDetailPanelHovered);
     _positionSub?.cancel();
     _debounce?.cancel();
+    _reviewTimer?.cancel();
     _searchField.dispose();
     _searchFocus.dispose();
     _cameraMoving.dispose();
@@ -254,11 +271,20 @@ class _MapPageState extends State<MapPage> {
     // Ein eigener Ort, der gerade gespeichert wurde, steht auch in der
     // Trefferliste; ohne das behielte er dort sein altes Aussehen.
     _syncResults();
+    if (_state.showReviewPoints != _reviewPointsEnabled) {
+      _reviewPointsEnabled = _state.showReviewPoints;
+      if (_reviewPointsEnabled) {
+        _scheduleReviewPoints();
+      } else {
+        unawaited(_clearReviewPoints());
+      }
+    }
   }
 
   void _onCameraIdle() {
     _cameraMoving.value = false;
     _syncPlaces();
+    _scheduleReviewPoints();
   }
 
   GeoPoint _center() {
@@ -407,12 +433,59 @@ class _MapPageState extends State<MapPage> {
       debugPrint('Detail-Punkt-Layer: $error');
     }
 
+    try {
+      await controller.addGeoJsonSource(_reviewsSource, _emptyCollection);
+      await controller.addCircleLayer(
+        _reviewsSource,
+        _reviewsLayer,
+        CircleLayerProperties(
+          // Türkis: eine Bewertung, kein OSM-POI. Bewusst anders als die
+          // violetten Treffer, amberfarbenen eigenen Orte und der rote Punkt
+          // des offenen Blattes.
+          circleRadius: 6,
+          circleColor: '#0e7490',
+          circleStrokeColor: '#ffffff',
+          circleStrokeWidth: 2,
+          circleOpacity: 0.9,
+        ),
+        enableInteraction: false,
+      );
+      await controller.addSymbolLayer(
+        _reviewsSource,
+        _reviewsLabel,
+        SymbolLayerProperties(
+          textField: ['get', 'name'],
+          textFont: const ['Noto Sans Regular'],
+          textSize: [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            13,
+            0,
+            14,
+            11,
+          ],
+          textColor: '#0e7490',
+          textHaloColor: '#ffffff',
+          textHaloWidth: 1.4,
+          textOffset: const [0, 1.1],
+          textAnchor: 'top',
+          textMaxWidth: 9,
+          textOptional: true,
+        ),
+        enableInteraction: false,
+      );
+    } catch (error) {
+      debugPrint('Bewertungspunkte-Layer: $error');
+    }
+
     _styleReady = true;
     if (mounted) setState(() {});
     await _syncPlaces();
     await _syncResults();
     await _syncPosition();
     await _syncDetailPoint();
+    _scheduleReviewPoints();
     // Nach dem ersten Frame noch einmal: der Quell-Upload kann sonst
     // vereinzelt vor der Style-Verarbeitung landen.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -420,6 +493,7 @@ class _MapPageState extends State<MapPage> {
       _syncResults();
       _syncPosition();
       _syncDetailPoint();
+      _scheduleReviewPoints();
       _maybeRunInitialQuery();
     });
   }
@@ -514,6 +588,92 @@ class _MapPageState extends State<MapPage> {
     );
   }
 
+  /// Nach dem Bewegen kurz warten: beim Ziehen kommen viele `idle`-Ereignisse,
+  /// und jede Anfrage an Mangrove soll nur den stehengebliebenen Ausschnitt
+  /// treffen.
+  void _scheduleReviewPoints({bool force = false}) {
+    _reviewTimer?.cancel();
+    _reviewTimer = Timer(const Duration(milliseconds: 600), () {
+      unawaited(_refreshReviewPoints(force: force));
+    });
+  }
+
+  Future<void> _clearReviewPoints() async {
+    _reviewTimer?.cancel();
+    _reviewGeneration++;
+    _reviewBoundsKey = null;
+    _reviewPoints = const [];
+    await _syncReviewPoints();
+  }
+
+  /// Holt Bewertungen im sichtbaren Ausschnitt und macht daraus einen Punkt je
+  /// Subjekt. Diese Punkte sind absichtlich von OSM-POIs getrennt: sie können
+  /// ein Geschäft zeigen, das OSM nicht mehr kennt (oder nie kannte).
+  Future<void> _refreshReviewPoints({bool force = false}) async {
+    final controller = _controller;
+    if (!_styleReady || controller == null) return;
+
+    if (!_state.showReviewPoints) {
+      await _clearReviewPoints();
+      return;
+    }
+    if ((controller.cameraPosition?.zoom ?? 0) < _reviewMinZoom) {
+      await _clearReviewPoints();
+      return;
+    }
+
+    final generation = ++_reviewGeneration;
+    try {
+      final region = await controller.getVisibleRegion();
+      final bounds = GeoBounds(
+        region.southwest.latitude,
+        region.southwest.longitude,
+        region.northeast.latitude,
+        region.northeast.longitude,
+      );
+      final zoom = (controller.cameraPosition?.zoom ?? 0).round();
+      final key = [
+        bounds.south.toStringAsFixed(2),
+        bounds.west.toStringAsFixed(2),
+        bounds.north.toStringAsFixed(2),
+        bounds.east.toStringAsFixed(2),
+        zoom,
+      ].join(':');
+      if (!force && key == _reviewBoundsKey) return;
+
+      final reviews = await _state.reviews.inBounds(bounds);
+      if (!mounted || generation != _reviewGeneration) return;
+
+      _reviewBoundsKey = key;
+      _reviewPoints = reviewPointsOf(reviews);
+      await _syncReviewPoints();
+    } catch (error) {
+      // Kein Cache: ein Netzfehler soll beim nächsten Ausschnitt neu versuchen.
+      debugPrint('Bewertungspunkte laden: $error');
+    }
+  }
+
+  Future<void> _syncReviewPoints() => _setSource(
+        _reviewsSource,
+        [
+          for (final review in _reviewPoints)
+            <String, dynamic>{
+              'type': 'Feature',
+              'geometry': {
+                'type': 'Point',
+                'coordinates': [review.point.lon, review.point.lat],
+              },
+              'properties': {
+                'name': review.name,
+                'lat': review.point.lat,
+                'lon': review.point.lon,
+                'count': review.count,
+              },
+            },
+        ],
+        what: 'Bewertungspunkte',
+      );
+
   Future<void> _syncPosition() {
     final position = _position;
     return _setSource(
@@ -576,6 +736,34 @@ class _MapPageState extends State<MapPage> {
       }
     } catch (error) {
       debugPrint('Orte treffen: $error');
+    }
+
+    try {
+      final reviews = await controller.queryRenderedFeatures(
+        point,
+        const [_reviewsLayer],
+        null,
+      );
+      if (reviews.isNotEmpty) {
+        final props = _propertiesOf(reviews.first);
+        final name = (props['name'] as String?)?.trim();
+        final lat = (props['lat'] as num?)?.toDouble();
+        final lon = (props['lon'] as num?)?.toDouble();
+        if (name != null && name.isNotEmpty && lat != null && lon != null) {
+          await showPoiDetails(
+            context: context,
+            state: _state,
+            point: GeoPoint(lat, lon),
+            name: name,
+            categoryId: 'other',
+            cameraMoving: _cameraMoving,
+            overlay: _detailOverlayState,
+          );
+          return;
+        }
+      }
+    } catch (error) {
+      debugPrint('Bewertungspunkt treffen: $error');
     }
 
     if (_poiLayers.isEmpty) return;
@@ -1727,3 +1915,5 @@ class _CategoryChip extends StatelessWidget {
     );
   }
 }
+
+

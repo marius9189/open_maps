@@ -131,6 +131,9 @@ class _SettingsSheetState extends State<_SettingsSheet> {
   /// Eigene Kopie des OSM-Schalters.
   late bool _osmAsk;
 
+  /// Eigene Kopie des Karten-Schalters für Bewertungspunkte.
+  late bool _reviewPoints;
+
   /// `null` zeigt die Übersicht; sonst die gewählte Unterseite.
   _SettingsPage? _page;
 
@@ -144,6 +147,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
     _wikiNearby = widget.wikiNearby;
     _wikiNameSearch = widget.wikiNameSearch;
     _osmAsk = widget.state?.osmAskBeforeAnonymous ?? true;
+    _reviewPoints = widget.state?.showReviewPoints ?? true;
     _page = switch (widget.start) {
       SettingsStart.overview => null,
       SettingsStart.mangroveKey => _SettingsPage.mangrove,
@@ -1069,9 +1073,23 @@ class _SettingsSheetState extends State<_SettingsSheet> {
         ),
     ];
 
+    final state = widget.state;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (state != null) ...[
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.mapReviewPoints),
+            subtitle: Text(l10n.mapReviewPointsExplain),
+            value: _reviewPoints,
+            onChanged: (value) {
+              setState(() => _reviewPoints = value);
+              state.setShowReviewPoints(value);
+            },
+          ),
+          const Divider(height: 24),
+        ],
         Text(l10n.nicknameSection, style: theme.textTheme.titleSmall),
         const SizedBox(height: 4),
         Text(l10n.nicknameExplain, style: theme.textTheme.bodySmall),

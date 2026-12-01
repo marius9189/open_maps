@@ -879,6 +879,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Nickname, Signaturschlüssel und eigene Bewertungen';
 
   @override
+  String get mapReviewPoints => 'Bewertungspunkte auf der Karte';
+
+  @override
+  String get mapReviewPointsExplain =>
+      'Zeigt Orte mit Mangrove-Bewertungen auch dann, wenn OSM dort keinen POI mehr kennt. Diese Punkte bleiben von OSM-POIs getrennt.';
+
+  @override
   String get settingsDataTitle => 'Daten exportieren/importieren';
 
   @override
