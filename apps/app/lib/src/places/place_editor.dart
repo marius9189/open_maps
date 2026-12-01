@@ -263,6 +263,16 @@ class _PlaceEditorState extends State<_PlaceEditor> {
   /// Speichert den aktuellen Stand, ohne den Editor zu schließen. Wird auch
   /// vom Mangrove-Block gebraucht: Erst muss der Ort existieren, dann darf
   /// seine Bewertung signiert werden.
+  /// Der Mangrove-Block steht von Anfang an da; erst beim Veröffentlichen
+  /// wird der Name verlangt – dann direkt mit Hinweis am Namensfeld.
+  String? _validateForPublish() {
+    if (_name.text.trim().isEmpty) {
+      setState(() => _nameError = true);
+      return AppLocalizations.of(context).nameRequired;
+    }
+    return null;
+  }
+
   Future<Place> _persist() async {
     final name = _name.text.trim();
     if (name.isEmpty) {
@@ -546,8 +556,7 @@ class _PlaceEditorState extends State<_PlaceEditor> {
                 alignLabelWithHint: true,
               ),
             ),
-            if (_name.text.trim().isNotEmpty &&
-                widget.state.identity != null &&
+            if (widget.state.identity != null &&
                 widget.state.published != null) ...[
               const SizedBox(height: 8),
               PublishReviewSection(
@@ -564,6 +573,7 @@ class _PlaceEditorState extends State<_PlaceEditor> {
                 wikiNameSearch: widget.state.wikiNameSearch,
                 onWikiNameSearchChanged: widget.state.setWikiNameSearch,
                 ensurePlace: _persist,
+                validatePlace: _validateForPublish,
                 onWritten: _forgetCachedReviews,
               ),
             ],

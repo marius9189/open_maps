@@ -44,6 +44,7 @@ class PublishReviewSection extends StatefulWidget {
     this.onWikiNameSearchChanged,
     this.onWritten,
     this.ensurePlace,
+    this.validatePlace,
     this.client,
     this.services = const Services(),
     this.files = const BrowserBackupFiles(),
@@ -79,6 +80,10 @@ class PublishReviewSection extends StatefulWidget {
   /// Speichert den Ort, bevor signiert wird – für den Editor, in dem der Ort
   /// erst durch das Veröffentlichen zum Datensatz wird.
   final Future<Place> Function()? ensurePlace;
+
+  /// Prüft den Ortsentwurf vor dem Signieren und gibt eine Meldung zurück,
+  /// wenn zum Beispiel noch der Name fehlt.
+  final String? Function()? validatePlace;
 
   /// Nur für Tests: der HTTP-Client für das Einreichen.
   final http.Client? client;
@@ -407,6 +412,11 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
   /// Veröffentlichen (erster Eintrag) oder ändern (bestehender).
   Future<void> _submit() async {
     final l10n = AppLocalizations.of(context);
+    final placeProblem = widget.validatePlace?.call();
+    if (placeProblem != null) {
+      setState(() => _error = placeProblem);
+      return;
+    }
     final stars = _stars;
     if (stars == null) {
       setState(() => _error = l10n.publishNeedStars);
