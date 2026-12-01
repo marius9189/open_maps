@@ -173,6 +173,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get yourStarsPrivate => 'Your stars (private)';
 
   @override
+  String get placeSection => 'Place';
+
+  @override
+  String get privateReviewSection => 'Your review (private)';
+
+  @override
   String get noteHintEditor => 'What do you want to remember?';
 
   @override

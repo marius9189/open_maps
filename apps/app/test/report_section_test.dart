@@ -395,6 +395,8 @@ void main() {
 
     await tester.tap(find.text('anlegen'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('An OSM vorschlagen …'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('An OSM vorschlagen …'));
     await tester.pumpAndSettle();
 

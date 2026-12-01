@@ -392,6 +392,18 @@ abstract class AppLocalizations {
   /// **'Deine Sterne (privat)'**
   String get yourStarsPrivate;
 
+  /// No description provided for @placeSection.
+  ///
+  /// In de, this message translates to:
+  /// **'Ort'**
+  String get placeSection;
+
+  /// No description provided for @privateReviewSection.
+  ///
+  /// In de, this message translates to:
+  /// **'Deine Bewertung (privat)'**
+  String get privateReviewSection;
+
   /// No description provided for @noteHintEditor.
   ///
   /// In de, this message translates to:

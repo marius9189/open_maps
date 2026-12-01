@@ -5,6 +5,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../app_state.dart';
 import '../categories.dart';
 import '../reports/report_sheet.dart';
+import '../widgets/section_header.dart';
 import '../widgets/stars.dart';
 import 'detail_sheets.dart';
 
@@ -246,7 +247,7 @@ class _PlaceEditorState extends State<_PlaceEditor> {
                   : l10n.editPlaceTitle,
               style: theme.textTheme.titleLarge,
             ),
-            const SizedBox(height: 12),
+            SectionHeader(l10n.placeSection, icon: Icons.place_outlined),
             TextField(
               controller: _name,
               autofocus: widget.existing == null,
@@ -295,8 +296,10 @@ class _PlaceEditorState extends State<_PlaceEditor> {
                 if (value != null) setState(() => _category = value);
               },
             ),
-            const SizedBox(height: 16),
-            Text(l10n.yourStarsPrivate, style: theme.textTheme.labelLarge),
+            SectionHeader(
+              l10n.privateReviewSection,
+              icon: Icons.rate_review_outlined,
+            ),
             StarsInput(
               value: _rating,
               onChanged: (value) => setState(() => _rating = value),
@@ -315,9 +318,10 @@ class _PlaceEditorState extends State<_PlaceEditor> {
                 alignLabelWithHint: true,
               ),
             ),
-            const SizedBox(height: 8),
-            Text(l10n.reportNewPlaceDetails, style: theme.textTheme.labelLarge),
-            const SizedBox(height: 8),
+            SectionHeader(
+              l10n.reportNewPlaceDetails,
+              icon: Icons.info_outline,
+            ),
             _field(_address, l10n.reportAddressLabel),
             const SizedBox(height: 8),
             _field(_website, l10n.reportWebsiteLabel),
@@ -351,9 +355,10 @@ class _PlaceEditorState extends State<_PlaceEditor> {
                     label: Text(l10n.delete),
                   ),
                 const Spacer(),
-                FilledButton(
+                FilledButton.icon(
                   onPressed: _save,
-                  child: Text(l10n.save),
+                  icon: const Icon(Icons.save_outlined, size: 18),
+                  label: Text(l10n.save),
                 ),
               ],
             ),
