@@ -9,6 +9,8 @@ import '../categories.dart';
 import '../reports/report_sheet.dart';
 import '../reviews/mangrove_reviews.dart';
 import '../reviews/review_events.dart';
+import '../storage/review_image_files.dart';
+import '../widgets/review_images_add.dart';
 import '../widgets/section_header.dart';
 import '../widgets/stars.dart';
 import 'detail_sheets.dart';
@@ -140,6 +142,7 @@ class _PlaceEditorState extends State<_PlaceEditor> {
   late final TextEditingController _hours;
   late String _category;
   int? _rating;
+  late List<ReviewImage> _images;
   late bool _visited;
   bool _nameError = false;
 
@@ -162,6 +165,7 @@ class _PlaceEditorState extends State<_PlaceEditor> {
   late String _baseHours;
   late String _baseCategory;
   int? _baseRating;
+  late List<ReviewImage> _baseImages;
   late bool _baseVisited;
   bool _allowPop = false;
   bool _confirmingClose = false;
@@ -183,6 +187,7 @@ class _PlaceEditorState extends State<_PlaceEditor> {
     _category =
         existing?.categoryId ?? widget.initialCategory ?? 'other';
     _rating = existing?.myRating;
+    _images = existing?.images ?? const [];
     _visited = existing?.visited ?? false;
     _draftId = existing?.id ?? newId();
     _draftCreatedAt = existing?.createdAt ?? DateTime.now().toUtc();
@@ -198,7 +203,16 @@ class _PlaceEditorState extends State<_PlaceEditor> {
     _baseHours = _hours.text.trim();
     _baseCategory = _category;
     _baseRating = _rating;
+    _baseImages = List<ReviewImage>.of(_images);
     _baseVisited = _visited;
+  }
+
+  static bool _sameImages(List<ReviewImage> a, List<ReviewImage> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 
   bool get _dirty =>
@@ -210,6 +224,7 @@ class _PlaceEditorState extends State<_PlaceEditor> {
       _hours.text.trim() != _baseHours ||
       _category != _baseCategory ||
       _rating != _baseRating ||
+      !_sameImages(_images, _baseImages) ||
       _visited != _baseVisited;
 
   @override
@@ -252,6 +267,7 @@ class _PlaceEditorState extends State<_PlaceEditor> {
       categoryId: _category,
       note: note.isEmpty ? null : note,
       myRating: _rating,
+      images: _images,
       visited: _visited,
       address: _text(_address),
       website: _text(_website),
@@ -534,26 +550,82 @@ class _PlaceEditorState extends State<_PlaceEditor> {
             const SizedBox(height: 8),
             _field(_hours, l10n.reportHoursLabel),
             SectionHeader(
-              l10n.privateReviewSection,
+              l10n.yourReview,
               icon: Icons.rate_review_outlined,
             ),
-            StarsInput(
-              value: _rating,
-              onChanged: (value) => setState(() => _rating = value),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _note,
-              minLines: 2,
-              maxLines: 5,
-              maxLength: maxReviewTextLength,
-              textCapitalization: TextCapitalization.sentences,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                labelText: l10n.noteLabel,
-                hintText: l10n.noteHintEditor,
-                border: const OutlineInputBorder(),
-                alignLabelWithHint: true,
+            Card(
+              margin: EdgeInsets.zero,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(color: theme.colorScheme.outlineVariant),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.lock_outline,
+                          size: 16,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          l10n.privateLabel,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        StarsInput(
+                          value: _rating,
+                          onChanged: (value) => setState(() => _rating = value),
+                        ),
+                        if (_rating != null) ...[
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              l10n.ratingOfFive(_rating!),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _note,
+                      minLines: 2,
+                      maxLines: 5,
+                      maxLength: maxReviewTextLength,
+                      textCapitalization: TextCapitalization.sentences,
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(
+                        labelText: l10n.noteLabel,
+                        hintText: l10n.noteHintEditor,
+                        border: const OutlineInputBorder(),
+                        alignLabelWithHint: true,
+                      ),
+                    ),
+                    ReviewImagesEditor(
+                      images: _images,
+                      transferable: const [],
+                      pick: () => const BrowserReviewImageFiles().pick(
+                        max: ReviewImage.maxCount - _images.length,
+                      ),
+                      onChanged: (next) => setState(() => _images = next),
+                    ),
+                  ],
+                ),
               ),
             ),
             if (widget.state.identity != null &&
