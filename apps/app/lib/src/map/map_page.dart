@@ -149,10 +149,10 @@ class _MapPageState extends State<MapPage> {
   bool _resolvingHistory = false;
 
   /// Erst ab dieser Zoomstufe werden Bewertungspunkte geholt und gezeichnet.
-  /// OSM zeigt seine POIs bis hierher vollständig; erst dann lässt sich
-  /// zuverlässig sagen, ob ein POI denselben Namen trägt. Darunter lägen die
-  /// Punkte außerdem dicht an dicht.
-  static const _reviewMinZoom = 16.0;
+  /// Erst ab Zoom 17 zeichnet der Liberty-Stil auch die kleinen POIs
+  /// (`poi_r20`); vorher fehlten sie in der Prüfung und der Zusatzpunkt wäre
+  /// trotz vorhandenem POI erschienen.
+  static const _reviewMinZoom = 17.0;
 
   AppState get _state => widget.state;
 
@@ -839,10 +839,14 @@ class _MapPageState extends State<MapPage> {
     );
     for (final offset in const [
       Offset.zero,
-      Offset(8, 0),
-      Offset(-8, 0),
-      Offset(0, 8),
-      Offset(0, -8),
+      Offset(12, 0),
+      Offset(-12, 0),
+      Offset(0, 12),
+      Offset(0, -12),
+      Offset(20, 20),
+      Offset(-20, 20),
+      Offset(20, -20),
+      Offset(-20, -20),
     ]) {
       final hits = await controller.queryRenderedFeatures(
         Point(screen.x + offset.dx, screen.y + offset.dy),
