@@ -40,6 +40,7 @@ class _MapPageState extends State<MapPage> {
   static const _detailSource = 'detail-point';
   static const _reviewsSource = 'mangrove-review-points';
   static const _reviewsLayer = 'mangrove-review-points-circle';
+  static const _reviewsStar = 'mangrove-review-points-star';
   static const _reviewsLabel = 'mangrove-review-points-label';
 
   MapLibreMapController? _controller;
@@ -146,9 +147,10 @@ class _MapPageState extends State<MapPage> {
   final Map<String, OsmPlaceHistory?> _reviewHistory = {};
   bool _resolvingHistory = false;
 
-  /// Unterhalb dieser Zoomstufe wird nicht nach Bewertungen gefragt: die
-  /// Anfrage wäre zu groß und die Punkte lägen dicht an dicht.
-  static const _reviewMinZoom = 12.0;
+  /// Erst ab dieser Zoomstufe werden Bewertungspunkte geholt und gezeichnet.
+  /// OSM blendet seine POIs ähnlich gestaffelt ein; darunter lägen die Punkte
+  /// dicht an dicht und die Anfrage wäre zu groß.
+  static const _reviewMinZoom = 14.0;
 
   AppState get _state => widget.state;
 
@@ -446,20 +448,60 @@ class _MapPageState extends State<MapPage> {
         _reviewsSource,
         _reviewsLayer,
         CircleLayerProperties(
-          // Türkis: eine Bewertung, kein OSM-POI. Bewusst anders als die
-          // violetten Treffer, amberfarbenen eigenen Orte und der rote Punkt
-          // des offenen Blattes.
-          circleRadius: 6,
+          // Kleiner, gedämpfter Punkt: eine Bewertung, kein OSM-POI. Bewusst
+          // ruhiger als die violetten Treffer, amberfarbenen eigenen Orte und
+          // der rote Punkt des offenen Blattes.
+          circleRadius: [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            12,
+            4,
+            16,
+            6,
+          ],
           circleColor: [
             'case',
             ['==', ['get', 'closed'], 1],
-            '#6b7280',
-            '#0e7490',
+            '#9ca3af',
+            '#0f766e',
           ],
           circleStrokeColor: '#ffffff',
-          circleStrokeWidth: 2,
-          circleOpacity: 0.9,
+          circleStrokeWidth: 1.2,
+          circleOpacity: 0.72,
         ),
+        // Sobald OSM denselben Namen am selben Ort kennt, genügt der POI dort;
+        // ein zweiter Marker wäre nur eine Dublette.
+        filter: ['!=', ['get', 'matched'], 1],
+        minzoom: _reviewMinZoom,
+        enableInteraction: false,
+      );
+      await controller.addSymbolLayer(
+        _reviewsSource,
+        _reviewsStar,
+        SymbolLayerProperties(
+          textField: [
+            'case',
+            ['==', ['get', 'closed'], 1],
+            '×',
+            '*',
+          ],
+          textFont: const ['Noto Sans Regular'],
+          textSize: [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            12,
+            7,
+            16,
+            9,
+          ],
+          textColor: '#ffffff',
+          textAllowOverlap: true,
+          textIgnorePlacement: true,
+        ),
+        filter: ['!=', ['get', 'matched'], 1],
+        minzoom: _reviewMinZoom,
         enableInteraction: false,
       );
       await controller.addSymbolLayer(
@@ -472,12 +514,17 @@ class _MapPageState extends State<MapPage> {
             'interpolate',
             ['linear'],
             ['zoom'],
-            13,
+            15,
             0,
-            14,
-            11,
+            16,
+            10,
           ],
-          textColor: '#0e7490',
+          textColor: [
+            'case',
+            ['==', ['get', 'closed'], 1],
+            '#6b7280',
+            '#0f766e',
+          ],
           textHaloColor: '#ffffff',
           textHaloWidth: 1.4,
           textOffset: const [0, 1.1],
@@ -485,6 +532,8 @@ class _MapPageState extends State<MapPage> {
           textMaxWidth: 9,
           textOptional: true,
         ),
+        filter: ['!=', ['get', 'matched'], 1],
+        minzoom: _reviewMinZoom,
         enableInteraction: false,
       );
     } catch (error) {
@@ -684,6 +733,10 @@ class _MapPageState extends State<MapPage> {
                 'closed': _reviewHistory[_reviewKey(review)]?.isClosed == true
                     ? 1
                     : 0,
+                'matched':
+                    (_reviewHistory[_reviewKey(review)]?.isClosed ?? true)
+                    ? 0
+                    : 1,
               },
             },
         ],
@@ -710,7 +763,7 @@ class _MapPageState extends State<MapPage> {
         _reviewPoints.isEmpty) {
       return;
     }
-    if ((controller.cameraPosition?.zoom ?? 0) < 14) return;
+    if ((controller.cameraPosition?.zoom ?? 0) < _reviewMinZoom) return;
 
     _resolvingHistory = true;
     final generation = _reviewGeneration;
