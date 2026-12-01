@@ -148,11 +148,15 @@ class _MapPageState extends State<MapPage> {
   final Set<String> _historyResolved = {};
   bool _resolvingHistory = false;
 
-  /// Erst ab dieser Zoomstufe werden Bewertungspunkte geholt und gezeichnet.
-  /// Erst ab Zoom 17 zeichnet der Liberty-Stil auch die kleinen POIs
-  /// (`poi_r20`); vorher fehlten sie in der Prüfung und der Zusatzpunkt wäre
-  /// trotz vorhandenem POI erschienen.
-  static const _reviewMinZoom = 17.0;
+  /// Ab hier werden Bewertungen für Karte und Suche geladen. Das ist bewusst
+  /// früher als die Anzeige: Wer über Hannover nach einem Ort sucht, soll ihn
+  /// auch finden, ohne vorher bis zur POI-Ebene zu zoomen.
+  static const _reviewLoadZoom = 12.0;
+
+  /// Erst ab Zoom 17 werden die Punkte gezeichnet und gegen OSM geprüft.
+  /// Vorher zeichnet der Liberty-Stil die kleinen POIs (`poi_r20`) nicht; die
+  /// Prüfung fände sie nicht und der Zusatzpunkt erschiene trotz POI.
+  static const _reviewDisplayZoom = 17.0;
 
   AppState get _state => widget.state;
 
@@ -475,7 +479,7 @@ class _MapPageState extends State<MapPage> {
         // Sobald OSM denselben Namen am selben Ort kennt, genügt der POI dort;
         // ein zweiter Marker wäre nur eine Dublette.
         filter: ['!=', ['get', 'matched'], 1],
-        minzoom: _reviewMinZoom,
+        minzoom: _reviewDisplayZoom,
         enableInteraction: false,
       );
       await controller.addSymbolLayer(
@@ -503,7 +507,7 @@ class _MapPageState extends State<MapPage> {
           textIgnorePlacement: true,
         ),
         filter: ['!=', ['get', 'matched'], 1],
-        minzoom: _reviewMinZoom,
+        minzoom: _reviewDisplayZoom,
         enableInteraction: false,
       );
       await controller.addSymbolLayer(
@@ -527,7 +531,7 @@ class _MapPageState extends State<MapPage> {
           textOptional: true,
         ),
         filter: ['!=', ['get', 'matched'], 1],
-        minzoom: _reviewMinZoom,
+        minzoom: _reviewDisplayZoom,
         enableInteraction: false,
       );
     } catch (error) {
@@ -672,7 +676,7 @@ class _MapPageState extends State<MapPage> {
       await _clearReviewPoints();
       return;
     }
-    if ((controller.cameraPosition?.zoom ?? 0) < _reviewMinZoom) {
+    if ((controller.cameraPosition?.zoom ?? 0) < _reviewLoadZoom) {
       await _clearReviewPoints();
       return;
     }
@@ -763,7 +767,7 @@ class _MapPageState extends State<MapPage> {
         _reviewPoints.isEmpty) {
       return;
     }
-    if ((controller.cameraPosition?.zoom ?? 0) < _reviewMinZoom) return;
+    if ((controller.cameraPosition?.zoom ?? 0) < _reviewDisplayZoom) return;
 
     _resolvingHistory = true;
     final generation = _reviewGeneration;
