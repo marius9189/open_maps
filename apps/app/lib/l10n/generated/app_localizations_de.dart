@@ -886,6 +886,9 @@ class AppLocalizationsDe extends AppLocalizations {
       'Zeigt Orte mit Mangrove-Bewertungen auch dann, wenn OSM dort keinen POI mehr kennt. Diese Punkte bleiben von OSM-POIs getrennt.';
 
   @override
+  String get reviewPointResult => 'Bewertungspunkt · Mangrove';
+
+  @override
   String get settingsDataTitle => 'Daten exportieren/importieren';
 
   @override

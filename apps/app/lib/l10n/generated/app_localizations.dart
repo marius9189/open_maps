@@ -1652,6 +1652,12 @@ abstract class AppLocalizations {
   /// **'Zeigt Orte mit Mangrove-Bewertungen auch dann, wenn OSM dort keinen POI mehr kennt. Diese Punkte bleiben von OSM-POIs getrennt.'**
   String get mapReviewPointsExplain;
 
+  /// No description provided for @reviewPointResult.
+  ///
+  /// In de, this message translates to:
+  /// **'Bewertungspunkt · Mangrove'**
+  String get reviewPointResult;
+
   /// No description provided for @settingsDataTitle.
   ///
   /// In de, this message translates to:

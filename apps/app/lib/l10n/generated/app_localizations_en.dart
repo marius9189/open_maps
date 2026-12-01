@@ -880,6 +880,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Shows places with Mangrove reviews even when OSM no longer knows a POI there. These points stay separate from OSM POIs.';
 
   @override
+  String get reviewPointResult => 'Review point · Mangrove';
+
+  @override
   String get settingsDataTitle => 'Export/import data';
 
   @override

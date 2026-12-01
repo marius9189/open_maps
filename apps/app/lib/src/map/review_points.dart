@@ -19,6 +19,24 @@ class MapReviewPoint {
 
 /// Fasst Bewertungen je Geo-Subjekt zusammen. Eine Änderung trägt dieselbe
 /// Kennung wie die ursprüngliche Bewertung und zählt deshalb nicht mit.
+/// Bewertungspunkte, deren Name zum Suchtext passt. [within] grenzt auf den
+/// sichtbaren Ausschnitt ein; ohne Angabe zählt der ganze geladene Satz.
+List<MapReviewPoint> matchingReviewPoints(
+  Iterable<MapReviewPoint> points,
+  String query, {
+  GeoBounds? within,
+  int limit = 5,
+}) {
+  final needle = normalizeSearchText(query);
+  if (needle.isEmpty) return const [];
+  return points
+      .where((point) =>
+          normalizeSearchText(point.name).contains(needle) &&
+          (within == null || within.contains(point.point)))
+      .take(limit)
+      .toList(growable: false);
+}
+
 List<MapReviewPoint> reviewPointsOf(Iterable<Review> reviews) {
   final bySubject = <String, MapReviewPoint>{};
   final seen = <String, Set<String>>{};
