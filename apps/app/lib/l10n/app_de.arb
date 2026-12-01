@@ -48,6 +48,7 @@
   "placeGone": "Dieser Ort ist nicht mehr gespeichert.",
   "visited": "Besucht",
   "edit": "Bearbeiten",
+  "moreActions": "Weitere Aktionen",
   "reviews": "Bewertungen",
   "remember": "Merken",
   "savedReviewPrivate": "Als Ort gemerkt. Deine Bewertung bleibt privat.",
@@ -132,7 +133,6 @@
   "emptyRoot": "Noch nichts gemerkt. Tippe auf der Karte einen Ort an.",
   "yourReview": "Deine Bewertung",
   "private": "privat",
-  "noStars": "Noch keine Sterne",
   "ratingOfFive": "{rating} von 5",
   "@ratingOfFive": {
     "placeholders": {
@@ -194,6 +194,20 @@
   "wheelchairYes": "ja",
   "wheelchairLimited": "eingeschränkt",
   "wheelchairNo": "nein",
+  "sectionOsmInfo": "OSM-Infos",
+  "privateLabel": "Privat",
+  "mangroveSection": "Bei Mangrove",
+  "reviewsOthers": "Bewertungen anderer",
+  "sources": "Quellen",
+  "wikiMoreArticles": "{count, plural, =1{Ein weiterer Artikel} other{{count} weitere Artikel}}",
+  "wikiFewerArticles": "Weniger anzeigen",
+  "@wikiMoreArticles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "wikipedia": "Wikipedia in der Nähe",
   "wikiAttribution": "Inhalte von Wikipedia · CC BY-SA 4.0",
   "wikiLoadMore": "Weitere laden",

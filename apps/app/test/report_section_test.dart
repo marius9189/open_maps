@@ -155,14 +155,14 @@ Widget _app(Widget child) => MaterialApp(
     );
 
 void main() {
-  testWidgets('ohne Meldung führt ein Knopf in den Melde-Ablauf',
+  testWidgets('ohne Meldung führt der Drei-Punkte-Knopf in den Melde-Ablauf',
       (tester) async {
     final reports = PoiReportStore(_MemorySettings(), sink: _FakeSink());
     await reports.load();
 
     await tester.pumpWidget(
       _app(
-        PoiReportSection(
+        PoiOsmMenu(
           state: _state(reports),
           title: 'Café',
           point: const GeoPoint(52.37, 9.73),
@@ -171,16 +171,22 @@ void main() {
       ),
     );
 
+    // Zugeklappt steht kein Eintrag da, nur der Knopf mit Kurzhinweis.
+    expect(find.text('Korrektur vorschlagen'), findsNothing);
+
+    await tester.tap(find.byTooltip('Weitere Aktionen'));
+    await tester.pumpAndSettle();
+
     expect(find.text('Korrektur vorschlagen'), findsOneWidget);
   });
 
-  testWidgets('Bearbeiten und Korrektur stehen nebeneinander', (tester) async {
+  testWidgets('Bearbeiten und Korrektur stehen im Menü', (tester) async {
     final reports = PoiReportStore(_MemorySettings(), sink: _FakeSink());
     await reports.load();
 
     await tester.pumpWidget(
       _app(
-        PoiReportSection(
+        PoiOsmMenu(
           state: _state(reports),
           title: 'Café',
           point: const GeoPoint(52.37, 9.73),
@@ -189,12 +195,17 @@ void main() {
       ),
     );
 
+    await tester.tap(find.byTooltip('Weitere Aktionen'));
+    await tester.pumpAndSettle();
+
     expect(find.text('In OSM bearbeiten'), findsOneWidget);
     expect(find.text('Korrektur vorschlagen'), findsOneWidget);
 
-    final edit = tester.getCenter(find.text('In OSM bearbeiten'));
-    final report = tester.getCenter(find.text('Korrektur vorschlagen'));
-    expect((edit.dy - report.dy).abs(), lessThan(1));
+    // Der Eintrag führt in das Melde-Blatt.
+    await tester.tap(find.text('Korrektur vorschlagen'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Meldung an OpenStreetMap'), findsOneWidget);
   });
 
   testWidgets('das Melde-Blatt zeigt Vorschau und Warnung und sendet',
@@ -310,8 +321,6 @@ void main() {
       _app(
         PoiReportSection(
           state: _state(reports),
-          title: 'Café',
-          point: const GeoPoint(52.37, 9.73),
           osmRef: 'osm:node/1',
         ),
       ),
@@ -442,9 +451,71 @@ void main() {
     expect(find.textContaining('eingeblendet'), findsOneWidget);
   });
 
-  test('Export und Import tragen Meldungen, Sichtbarkeit und OSM-Schalter',
-      () async {
+  // Der Editor bietet dieselben Angaben an wie der OSM-Vorschlag – sie stehen
+  // danach am Ort und sind im Vorschlag vorbelegt.
+  testWidgets('der Editor nimmt Adresse, Website, Telefon und Zeiten auf',
+      (tester) async {
+    final store = _Store();
     final reports = PoiReportStore(_MemorySettings(), sink: _FakeSink());
+    await reports.load();
+    final state = _state(reports, store: store);
+    await state.init();
+
+    await tester.pumpWidget(
+      _app(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showPlaceEditor(
+              context: context,
+              state: state,
+              point: const GeoPoint(52.37, 9.73),
+            ),
+            child: const Text('anlegen'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('anlegen'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Weitere Angaben (optional)'), findsOneWidget);
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Name'), 'Baba Mia');
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Adresse'), 'Lange Laube 16');
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Website'), 'https://baba-mia.de');
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Telefon'), '+49 511 6049');
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Öffnungszeiten'), 'Mo-Su 10:00-22:00');
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('An OSM vorschlagen …'));
+    await tester.tap(find.text('An OSM vorschlagen …'));
+    await tester.pumpAndSettle();
+
+    // Der Vorschlag steht da und hat die Angaben schon drin.
+    expect(find.text('Meldung an OpenStreetMap'), findsOneWidget);
+    expect(find.text('Lange Laube 16'), findsOneWidget);
+    expect(find.text('Mo-Su 10:00-22:00'), findsOneWidget);
+
+    final saved = store.places.values.single;
+    expect(saved.name, 'Baba Mia');
+    expect(saved.address, 'Lange Laube 16');
+    expect(saved.website, 'https://baba-mia.de');
+    expect(saved.phone, '+49 511 6049');
+    expect(saved.openingHours, 'Mo-Su 10:00-22:00');
+    expect(saved.osmAttributes, {
+      'addr': 'Lange Laube 16',
+      'website': 'https://baba-mia.de',
+      'phone': '+49 511 6049',
+      'opening_hours': 'Mo-Su 10:00-22:00',
+    });
+  });
+
+  test('Export und Import tragen Meldungen, Sichtbarkeit und OSM-Schalter',
+      () async {    final reports = PoiReportStore(_MemorySettings(), sink: _FakeSink());
     await reports.load();
     await reports.save(
       PoiReport.create(
