@@ -145,12 +145,14 @@ class _MapPageState extends State<MapPage> {
   late final OsmHistorySource _history =
       OsmHistorySource(services: _state.services);
   final Map<String, OsmPlaceHistory?> _reviewHistory = {};
+  final Set<String> _historyResolved = {};
   bool _resolvingHistory = false;
 
   /// Erst ab dieser Zoomstufe werden Bewertungspunkte geholt und gezeichnet.
-  /// OSM blendet seine POIs ähnlich gestaffelt ein; darunter lägen die Punkte
-  /// dicht an dicht und die Anfrage wäre zu groß.
-  static const _reviewMinZoom = 14.0;
+  /// OSM zeigt seine POIs bis hierher vollständig; erst dann lässt sich
+  /// zuverlässig sagen, ob ein POI denselben Namen trägt. Darunter lägen die
+  /// Punkte außerdem dicht an dicht.
+  static const _reviewMinZoom = 16.0;
 
   AppState get _state => widget.state;
 
@@ -510,15 +512,7 @@ class _MapPageState extends State<MapPage> {
         SymbolLayerProperties(
           textField: ['get', 'name'],
           textFont: const ['Noto Sans Regular'],
-          textSize: [
-            'interpolate',
-            ['linear'],
-            ['zoom'],
-            15,
-            0,
-            16,
-            10,
-          ],
+          textSize: 10,
           textColor: [
             'case',
             ['==', ['get', 'closed'], 1],
@@ -733,10 +727,7 @@ class _MapPageState extends State<MapPage> {
                 'closed': _reviewHistory[_reviewKey(review)]?.isClosed == true
                     ? 1
                     : 0,
-                'matched':
-                    (_reviewHistory[_reviewKey(review)]?.isClosed ?? true)
-                    ? 0
-                    : 1,
+                'matched': _isMatchedToPoi(review) ? 1 : 0,
               },
             },
         ],
@@ -747,6 +738,15 @@ class _MapPageState extends State<MapPage> {
       '${normalizeSearchText(point.name)}:'
       '${point.point.lat.toStringAsFixed(5)}:'
       '${point.point.lon.toStringAsFixed(5)}';
+
+  /// Ob OSM an dieser Stelle denselben POI führt. Solange das nicht geprüft
+  /// ist, bleibt der Zusatzpunkt unsichtbar; er soll OSM nicht doppeln.
+  bool _isMatchedToPoi(MapReviewPoint point) {
+    final key = _reviewKey(point);
+    if (!_historyResolved.contains(key)) return true;
+    final history = _reviewHistory[key];
+    return history != null && !history.isClosed;
+  }
 
   /// Prüft für jeden Bewertungspunkt, ob OSM dort noch denselben Namen kennt.
   /// Wenn der heutige POI anders heißt, liefert die OSM-Historie den Zeitpunkt
@@ -767,6 +767,7 @@ class _MapPageState extends State<MapPage> {
 
     _resolvingHistory = true;
     final generation = _reviewGeneration;
+    var changed = false;
     try {
       for (final point in List<MapReviewPoint>.of(_reviewPoints)) {
         if (!mounted || generation != _reviewGeneration) return;
@@ -774,7 +775,14 @@ class _MapPageState extends State<MapPage> {
         if (_reviewHistory.containsKey(key)) continue;
 
         final features = await _poiFeaturesAt(controller, point.point);
-        if (features.isEmpty) continue;
+        if (features.isEmpty) {
+          // Kein gezeichneter POI an dieser Stelle: der Bewertungspunkt steht
+          // für sich und bleibt sichtbar.
+          _reviewHistory[key] = null;
+          _historyResolved.add(key);
+          changed = true;
+          continue;
+        }
         final wanted = normalizeSearchText(point.name);
         var sameName = false;
         int? osmId;
@@ -789,20 +797,28 @@ class _MapPageState extends State<MapPage> {
         }
         if (sameName) {
           _reviewHistory[key] = const OsmPlaceHistory();
+          _historyResolved.add(key);
+          changed = true;
           continue;
         }
         if (osmId == null) {
           _reviewHistory[key] = null;
+          _historyResolved.add(key);
+          changed = true;
           continue;
         }
 
         final status = await _history.lookup(name: point.name, id: osmId);
         if (!mounted || generation != _reviewGeneration) return;
         _reviewHistory[key] = status;
-        if (status?.isClosed == true) {
-          await _syncReviewPoints();
-          if (mounted) setState(() {});
-        }
+        _historyResolved.add(key);
+        changed = true;
+      }
+      if (changed && mounted && generation == _reviewGeneration) {
+        // Erst hier neu schreiben: ein aktiver OSM-POI blendet den
+        // zusätzlichen Bewertungspunkt aus, ein geschlossener färbt ihn grau.
+        await _syncReviewPoints();
+        if (mounted) setState(() {});
       }
     } catch (error) {
       debugPrint('OSM-Historie der Bewertungspunkte: $error');
