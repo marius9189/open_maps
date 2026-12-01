@@ -22,6 +22,7 @@ Future<void> showReportSheet({
   String? categoryId,
   bool newPlace = false,
   PoiReport? draft,
+  Map<String, String> attributes = const {},
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -37,6 +38,7 @@ Future<void> showReportSheet({
       categoryId: categoryId,
       newPlace: newPlace,
       draft: draft,
+      attributes: attributes,
     ),
   );
 }
@@ -51,6 +53,7 @@ class _ReportSheet extends StatefulWidget {
     this.categoryId,
     this.newPlace = false,
     this.draft,
+    this.attributes = const {},
   });
 
   final AppState state;
@@ -61,6 +64,11 @@ class _ReportSheet extends StatefulWidget {
   final String? categoryId;
   final bool newPlace;
   final PoiReport? draft;
+
+  /// Was am Ort schon steht (Adresse, Website, Telefon, Öffnungszeiten) und im
+  /// Formular vorgelegt wird. Ein Entwurf schlägt sie: dort steht, was der
+  /// Nutzer zuletzt getippt hat.
+  final Map<String, String> attributes;
 
   @override
   State<_ReportSheet> createState() => _ReportSheetState();
@@ -90,7 +98,7 @@ class _ReportSheetState extends State<_ReportSheet> {
     _createdAt = widget.draft?.createdAt ?? DateTime.now().toUtc();
     _value = TextEditingController(text: widget.draft?.newValue ?? '');
     _message = TextEditingController(text: widget.draft?.message ?? '');
-    final attributes = widget.draft?.attributes ?? const {};
+    final attributes = widget.draft?.attributes ?? widget.attributes;
     _address = TextEditingController(text: attributes['addr'] ?? '');
     _website = TextEditingController(text: attributes['website'] ?? '');
     _phone = TextEditingController(text: attributes['phone'] ?? '');

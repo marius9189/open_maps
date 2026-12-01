@@ -11,7 +11,9 @@ import '../../l10n/generated/app_localizations.dart';
 import '../app_state.dart';
 import '../categories.dart';
 import '../location/location_tracker.dart';
+import '../osm/osm_history.dart';
 import 'map_pointer.dart';
+import 'review_points.dart';
 import '../places/detail_sheets.dart';
 import '../places/place_editor.dart';
 import '../places/places_list_sheet.dart';
@@ -36,6 +38,10 @@ class _MapPageState extends State<MapPage> {
   static const _resultsSource = 'search-results';
   static const _positionSource = 'my-position';
   static const _detailSource = 'detail-point';
+  static const _reviewsSource = 'mangrove-review-points';
+  static const _reviewsLayer = 'mangrove-review-points-circle';
+  static const _reviewsStar = 'mangrove-review-points-star';
+  static const _reviewsLabel = 'mangrove-review-points-label';
 
   MapLibreMapController? _controller;
   bool _styleReady = false;
@@ -129,12 +135,36 @@ class _MapPageState extends State<MapPage> {
   final Map<String, ReviewSummary?> _summaries = {};
   int _summaryGeneration = 0;
 
+  /// Bewertungspunkte im Kartenausschnitt, nach Subjekt zusammengefasst.
+  List<MapReviewPoint> _reviewPoints = const [];
+  Timer? _reviewTimer;
+  int _reviewGeneration = 0;
+  String? _reviewBoundsKey;
+  bool _reviewPointsEnabled = true;
+
+  late final OsmHistorySource _history =
+      OsmHistorySource(services: _state.services);
+  final Map<String, OsmPlaceHistory?> _reviewHistory = {};
+  final Set<String> _historyResolved = {};
+  bool _resolvingHistory = false;
+
+  /// Ab hier werden Bewertungen für Karte und Suche geladen. Das ist bewusst
+  /// früher als die Anzeige: Wer über Hannover nach einem Ort sucht, soll ihn
+  /// auch finden, ohne vorher bis zur POI-Ebene zu zoomen.
+  static const _reviewLoadZoom = 12.0;
+
+  /// Erst ab Zoom 17 werden die Punkte gezeichnet und gegen OSM geprüft.
+  /// Vorher zeichnet der Liberty-Stil die kleinen POIs (`poi_r20`) nicht; die
+  /// Prüfung fände sie nicht und der Zusatzpunkt erschiene trotz POI.
+  static const _reviewDisplayZoom = 17.0;
+
   AppState get _state => widget.state;
 
   @override
   void initState() {
     super.initState();
     _state.addListener(_onStateChanged);
+    _reviewPointsEnabled = _state.showReviewPoints;
     openDetailPoint.addListener(_syncDetailPoint);
     detailPanelHovered.addListener(_onDetailPanelHovered);
     _watchStyleLoad();
@@ -198,6 +228,7 @@ class _MapPageState extends State<MapPage> {
     detailPanelHovered.removeListener(_onDetailPanelHovered);
     _positionSub?.cancel();
     _debounce?.cancel();
+    _reviewTimer?.cancel();
     _searchField.dispose();
     _searchFocus.dispose();
     _cameraMoving.dispose();
@@ -254,11 +285,21 @@ class _MapPageState extends State<MapPage> {
     // Ein eigener Ort, der gerade gespeichert wurde, steht auch in der
     // Trefferliste; ohne das behielte er dort sein altes Aussehen.
     _syncResults();
+    if (_state.showReviewPoints != _reviewPointsEnabled) {
+      _reviewPointsEnabled = _state.showReviewPoints;
+      if (_reviewPointsEnabled) {
+        _scheduleReviewPoints();
+      } else {
+        unawaited(_clearReviewPoints());
+      }
+    }
   }
 
   void _onCameraIdle() {
     _cameraMoving.value = false;
     _syncPlaces();
+    _scheduleReviewPoints();
+    unawaited(_resolveReviewHistory());
   }
 
   GeoPoint _center() {
@@ -407,12 +448,121 @@ class _MapPageState extends State<MapPage> {
       debugPrint('Detail-Punkt-Layer: $error');
     }
 
+    try {
+      await controller.addGeoJsonSource(_reviewsSource, _emptyCollection);
+      await controller.addCircleLayer(
+        _reviewsSource,
+        _reviewsLayer,
+        CircleLayerProperties(
+          // Kleiner, gedämpfter Punkt: eine Bewertung, kein OSM-POI. Bewusst
+          // ruhiger als die violetten Treffer, amberfarbenen eigenen Orte und
+          // der rote Punkt des offenen Blattes.
+          circleRadius: [
+            'case',
+            ['==', ['get', 'closed'], 1],
+            13,
+            ['interpolate', ['linear'], ['zoom'], 12, 4, 16, 6],
+          ],
+          // Geschlossene Punkte liegen oft genau auf dem heutigen Nachfolger.
+          // Deshalb nur ein dünner Ring statt einer gefüllten Fläche – der
+          // OSM-POI darunter bleibt sichtbar.
+          circleColor: [
+            'case',
+            ['==', ['get', 'closed'], 1],
+            'rgba(0,0,0,0)',
+            '#0f766e',
+          ],
+          circleStrokeColor: [
+            'case',
+            ['==', ['get', 'closed'], 1],
+            '#6b7280',
+            '#ffffff',
+          ],
+          circleStrokeWidth: [
+            'case',
+            ['==', ['get', 'closed'], 1],
+            1.6,
+            1.2,
+          ],
+          circleOpacity: 0.72,
+        ),
+        // Sobald OSM denselben Namen am selben Ort kennt, genügt der POI dort;
+        // ein zweiter Marker wäre nur eine Dublette.
+        filter: ['!=', ['get', 'matched'], 1],
+        minzoom: _reviewDisplayZoom,
+        enableInteraction: false,
+      );
+      await controller.addSymbolLayer(
+        _reviewsSource,
+        _reviewsStar,
+        SymbolLayerProperties(
+          textField: [
+            'case',
+            ['==', ['get', 'closed'], 1],
+            '',
+            '*',
+          ],
+          textFont: const ['Noto Sans Regular'],
+          textSize: [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            12,
+            7,
+            16,
+            9,
+          ],
+          textColor: '#ffffff',
+          textAllowOverlap: true,
+          textIgnorePlacement: true,
+        ),
+        filter: ['!=', ['get', 'matched'], 1],
+        minzoom: _reviewDisplayZoom,
+        enableInteraction: false,
+      );
+      await controller.addSymbolLayer(
+        _reviewsSource,
+        _reviewsLabel,
+        SymbolLayerProperties(
+          textField: ['get', 'name'],
+          textFont: const ['Noto Sans Regular'],
+          textSize: [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            17,
+            0,
+            18,
+            10,
+          ],
+          textColor: [
+            'case',
+            ['==', ['get', 'closed'], 1],
+            '#6b7280',
+            '#0f766e',
+          ],
+          textHaloColor: '#ffffff',
+          textHaloWidth: 1.4,
+          textOffset: const [0, 1.1],
+          textAnchor: 'top',
+          textMaxWidth: 9,
+          textOptional: true,
+        ),
+        filter: ['!=', ['get', 'matched'], 1],
+        minzoom: _reviewDisplayZoom,
+        enableInteraction: false,
+      );
+    } catch (error) {
+      debugPrint('Bewertungspunkte-Layer: $error');
+    }
+
     _styleReady = true;
     if (mounted) setState(() {});
     await _syncPlaces();
     await _syncResults();
     await _syncPosition();
     await _syncDetailPoint();
+    _scheduleReviewPoints();
     // Nach dem ersten Frame noch einmal: der Quell-Upload kann sonst
     // vereinzelt vor der Style-Verarbeitung landen.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -420,6 +570,7 @@ class _MapPageState extends State<MapPage> {
       _syncResults();
       _syncPosition();
       _syncDetailPoint();
+      _scheduleReviewPoints();
       _maybeRunInitialQuery();
     });
   }
@@ -514,6 +665,224 @@ class _MapPageState extends State<MapPage> {
     );
   }
 
+  /// Nach dem Bewegen kurz warten: beim Ziehen kommen viele `idle`-Ereignisse,
+  /// und jede Anfrage an Mangrove soll nur den stehengebliebenen Ausschnitt
+  /// treffen.
+  void _scheduleReviewPoints({bool force = false}) {
+    _reviewTimer?.cancel();
+    _reviewTimer = Timer(const Duration(milliseconds: 600), () {
+      unawaited(_refreshReviewPoints(force: force));
+    });
+  }
+
+  Future<void> _clearReviewPoints() async {
+    _reviewTimer?.cancel();
+    _reviewGeneration++;
+    _reviewBoundsKey = null;
+    _reviewPoints = const [];
+    await _syncReviewPoints();
+  }
+
+  /// Holt Bewertungen im sichtbaren Ausschnitt und macht daraus einen Punkt je
+  /// Subjekt. Diese Punkte sind absichtlich von OSM-POIs getrennt: sie können
+  /// ein Geschäft zeigen, das OSM nicht mehr kennt (oder nie kannte).
+  Future<void> _refreshReviewPoints({bool force = false}) async {
+    final controller = _controller;
+    if (!_styleReady || controller == null) return;
+
+    if (!_state.showReviewPoints) {
+      await _clearReviewPoints();
+      return;
+    }
+    if ((controller.cameraPosition?.zoom ?? 0) < _reviewLoadZoom) {
+      await _clearReviewPoints();
+      return;
+    }
+
+    final generation = ++_reviewGeneration;
+    try {
+      final region = await controller.getVisibleRegion();
+      final bounds = GeoBounds(
+        region.southwest.latitude,
+        region.southwest.longitude,
+        region.northeast.latitude,
+        region.northeast.longitude,
+      );
+      final zoom = (controller.cameraPosition?.zoom ?? 0).round();
+      final key = [
+        bounds.south.toStringAsFixed(2),
+        bounds.west.toStringAsFixed(2),
+        bounds.north.toStringAsFixed(2),
+        bounds.east.toStringAsFixed(2),
+        zoom,
+      ].join(':');
+      if (!force && key == _reviewBoundsKey) return;
+
+      final reviews = await _state.reviews.inBounds(bounds);
+      if (!mounted || generation != _reviewGeneration) return;
+
+      _reviewBoundsKey = key;
+      _reviewPoints = reviewPointsOf(reviews);
+      await _syncReviewPoints();
+      unawaited(_resolveReviewHistory());
+    } catch (error) {
+      // Kein Cache: ein Netzfehler soll beim nächsten Ausschnitt neu versuchen.
+      debugPrint('Bewertungspunkte laden: $error');
+    }
+  }
+
+  Future<void> _syncReviewPoints() => _setSource(
+        _reviewsSource,
+        [
+          for (final review in _reviewPoints)
+            <String, dynamic>{
+              'type': 'Feature',
+              'geometry': {
+                'type': 'Point',
+                'coordinates': [review.point.lon, review.point.lat],
+              },
+              'properties': {
+                'name': review.name,
+                'lat': review.point.lat,
+                'lon': review.point.lon,
+                'count': review.count,
+                'closed': _reviewHistory[_reviewKey(review)]?.isClosed == true
+                    ? 1
+                    : 0,
+                'matched': _isMatchedToPoi(review) ? 1 : 0,
+              },
+            },
+        ],
+        what: 'Bewertungspunkte',
+      );
+
+  String _reviewKey(MapReviewPoint point) =>
+      '${normalizeSearchText(point.name)}:'
+      '${point.point.lat.toStringAsFixed(5)}:'
+      '${point.point.lon.toStringAsFixed(5)}';
+
+  /// Ob OSM an dieser Stelle denselben POI führt. Solange das nicht geprüft
+  /// ist, bleibt der Zusatzpunkt unsichtbar; er soll OSM nicht doppeln.
+  bool _isMatchedToPoi(MapReviewPoint point) {
+    final key = _reviewKey(point);
+    if (!_historyResolved.contains(key)) return true;
+    final history = _reviewHistory[key];
+    return history != null && !history.isClosed;
+  }
+
+  /// Prüft für jeden Bewertungspunkt, ob OSM dort noch denselben Namen kennt.
+  /// Wenn der heutige POI anders heißt, liefert die OSM-Historie den Zeitpunkt
+  /// der Umbenennung/Löschung – erst dann gilt der Punkt als geschlossen.
+  ///
+  /// Nur ab einer Zoomstufe, in der die POI-Layer wirklich gezeichnet sind;
+  /// die Antworten werden je Name und Ort gemerkt.
+  Future<void> _resolveReviewHistory() async {
+    if (_resolvingHistory || !_state.showReviewPoints) return;
+    final controller = _controller;
+    if (!_styleReady ||
+        controller == null ||
+        _poiLayers.isEmpty ||
+        _reviewPoints.isEmpty) {
+      return;
+    }
+    if ((controller.cameraPosition?.zoom ?? 0) < _reviewDisplayZoom) return;
+
+    _resolvingHistory = true;
+    final generation = _reviewGeneration;
+    var changed = false;
+    try {
+      for (final point in List<MapReviewPoint>.of(_reviewPoints)) {
+        if (!mounted || generation != _reviewGeneration) return;
+        final key = _reviewKey(point);
+        if (_reviewHistory.containsKey(key)) continue;
+
+        final features = await _poiFeaturesAt(controller, point.point);
+        if (features.isEmpty) {
+          // Kein gezeichneter POI an dieser Stelle: der Bewertungspunkt steht
+          // für sich und bleibt sichtbar.
+          _reviewHistory[key] = null;
+          _historyResolved.add(key);
+          changed = true;
+          continue;
+        }
+        final wanted = normalizeSearchText(point.name);
+        var sameName = false;
+        int? osmId;
+        for (final feature in features) {
+          final name = feature['name'];
+          if (name is! String || name.trim().isEmpty) continue;
+          if (normalizeSearchText(name) == wanted) {
+            sameName = true;
+            break;
+          }
+          osmId ??= _intOf(feature['osm_id']);
+        }
+        if (sameName) {
+          _reviewHistory[key] = const OsmPlaceHistory();
+          _historyResolved.add(key);
+          changed = true;
+          continue;
+        }
+        if (osmId == null) {
+          _reviewHistory[key] = null;
+          _historyResolved.add(key);
+          changed = true;
+          continue;
+        }
+
+        final status = await _history.lookup(name: point.name, id: osmId);
+        if (!mounted || generation != _reviewGeneration) return;
+        _reviewHistory[key] = status;
+        _historyResolved.add(key);
+        changed = true;
+      }
+      if (changed && mounted && generation == _reviewGeneration) {
+        // Erst hier neu schreiben: ein aktiver OSM-POI blendet den
+        // zusätzlichen Bewertungspunkt aus, ein geschlossener färbt ihn grau.
+        await _syncReviewPoints();
+        if (mounted) setState(() {});
+      }
+    } catch (error) {
+      debugPrint('OSM-Historie der Bewertungspunkte: $error');
+    } finally {
+      _resolvingHistory = false;
+    }
+  }
+
+  /// Die gezeichneten POIs an einem Punkt. Ein wenig um den Punkt herum, weil
+  /// Symbol und Anker nicht exakt auf der Koordinate liegen.
+  Future<List<Map<String, dynamic>>> _poiFeaturesAt(
+    MapLibreMapController controller,
+    GeoPoint point,
+  ) async {
+    final out = <Map<String, dynamic>>[];
+    final screen = await controller.toScreenLocation(
+      LatLng(point.lat, point.lon),
+    );
+    for (final offset in const [
+      Offset.zero,
+      Offset(12, 0),
+      Offset(-12, 0),
+      Offset(0, 12),
+      Offset(0, -12),
+      Offset(20, 20),
+      Offset(-20, 20),
+      Offset(20, -20),
+      Offset(-20, -20),
+    ]) {
+      final hits = await controller.queryRenderedFeatures(
+        Point(screen.x + offset.dx, screen.y + offset.dy),
+        _poiLayers,
+        null,
+      );
+      for (final hit in hits) {
+        final props = _propertiesOf(hit);
+        if (props['name'] is String) out.add(props);
+      }
+    }
+    return out;
+  }
+
   Future<void> _syncPosition() {
     final position = _position;
     return _setSource(
@@ -576,6 +945,41 @@ class _MapPageState extends State<MapPage> {
       }
     } catch (error) {
       debugPrint('Orte treffen: $error');
+    }
+
+    try {
+      final reviews = await controller.queryRenderedFeatures(
+        point,
+        const [_reviewsLayer],
+        null,
+      );
+      if (reviews.isNotEmpty) {
+        final props = _propertiesOf(reviews.first);
+        final name = (props['name'] as String?)?.trim();
+        final lat = (props['lat'] as num?)?.toDouble();
+        final lon = (props['lon'] as num?)?.toDouble();
+        // Ein geschlossener Punkt ist nur ein Ring um den heutigen POI. Der
+        // Klick gehört dann dem POI; die alte Bewertung steht in der Suche.
+        final closed = _intOf(props['closed']) == 1;
+        if (!closed &&
+            name != null &&
+            name.isNotEmpty &&
+            lat != null &&
+            lon != null) {
+          await showPoiDetails(
+            context: context,
+            state: _state,
+            point: GeoPoint(lat, lon),
+            name: name,
+            categoryId: 'other',
+            cameraMoving: _cameraMoving,
+            overlay: _detailOverlayState,
+          );
+          return;
+        }
+      }
+    } catch (error) {
+      debugPrint('Bewertungspunkt treffen: $error');
     }
 
     if (_poiLayers.isEmpty) return;
@@ -716,6 +1120,11 @@ class _MapPageState extends State<MapPage> {
         : const <PlaceCategory>[];
     final category =
         categoryMatches.isEmpty ? null : categoryMatches.first;
+    // Eine Kategoriesuche meint POIs dieser Kategorie; ein Bewertungspunkt
+    // ohne POI hat keine Kategorie und gehört dann nicht in die Liste.
+    var review = category == null
+        ? _reviewResults(query, center, within)
+        : const <SearchResult>[];
     var categoryFallback = false;
 
     Future<SearchOutcome> request({required bool scoped}) async {
@@ -760,7 +1169,7 @@ class _MapPageState extends State<MapPage> {
         return;
       }
 
-      var merged = _mergeOwn(own, outcome.results);
+      var merged = _mergeResults(own, review, outcome.results);
       var filterDropped = false;
 
       // Nichts im Ausschnitt: der Filter hat sich erledigt, also ohne ihn
@@ -774,7 +1183,11 @@ class _MapPageState extends State<MapPage> {
           if (more) setState(() => _loadingMore = false);
           return;
         }
-        merged = _mergeOwn(_ownResults(query, center, null), outcome.results);
+        final ownAll = _ownResults(query, center, null);
+        review = category == null
+            ? _reviewResults(query, center, null)
+            : const <SearchResult>[];
+        merged = _mergeResults(ownAll, review, outcome.results);
       }
 
       setState(() {
@@ -819,10 +1232,10 @@ class _MapPageState extends State<MapPage> {
         // Beim Nachladen bleibt die bisherige Seite stehen: ein Fehler beim
         // Weitersuchen darf die Treffer nicht wegwischen.
         if (!more) {
-          _results = own;
+          _results = _mergeResults(own, review, const []);
           _remoteCount = 0;
           _scopeLabel = null;
-          _searchFailed = own.isEmpty;
+          _searchFailed = _results.isEmpty;
         }
         _searching = false;
         _loadingMore = false;
@@ -928,22 +1341,48 @@ class _MapPageState extends State<MapPage> {
         .toList();
   }
 
-  /// Ein eigener Ort verdrängt den gleichnamigen Netztreffer an derselben
-  /// Stelle – sonst stünde der Ort zweimal in der Liste.
-  List<SearchResult> _mergeOwn(List<SearchResult> own, List<SearchResult> remote) {
-    final kept = remote.where((result) {
-      for (final place in own) {
-        final sameName = normalizeSearchText(place.label) ==
-            normalizeSearchText(result.label);
-        final near = (place.distanceMeters ?? 0) > 0 &&
-            distanceMeters(place.point, result.point) < 50 &&
-            sameName;
-        if (near) return false;
-      }
-      return true;
-    });
-    return [...own, ...kept];
+  /// Bewertungspunkte aus dem geladenen Kartenausschnitt, die zum Suchtext
+  /// passen. Sie stehen zwischen eigenen Orten und Netztreffern: ein Ort, den
+  /// nur noch die Bewertung kennt, soll in der Suche nicht fehlen.
+  List<SearchResult> _reviewResults(
+    String query,
+    GeoPoint center,
+    GeoBounds? within,
+  ) {
+    if (!_state.showReviewPoints || _reviewPoints.isEmpty) return const [];
+    final l10n = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toString();
+    return matchingReviewPoints(_reviewPoints, query, within: within)
+        .map(
+          (point) {
+            final closedAt = _reviewHistory[_reviewKey(point)]?.closedAt;
+            return SearchResult(
+              label: point.name,
+              subtitle: closedAt == null
+                  ? l10n.reviewPointResult
+                  : l10n.reviewPointClosed(
+                      DateFormat.yMd(locale).format(closedAt.toLocal()),
+                    ),
+              point: point.point,
+              categoryId: 'other',
+              source: 'mangrove',
+              distanceMeters: distanceMeters(center, point.point),
+            );
+          },
+        )
+        .toList();
   }
+
+  /// Ein eigener Ort oder Bewertungspunkt verdrängt den gleichnamigen
+  /// Netztreffer an derselben Stelle – sonst stünde der Ort zweimal in der
+  /// Liste. Die Regeln stehen in [mergeLocalSearchResults], damit sie prüfbar
+  /// bleiben.
+  List<SearchResult> _mergeResults(
+    List<SearchResult> own,
+    List<SearchResult> review,
+    List<SearchResult> remote,
+  ) =>
+      mergeLocalSearchResults(own: own, review: review, remote: remote);
 
   Future<void> _selectResult(int index) async {
     final result = _results[index];
@@ -1727,3 +2166,5 @@ class _CategoryChip extends StatelessWidget {
     );
   }
 }
+
+

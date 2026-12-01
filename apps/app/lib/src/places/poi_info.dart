@@ -4,8 +4,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../widgets/async_section.dart';
-import '../widgets/attribution.dart';
 import '../widgets/copy_menu.dart';
+import '../widgets/section_header.dart';
 
 /// Adresse, Öffnungszeiten, Website und Telefon zu einem Ort. Kommt aus
 /// OpenStreetMap; Fehler bleiben still, die Bewertungen stehen darüber.
@@ -56,14 +56,12 @@ class _PoiInfoSectionState extends State<PoiInfoSection> {
       request: (widget.point, widget.name, widget.sourceRef),
       load: _load,
       isEmpty: (details) => details.isEmpty,
-      builder: (context, details) => Padding(
-        padding: const EdgeInsets.only(top: 12),
-        child: _Body(details: details),
-      ),
+      builder: (context, details) => _Body(details: details),
     );
   }
 }
 
+/// Die Zeilen des Abschnitts, ohne die Quelle: die steht unten unter „Quellen".
 class _Body extends StatelessWidget {
   const _Body({required this.details});
 
@@ -71,85 +69,54 @@ class _Body extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
-    final rows = <Widget>[
-      if (details.description != null)
-        _Row(
-          icon: Icons.info_outline,
-          label: l10n.description,
-          value: details.description!,
-        ),
-      if (details.addressLine != null)
-        _Row(
-          icon: Icons.place_outlined,
-          label: l10n.address,
-          value: details.addressLine!,
-        ),
-      if (details.openingHours != null)
-        _Row(
-          icon: Icons.schedule_outlined,
-          label: l10n.openingHours,
-          value: details.openingHours!,
-        ),
-      if (details.website != null)
-        _Row(
-          icon: Icons.public,
-          label: l10n.website,
-          value: details.website!,
-          link: details.website,
-        ),
-      if (details.phone != null)
-        _Row(
-          icon: Icons.call_outlined,
-          label: l10n.phone,
-          value: details.phone!,
-          link: 'tel:${details.phone!.replaceAll(' ', '')}',
-        ),
-      if (details.cuisine != null)
-        _Row(
-          icon: Icons.restaurant_outlined,
-          label: l10n.cuisine,
-          value: details.cuisine!,
-        ),
-      if (details.wheelchair != null)
-        _Row(
-          icon: Icons.accessible_outlined,
-          label: l10n.wheelchair,
-          value: switch (details.wheelchair!) {
-            WheelchairAccess.yes => l10n.wheelchairYes,
-            WheelchairAccess.limited => l10n.wheelchairLimited,
-            WheelchairAccess.no => l10n.wheelchairNo,
-          },
-        ),
-      if (details.operator != null)
-        _Row(
-          icon: Icons.business_outlined,
-          label: l10n.operator,
-          value: details.operator!,
-        ),
-    ];
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ...rows,
-        if (rows.isNotEmpty) const SizedBox(height: 4),
-        AttributionText(l10n.osmContributors),
+        SectionHeader(l10n.sectionOsmInfo, icon: Icons.place_outlined),
+        if (details.description != null)
+          _Row(label: l10n.description, value: details.description!),
+        if (details.addressLine != null)
+          _Row(label: l10n.address, value: details.addressLine!),
+        if (details.openingHours != null)
+          _Row(label: l10n.openingHours, value: details.openingHours!),
+        if (details.website != null)
+          _Row(
+            label: l10n.website,
+            value: details.website!,
+            link: details.website,
+          ),
+        if (details.phone != null)
+          _Row(
+            label: l10n.phone,
+            value: details.phone!,
+            link: 'tel:${details.phone!.replaceAll(' ', '')}',
+          ),
+        if (details.cuisine != null)
+          _Row(label: l10n.cuisine, value: details.cuisine!),
+        if (details.wheelchair != null)
+          _Row(
+            label: l10n.wheelchair,
+            value: switch (details.wheelchair!) {
+              WheelchairAccess.yes => l10n.wheelchairYes,
+              WheelchairAccess.limited => l10n.wheelchairLimited,
+              WheelchairAccess.no => l10n.wheelchairNo,
+            },
+          ),
+        if (details.operator != null)
+          _Row(label: l10n.operator, value: details.operator!),
       ],
     );
   }
 }
 
+/// Eine Angabe: Name links in fester Breite, Wert rechts.
+///
+/// Vorher stand der Name über dem Wert; acht Angaben waren acht gestapelte
+/// Blöcke. Langes Drücken oder Rechtsklick kopiert den Wert weiter.
 class _Row extends StatelessWidget {
-  const _Row({
-    required this.icon,
-    required this.label,
-    required this.value,
-    this.link,
-  });
+  const _Row({required this.label, required this.value, this.link});
 
-  final IconData icon;
   final String label;
   final String value;
   final String? link;
@@ -165,48 +132,36 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: CopyMenu(
-        value: value,
-        label: label,
+    return CopyMenu(
+      value: value,
+      label: label,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Icon(
-                icon,
-                size: 18,
-                color: theme.colorScheme.onSurfaceVariant,
+            SizedBox(
+              width: 92,
+              child: Text(
+                label,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+              child: InkWell(
+                onTap: link == null ? null : () => _open(context),
+                child: Text(
+                  value,
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: link == null ? null : theme.colorScheme.primary,
+                    decoration: link == null ? null : TextDecoration.underline,
                   ),
-                  InkWell(
-                    onTap: link == null ? null : () => _open(context),
-                    child: Text(
-                      value,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: link == null
-                            ? null
-                            : theme.colorScheme.primary,
-                        decoration: link == null
-                            ? null
-                            : TextDecoration.underline,
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ],

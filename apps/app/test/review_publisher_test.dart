@@ -92,6 +92,11 @@ class _FakeBackupFiles implements BackupFiles {
   }
 }
 
+/// Ein winziges PNG für die Bildvorschau; die Bytes werden nicht geprüft.
+const _imagePng =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ'
+    'AAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
 Map<String, dynamic> _payloadOf(String jwt) {
   final part = jwt.split('.')[1];
   final padded = part + '=' * ((4 - part.length % 4) % 4);
@@ -329,6 +334,7 @@ void main() {
       PublishedReviewStore? published,
       int? stars,
       String note = 'Guter Kaffee',
+      List<ReviewImage> images = const [],
     }) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -339,7 +345,7 @@ void main() {
             body: SingleChildScrollView(
               child: PublishReviewSection(
                 place: Place.create(lat: 52.37, lon: 9.73, name: 'Café')
-                    .copyWith(myRating: stars, note: note),
+                    .copyWith(myRating: stars, note: note, images: images),
                 identity: identity,
                 published:
                     published ?? PublishedReviewStore(_MemorySettings()),
@@ -421,6 +427,40 @@ void main() {
       // Ohne Browser-Herkunft (im Test `file://`) bleibt nur die Lizenz.
       expect(payload['metadata'], {'license': 'CC-BY-SA-4.0'});
       expect(find.text('Bei Mangrove veröffentlicht.'), findsOneWidget);
+    });
+
+    testWidgets('übernimmt private Bilder und lädt sie vor dem Signieren hoch',
+        (tester) async {
+      final identity = await _readyIdentity();
+      http.Request? upload;
+      String? submitted;
+      final client = MockClient((request) async {
+        if (request.method == 'PUT') {
+          upload = request;
+          return http.Response('["hash_1"]', 200);
+        }
+        submitted = request.body;
+        return http.Response('', 200);
+      });
+      await pump(
+        tester,
+        identity: identity,
+        client: client,
+        stars: 4,
+        images: const [ReviewImage(src: _imagePng, label: 'Terrasse')],
+      );
+
+      await tester.tap(find.byTooltip('Bilder hinzufügen'));
+      await tester.pump();
+      await tester.tap(find.text('Aus privater Bewertung übernehmen (1)'));
+      await tester.pump();
+      await consent(tester);
+
+      expect(upload, isNotNull);
+      expect(upload!.url.path, '/');
+      expect(_payloadOf(submitted!)['images'], [
+        {'src': 'https://files.mangrove.reviews/hash_1', 'label': 'Terrasse'},
+      ]);
     });
 
     testWidgets('nennt den Nickname im Zustimmungsdialog und schickt ihn mit',

@@ -340,6 +340,51 @@ void main() {
       expect(payload.containsKey('opinion'), isFalse);
       expect(payload.containsKey('metadata'), isFalse);
     });
+
+    test('nimmt Bilder als Adresse mit Alternativtext in die Bewertung', () {
+      final identity = ReviewIdentity.generate();
+      final payload = _payloadOfJwt(
+        identity.signReview(
+          subject: 'https://example.com',
+          rating: 3,
+          images: const [
+            ReviewImage(
+              src: 'https://files.mangrove.reviews/hash',
+              label: 'Eingang',
+            ),
+          ],
+        ),
+      );
+
+      expect(payload['images'], [
+        {'src': 'https://files.mangrove.reviews/hash', 'label': 'Eingang'},
+      ]);
+    });
+
+    test('weist lokale Bilder vor dem Signieren ab', () {
+      final identity = ReviewIdentity.generate();
+      expect(
+        () => identity.signReview(
+          subject: 'https://example.com',
+          rating: 3,
+          images: const [
+            ReviewImage(src: 'data:image/jpeg;base64,AAAA'),
+          ],
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => identity.signReview(
+          subject: 'https://example.com',
+          rating: 3,
+          images: [
+            for (var i = 0; i < ReviewImage.maxCount + 1; i++)
+              ReviewImage(src: 'https://files.mangrove.reviews/$i'),
+          ],
+        ),
+        throwsArgumentError,
+      );
+    });
   });
 }
 

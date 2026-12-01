@@ -48,6 +48,7 @@
   "placeGone": "Dieser Ort ist nicht mehr gespeichert.",
   "visited": "Besucht",
   "edit": "Bearbeiten",
+  "moreActions": "Weitere Aktionen",
   "reviews": "Bewertungen",
   "remember": "Merken",
   "savedReviewPrivate": "Als Ort gemerkt. Deine Bewertung bleibt privat.",
@@ -69,6 +70,12 @@
   "nameRequired": "Bitte einen Namen eintragen",
   "categoryLabel": "Kategorie",
   "yourStarsPrivate": "Deine Sterne (privat)",
+  "placeSection": "Ort",
+  "privateReviewSection": "Deine Bewertung (privat)",
+  "discardDraftTitle": "Entwurf verwerfen?",
+  "discardDraftBody": "Die Eingaben zu diesem Ort sind noch nicht gespeichert.",
+  "discardDraftKeep": "Weiter bearbeiten",
+  "discardDraftDiscard": "Verwerfen",
   "noteHintEditor": "Was willst du dir merken?",
   "coordsPrivate": "{lat}, {lon} · privat, nur auf diesem Gerät",
   "@coordsPrivate": {
@@ -132,7 +139,6 @@
   "emptyRoot": "Noch nichts gemerkt. Tippe auf der Karte einen Ort an.",
   "yourReview": "Deine Bewertung",
   "private": "privat",
-  "noStars": "Noch keine Sterne",
   "ratingOfFive": "{rating} von 5",
   "@ratingOfFive": {
     "placeholders": {
@@ -143,6 +149,25 @@
   },
   "noteHintReview": "Was ist dir aufgefallen?",
   "saveReview": "Privat speichern",
+  "addImages": "Bilder hinzufügen",
+  "addImagesOwn": "Eigenes Bild auswählen",
+  "addImagesLimit": "Höchstens fünf Bilder je Bewertung.",
+  "addImagesFromPrivate": "Aus privater Bewertung übernehmen ({count})",
+  "@addImagesFromPrivate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addImagesFromPublished": "Aus veröffentlichter Bewertung übernehmen ({count})",
+  "@addImagesFromPublished": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "notSavedYet": "Noch nicht gespeichert",
   "savedStatus": "Gespeichert",
   "tapStarsHint": "Sterne antippen und Notiz schreiben",
@@ -175,6 +200,20 @@
   "wheelchairYes": "ja",
   "wheelchairLimited": "eingeschränkt",
   "wheelchairNo": "nein",
+  "sectionOsmInfo": "OSM-Infos",
+  "privateLabel": "Privat",
+  "mangroveSection": "Bei Mangrove",
+  "reviewsOthers": "Bewertungen anderer",
+  "sources": "Quellen",
+  "wikiMoreArticles": "{count, plural, =1{Ein weiterer Artikel} other{{count} weitere Artikel}}",
+  "wikiFewerArticles": "Weniger anzeigen",
+  "@wikiMoreArticles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "wikipedia": "Wikipedia in der Nähe",
   "wikiAttribution": "Inhalte von Wikipedia · CC BY-SA 4.0",
   "wikiLoadMore": "Weitere laden",
@@ -304,6 +343,30 @@
   "publishReviewAction": "Veröffentlichen",
   "publishReviewHint": "Sterne und Notiz gehen öffentlich an Mangrove. Dein Schlüssel bleibt auf diesem Gerät.",
   "publishSeparate": "Deine öffentliche Bewertung. Sie steht getrennt neben der privaten oben und lässt sich hier ändern oder löschen.",
+  "publishNotOsmHint": "Dieser Ort ist nicht in OpenStreetMap. Die Bewertung erscheint als Mangrove-Bewertungspunkt, nicht als OSM-POI.",
+  "publishDuplicateOsmTitle": "Ort schon in OpenStreetMap?",
+  "publishDuplicateOsmBody": "„{name}“ gibt es hier schon als OSM-POI. Am besten dort bewerten, statt einen zweiten Punkt anzulegen.",
+  "@publishDuplicateOsmBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "publishDuplicateReviewTitle": "Bewertung schon vorhanden?",
+  "publishDuplicateReviewBody": "Zu „{name}“ gibt es hier bereits eine Mangrove-Bewertung. Eine weitere würde einen zweiten Bewertungspunkt erzeugen.",
+  "@publishDuplicateReviewBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "publishDuplicateContinue": "Trotzdem veröffentlichen",
+  "publishSuggestOsmTitle": "Auch bei OpenStreetMap vorschlagen?",
+  "publishSuggestOsmBody": "Der Ort fehlt in OpenStreetMap. Soll eine Notiz mit Name, Kategorie und Position dorthin gehen? OSM-Mitwirkende prüfen den Vorschlag.",
+  "publishSuggestOsmAction": "Vorschlagen",
+  "publishSuggestOsmLater": "Nicht jetzt",
   "publishOpinionHint": "Was sollen andere lesen?",
   "publishPreview": "Vorschau",
   "publishNoText": "Kein Text",
@@ -406,6 +469,17 @@
   "settingsTitle": "Einstellungen",
   "settingsMangroveTitle": "Mangrove-Bewertungen",
   "settingsMangroveHint": "Nickname, Signaturschlüssel und eigene Bewertungen",
+  "mapReviewPoints": "Bewertungspunkte auf der Karte",
+  "mapReviewPointsExplain": "Zeigt Orte mit Mangrove-Bewertungen auch dann, wenn OSM dort keinen POI mehr kennt. Diese Punkte bleiben von OSM-POIs getrennt.",
+  "reviewPointResult": "Bewertungspunkt · Mangrove",
+  "reviewPointClosed": "Dauerhaft geschlossen · seit {date} nicht mehr in OSM",
+  "@reviewPointClosed": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "settingsDataTitle": "Daten exportieren/importieren",
   "settingsDataHint": "Orte, Listen, Einstellungen und Signaturschlüssel als Datei",
   "settingsWikipediaHint": "Abschnitt in den Ortsdetails und Namenssuche",
@@ -599,7 +673,7 @@
   },
   "publishOpinionTooLong": "Die Notiz ist länger als 1000 Zeichen – Mangrove nimmt höchstens 1000.",
   "publishConsentTitle": "Bei Mangrove veröffentlichen?",
-  "publishConsentBody": "Was in dieser Karte steht, wird mit deinem Schlüssel signiert und öffentlich eingereicht. Deine private Bewertung oben bleibt unberührt.\n\nLizenz: CC BY-SA 4.0. Andere dürfen die Bewertung weiterverwenden, auch kommerziell, wenn sie die Quelle nennen und Bearbeitungen unter derselben Lizenz teilen. Mangrove lässt nur CC BY 4.0, CC BY-SA 4.0 und CC BY-SA 3.0 zu.\n\nUnter demselben Schlüssel erscheinen deine weiteren Bewertungen als eine Person. Löschen entfernt sie später bei Mangrove, nicht aber aus Kopien, die andere schon geladen haben.",
+  "publishConsentBody": "Was in dieser Karte steht, wird mit deinem Schlüssel signiert und öffentlich eingereicht. Deine private Bewertung oben bleibt unberührt.\n\nBilder in dieser Karte gehen an Mangroves Dateidienst und sind danach öffentlich. Vor dem Hochladen werden sie neu geschrieben; dabei fallen alle Metadaten weg (EXIF, GPS, Kamera, Aufnahmezeit).\n\nLizenz: CC BY-SA 4.0. Andere dürfen die Bewertung weiterverwenden, auch kommerziell, wenn sie die Quelle nennen und Bearbeitungen unter derselben Lizenz teilen. Mangrove lässt nur CC BY 4.0, CC BY-SA 4.0 und CC BY-SA 3.0 zu.\n\nUnter demselben Schlüssel erscheinen deine weiteren Bewertungen als eine Person. Löschen entfernt sie später bei Mangrove, nicht aber aus Kopien, die andere schon geladen haben.",
   "publishConsentAccept": "Einverstanden, veröffentlichen",
   "publishLicense": "Lizenz ansehen",
   "backupRequiredTitle": "Signaturschlüssel sichern",

@@ -56,11 +56,18 @@ stehen im [README](../README.md).
   Mangrove eine hat; die Kurzfassung kommt aus `/subject/...` und wird pro
   Geo-URI gecacht. Am Ende der Liste lädt „Weitere Treffer laden" jeweils
   zehn mehr (Photon bis 50); die Kamera bleibt dabei stehen.
-- **Wikipedia in der Nähe:** Geosuche im Umkreis. Der Abschnitt zeigt drei
-  Artikel als durchwischbare Slideshow (Einleitung als reiner Text,
-  Vorschaubild; „mehr" klappt den Text auf, „Artikel" öffnet die Seite), per
-  Pfeil oder Wischen blätterbar; „Weitere laden" als letzte Kachel füllt auf
-  bis zu zehn Artikel auf. Zuerst stehen die Treffer zum Ortsnamen (Titel
+- **Wikipedia in der Nähe:** Geosuche im Umkreis. Der Abschnitt zeigt die
+  Artikel als **Liste** (Einleitung als reiner Text, Vorschaubild; „mehr" klappt
+  den Text auf und „weniger" wieder zu, „Artikel" öffnet die Seite): drei
+  sofort, der Rest über „Weitere Artikel" bis zu zehn und über „Weniger
+  anzeigen" wieder zurück auf drei. Der Bildplatz steht immer (48 Punkte, ohne
+  Bild eine graue Kachel) – sonst beginnen die bildlosen Artikel am linken Rand
+  und die Liste wirkt ausgefranst. Ob es „mehr" gibt,
+  entscheidet der Text selbst (`TextPainter.didExceedMaxLines`), nicht eine
+  Zeichenzahl – die riet nur und ließ lange Einleitungen ohne Knopf stehen.
+  Die Slideshow mit Pfeilen und „Weitere laden"-Kachel war der erste Wurf; sie
+  bediente sich anders als alles im Blatt und ließ sich nur als eigene Mechanik
+  verstehen. Zuerst stehen die Treffer zum Ortsnamen (Titel
   enthält den Namen oder beide teilen ein aussagekräftiges Wort), dahinter die
   nächstgelegenen Nachbarartikel. Reichen 600 m nicht für drei Artikel, wächst
   der Radius über 5 km auf 10 km (mehr erlaubt die Geosuche nicht). Neben der
@@ -103,6 +110,70 @@ stehen im [README](../README.md).
   Ort des offenen Blattes liegt als roter Punkt mit weißem Ring auf der Karte.
   Über dem Blatt scrollt das Mausrad das Blatt, nicht die Karte. Der Editor
   und „Meine Orte" bleiben bewusst modal.
+- **Das Blatt ist in Abschnitte gegliedert, alle mit demselben Kopf.** `SectionHeader`
+  (Symbol, Name, Linie) steht vor „OSM-Infos", „Wikipedia", „Deine Bewertung",
+  „Bewertungen anderer" und „Quellen". Vorher wechselten eine nackte Überschrift
+  ohne Symbol, Symbolzeilen und Abschnitte ganz ohne Kopf einander ab; der
+  Trenner vor „Bewertungen" war ein `Divider(height: 32)` ohne Bedeutung.
+- **Etiketten und Aktionen sind unterscheidbar.** Kategorie und Besuch sind
+  `Chip`s und lösen nichts aus; alles Auslösbare ist ein Knopf mit Symbol im
+  abgerundeten Quadrat (`IconButton.outlined`). Sichtbar stehen nur die
+  häufigen Griffe da – „Bearbeiten" beim gemerkten Ort, das Lesezeichen zum
+  Merken beim POI; Verbergen, Entfernen und die beiden Wege nach OSM liegen im
+  Menü daneben (`PanelActionMenu`). Statt einer
+  Beschriftung trägt der Knopf einen Kurzhinweis – der ist auch die
+  Vorlese-Beschriftung. „Auf Karte verbergen" war ein `ActionChip` zwischen den
+  Etiketten.
+- **Beide Blätter haben dieselbe Kopfzeile: Etiketten links, Aktionen rechts.**
+  Beim gemerkten Ort stehen die Koordinaten als Angabe links unter der
+  Kategorie, nicht mehr rechts zwischen den Knöpfen.
+- **Die beiden Wege nach OSM stehen hinter dem Drei-Punkte-Knopf** neben dem
+  Lesezeichen: „In OSM bearbeiten" (Konto, ändert die Karte) und „Korrektur
+  vorschlagen" (Notiz, auch anonym). Vorher waren es zwei beschriftete Knöpfe
+  unter den Angaben; der OSM-Block bleibt dadurch ruhig. Beim gemerkten Ort
+  kommen „Auf Karte ausblenden" und „Entfernen" hinter denselben Knopf, durch
+  eine Linie getrennt. Das Menü braucht
+  `MenuAnchor` und je Eintrag `PointerInterceptor` – ein `PopupMenuButton`
+  landet hinter dem Overlay-Eintrag des Blattes (`PanelActionMenu`). Gibt es
+  nichts anzubieten, verschwindet der Knopf; die Zeile „Gemeldet am …" bleibt
+  im Block sichtbar.
+- **Die Angaben stehen als Liste** – Name links in fester Breite, Wert rechts,
+  einzeilig. Vorher stand der Name über dem Wert, und acht Angaben waren acht
+  gestapelte Blöcke. Der Abschnitt heißt **„OSM-Infos"**; die Herkunftszeile
+  steht nicht mehr darunter, sondern unter „Quellen".
+- **Wikipedia ist eine Liste, keine Slideshow.** Drei Artikel stehen sofort, der
+  Rest hinter „Weitere Artikel (n)"; je Artikel zwei Zeilen Vorschau, ein
+  Vorschaubild und ein Knopf zum Artikel. Die Slideshow mit Pfeilen, Punkten,
+  fester Höhe und „Weitere laden"-Kachel mitten im Blatt bediente sich anders als
+  alles darin und ließ sich nur als eigene Mechanik verstehen.
+- **Alle Quellen- und Lizenzzeilen stehen gebündelt am Ende** (`SourcesSection`):
+  OSM-Mitwirkende, Wikipedia, Mangrove. Vorher unterbrach jede Zeile ihren
+  Abschnitt mitten im Inhalt. Sichtbar bleiben sie – die Lizenz verlangt die
+  Nennung –, nur eben nicht mehr im Weg.
+- **Bewertungspunkte liegen als eigene Kartenebene über OSM.** Ab Zoom 12
+  holt die Karte die Mangrove-Bewertungen im sichtbaren Ausschnitt (`bbox`),
+  damit die Suche sie findet. Gezeichnet und gegen OSM geprüft werden sie erst
+  ab Zoom 17: Dort zeichnet der Liberty-Stil auch die kleinen POIs; vorher
+  fehlten sie in der Prüfung. Kennt OSM denselben Namen am selben Ort, entfällt der
+  Punkt dort – der OSM-POI genügt. Damit bleiben Orte sichtbar, die OSM nicht
+  (mehr) kennt – etwa ein umbenanntes oder geschlossenes Geschäft. Sie
+  erscheinen auch in der Suche, wenn ihr Name zum
+  Suchtext passt – ein gleichnamiger OSM-Treffer an derselben Stelle gewinnt.
+  Trägt der heutige OSM-POI dort einen anderen Namen und kennt seine Historie
+  den alten, wird der Punkt zu einem dünnen grauen **Ring** um den heutigen
+  POI – der POI darunter bleibt sichtbar und antippbar; die Bewertung steht in
+  der Suche. Beispiel: derselbe OSM-Knoten 11174608800 war bis Januar 2026
+  „Wilma Wunder“ und heißt seit Mai 2026 „Mezem“. Die Punkte werden bewusst
+  **nicht** mit OSM-POIs zusammengeführt. Der Schalter steht unter
+  „Mangrove-Bewertungen“ in den Einstellungen, ist standardmäßig an und wandert
+  als `showReviewPoints` durch Export und Import.
+- **OSM-Historie beweist keine Schließung.** Sie zeigt, wann ein Objekt
+  existierte, umbenannt oder gelöscht wurde – nicht, ob es ein Fehler, eine
+  Dublette oder eine Geschäftsaufgabe war. Ein Zeitfenster „in den letzten n
+  Jahren verschwunden“ ist aus der Historie ableitbar, braucht aber einen
+  eigenen Index/Cache; live per Overpass bei jedem Kartenausschnitt ist es zu
+  teuer. Solange es den nicht gibt, bleibt es bei den Bewertungspunkten als
+  Gedächtnis und bei der klaren Trennung von Nachfolgebetrieben.
 - **Suche:** Kategorie-Chips (Apotheke, Café, Restaurant, Bäckerei,
   Supermarkt, Tankstelle) setzen ein Photon-`osm_tag`; „Im Kartenbereich
   suchen" begrenzt auf den sichtbaren Ausschnitt, also auf die Kartenmitte.
@@ -308,14 +379,21 @@ stehen im [README](../README.md).
   Zustimmungsdialog nennt deshalb vor jedem Einreichen den Namen, der
   mitgeht, oder sagt, dass die Herkunft der App dort steht.
 
-- **Ein POI lässt sich unter den Bewertungen merken und wieder entfernen.** Der
-  Knopf steht dort, weil man nach dem Bewerten nicht mehr nach oben scrollen
-  will; er wird zu „Ort entfernen", sobald der POI gespeichert ist, und bleibt
+- **Ein POI lässt sich merken und wieder entfernen.** Der Lesezeichen-Knopf
+  steht rechts neben der Kategorie, der Drei-Punkte-Knopf daneben; er wird zu
+  „Ort entfernen", sobald der POI gespeichert ist, und bleibt
   im Blatt stehen (früher schloss „Merken" das Blatt). Ob ein POI gespeichert
   ist, findet das Blatt über `sourceRef`, sonst über die Duplikatregel (25 m,
   gleicher Name); eine private Bewertung speichert den Ort ebenfalls. Entfernen
   ist ein Tombstone (`deletedAt`), keine Löschung – so bleibt ein späterer Sync
   möglich; die Bewertung bei Mangrove rührt es nicht an.
+- **Nachgefragt wird nur bei einem eigenen Ort.** Ein POI aus OpenStreetMap
+  bleibt auf der Karte stehen, wenn das Lesezeichen zurückgenommen wird – der
+  Hinweis „wird von deiner Karte genommen" wäre dort schlicht falsch, und ein
+  Tipp auf das Lesezeichen merkt ihn wieder. Nur ein eigener Ort verschwindet
+  wirklich (`PlaceSource.self`), und nur er fragt vorher nach – im Ortsblatt wie
+  am POI. Eine private Bewertung oder Notiz geht beim Entfernen trotzdem mit,
+  sie hängt an diesem Datensatz; die veröffentlichte Bewertung bleibt.
 - **Die private und die veröffentlichte Bewertung sind getrennt.** Oben steht
   die private Bewertung am Ort (`myRating`, `note`), unten die eigene Bewertung
   bei Mangrove mit eigenen Sternen und eigenem Text. Beim ersten
@@ -324,6 +402,19 @@ stehen im [README](../README.md).
   überschreibt. Die öffentliche Fassung liegt in `PublishedReviewStore` unter
   `mangrove.published`, nach Subjekt geordnet, und trägt die Kennung der
   Bewertung (den dritten Teil ihres JWT).
+- **Bilder gehören zu genau einer der beiden Bewertungen.** Die private
+  Bewertung trägt ihre Bilder in `Place.images`, die veröffentlichte in
+  `PublishedReview.images`. Die privaten hängen am Ort und wandern deshalb in
+  Export und Import; die veröffentlichten sind bei Mangrove kanonisch und
+  kommen über den Abgleich zurück. Mangrove liest Bilder als Objekte mit `src` und optionalem
+  `label` (höchstens fünf). Der Dateidialog schreibt jedes Bild über ein Canvas
+  neu als JPEG (längste Kante 1000 px). Damit fallen **alle Metadaten** weg –
+  EXIF, GPS, Kamera und Aufnahmezeit –, bevor ein Bild gespeichert oder zu
+  `files.mangrove.reviews` hochgeladen wird. Der Upload läuft beim
+  Veröffentlichen im selben Versuch wie das Signieren; erst danach steht die
+  öffentliche Adresse in der Bewertung. Über „Bilder hinzufügen" lässt sich die
+  jeweils andere Seite ausdrücklich übernehmen, aber nur, wenn dort Bilder
+  liegen – die private Bewertung wird nie stillschweigend mitveröffentlicht.
 - **Ändern und Löschen** laufen über `urn:maresi:<Kennung>` mit demselben
   Schlüssel: `action: "edit"` nennt immer die **ursprüngliche** Bewertung, nie
   eine frühere Änderung, `action: "delete"` entfernt sie. Eine gelöschte
@@ -453,11 +544,20 @@ stehen im [README](../README.md).
   Seitenwechsel in den Einstellungen, in „Meine Orte" und im Melde-Blatt.
   Modale Blätter nehmen die Höhe ihres Inhalts; ohne Animation springt die
   Unterkante, sobald eine Seite kürzer oder länger ist.
+- **Der Ort trägt Adresse, Website, Telefon und Öffnungszeiten selbst.** Dieselben
+  Angaben, die ein OSM-Vorschlag abfragt, stehen schon im Editor, in der Gruppe
+  „Weitere Angaben (optional)", und bleiben am Ort (`Place.address` und
+  Geschwister). Eine Meldung an OSM legt sie vor, statt sie erneut zu verlangen
+  (`Place.osmAttributes`); auch der Weg über den Drei-Punkte-Knopf am gemerkten
+  POI nimmt sie mit. Es sind Nutzerdaten und gehen deshalb in Export und Import
+  mit – `user_data_test.dart` prüft die Runde.
 - **Löschen fragt im Blatt selbst nach, nicht in einem Dialog.** Das Detail-Blatt
   ist ein eigener `OverlayEntry` über den Routen; ein `showDialog` von dort
   landet **hinter** dem Blatt und ist nicht bedienbar (im Test aufgefallen).
-  Deshalb ersetzt die Rückfrage („Ort entfernen?") den Kopf des Blattes, für
-  eigene Orte wie für gemerkte POIs. Der Editor darf weiter einen Dialog
+  Deshalb ersetzt die Rückfrage („Ort entfernen?") den Kopf des Blattes — und
+  zwar **nur bei einem eigenen Ort**: ein gemerkter POI aus OSM bleibt auf der
+  Karte stehen und lässt sich mit einem Tipp neu merken, er braucht keine
+  Rückfrage. Der Editor darf weiter einen Dialog
   benutzen – er liegt als eigene Route über allem.
 - **Alle fremden Adressen stehen in einer Datei je Umgebung.** `Services`
   (`apps/app/lib/src/config/services.dart`) bündelt Photon, Nominatim,
