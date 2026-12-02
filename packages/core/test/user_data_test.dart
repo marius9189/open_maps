@@ -84,6 +84,10 @@ void main() {
           osmAskBeforeAnonymous: false,
           osmUsername: 'ada_maps',
           showReviewPoints: false,
+          serviceOverrides: const {
+            'photon': 'https://photon.example',
+            'overpass': ['https://overpass.example/api'],
+          },
         ),
         identity: identity,
       );
@@ -119,6 +123,14 @@ void main() {
       expect(restored.settings.nickname, 'Ada');
       expect(restored.settings.osmAskBeforeAnonymous, isFalse);
       expect(restored.settings.osmUsername, 'ada_maps');
+      expect(
+        restored.settings.serviceOverrides?['photon'],
+        'https://photon.example',
+      );
+      expect(
+        restored.settings.serviceOverrides?['overpass'],
+        ['https://overpass.example/api'],
+      );
       // Zugangsmittel gehören nicht in den Export – auch nicht als Feldname.
       final json = jsonEncode(document.toJson());
       expect(json.contains('token'), isFalse);

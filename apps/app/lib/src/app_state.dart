@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show Locale;
@@ -7,6 +8,9 @@ import 'package:open_maps_core/open_maps_core.dart';
 import 'storage/settings_store.dart';
 import 'reviews/published_review_store.dart';
 import 'reviews/review_identity_store.dart';
+import 'config/map_styles.dart';
+import 'config/service_overrides.dart';
+import 'config/service_probe.dart';
 import 'config/services.dart';
 import 'osm/osm_auth.dart';
 import 'reports/osm_notes.dart';
@@ -16,7 +20,14 @@ import 'reports/poi_report_store.dart';
 /// Bewusst schmal – kein State-Management-Paket, nur ChangeNotifier.
 class AppState extends ChangeNotifier {
   final PlaceStore store;
-  final ProviderProfile profile;
+
+  /// Der gerade geladene Kartenstil. Austauschbar; [defaultProfile] bleibt die
+  /// Vorgabe für „Zurücksetzen".
+  ProviderProfile profile;
+
+  /// Das mitgelieferte Kartenprofil. Ändert sich nie.
+  final ProviderProfile defaultProfile;
+
   final SearchProvider search;
   final CategorySearchProvider? categorySearch;
   final ReviewSource reviews;
@@ -26,7 +37,12 @@ class AppState extends ChangeNotifier {
   final SettingsStore? settings;
 
   /// Adressen der fremden Dienste; Oberflächen bauen daraus ihre Links.
-  final Services services;
+  /// Dasselbe Objekt steckt in allen Adaptern, deshalb wirkt ein Wechsel
+  /// sofort.
+  Services services;
+
+  /// Prüft eine Adresse, bevor sie übernommen wird. In Tests injizierbar.
+  final ServiceProbe probe;
 
   /// Die eigene Bewertungs-Identität. Fehlt sie, wird nirgends ein
   /// „veröffentlichen" angeboten.
@@ -44,7 +60,7 @@ class AppState extends ChangeNotifier {
 
   AppState({
     required this.store,
-    required this.profile,
+    required ProviderProfile profile,
     required this.search,
     this.categorySearch,
     required this.reviews,
@@ -52,12 +68,16 @@ class AppState extends ChangeNotifier {
     required this.summaries,
     required this.wiki,
     this.settings,
-    this.services = const Services(),
+    Services? services,
+    ServiceProbe? probe,
     this.identity,
     this.published,
     this.reports,
     this.osm,
-  });
+  })  : profile = profile,
+        defaultProfile = profile,
+        services = services ?? Services(),
+        probe = probe ?? ServiceProbe();
 
   List<Place> places = const [];
   List<PlaceList> lists = const [];
@@ -90,6 +110,7 @@ class AppState extends ChangeNotifier {
   static const _reviewPointsKey = 'map.reviewPoints';
   static const _osmAskKey = 'osm.ask';
   static const _osmUsernameKey = 'osm.username';
+  static const _servicesKey = 'services.overrides';
 
   StreamSubscription<List<Place>>? _sub;
 
@@ -104,6 +125,8 @@ class AppState extends ChangeNotifier {
     osmAskBeforeAnonymous = await settings?.read(_osmAskKey) != 'false';
     osmUsername = await settings?.read(_osmUsernameKey);
     if (osmUsername != null && osmUsername!.isEmpty) osmUsername = null;
+    // Vor dem ersten Netzaufruf: die Adressen aus den Einstellungen gelten.
+    await _loadServiceOverrides();
     await identity?.load();
     await published?.load();
     await reports?.load();
@@ -202,6 +225,105 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// `true`, wenn ein OSM-Zugangstoken liegt. Ein Serverwechsel würde ihn
+  /// verwerfen und braucht deshalb eine ausdrückliche Zustimmung.
+  bool get osmSignedIn => osm?.isSignedIn ?? false;
+
+  Future<void> _loadServiceOverrides() async {
+    final raw = await settings?.read(_servicesKey);
+    if (raw == null || raw.isEmpty) return;
+    try {
+      final parsed = ServiceOverrides.tryFromJson(jsonDecode(raw));
+      if (parsed == null) return;
+      services.applyOverrides(services.normalizeOverrides(parsed));
+      profile = MapStyles.profileFor(
+        defaultProfile,
+        parsed.mapStyle,
+        missingAttribution: parsed.mapAttribution ?? '',
+      );
+    } on FormatException {
+      // Beschädigter Eintrag: die Vorgabe gilt, der nächste Speichervorgang
+      // schreibt einen sauberen Stand.
+    }
+  }
+
+  Future<void> _saveServiceOverrides(ServiceOverrides overrides) async {
+    final store = settings;
+    if (store == null) return;
+    await store.write(
+      _servicesKey,
+      overrides.isEmpty ? '' : jsonEncode(overrides.toJson()),
+    );
+  }
+
+  /// Übernimmt die Adressen einer Quelle – nur nach bestandener Prüfung durch
+  /// die Oberfläche.
+  ///
+  /// Ein Wechsel der OSM-Adressen meldet ab. Ohne [signOutConfirmed] und ohne
+  /// offene Zustimmung passiert nichts; der Rückgabewert ist dann `false`.
+  Future<bool> applyService(
+    ServiceSource source,
+    ServiceOverrides candidate, {
+    bool signOutConfirmed = false,
+  }) {
+    return _applyServiceOverrides(
+      services.overrides.merge(source, candidate),
+      signOutConfirmed: signOutConfirmed,
+    );
+  }
+
+  /// Zurück auf die Vorgabe des Baus, samt derselben Abmelderegel.
+  Future<bool> resetService(
+    ServiceSource source, {
+    bool signOutConfirmed = false,
+  }) {
+    return _applyServiceOverrides(
+      services.overrides.without(source),
+      signOutConfirmed: signOutConfirmed,
+    );
+  }
+
+  Future<bool> _applyServiceOverrides(
+    ServiceOverrides next, {
+    bool signOutConfirmed = false,
+  }) async {
+    final normalized = services.normalizeOverrides(next);
+    final beforeOsm = services.osm;
+    final beforeMangrove = services.mangroveBase;
+    final beforeStyle = services.overrides.mapStyle;
+    final afterOsm = Services.withOverrides(normalized).osm;
+    final osmChanged = beforeOsm.webBase != afterOsm.webBase ||
+        beforeOsm.apiBase != afterOsm.apiBase;
+    if (osmChanged && osmSignedIn && !signOutConfirmed) return false;
+
+    if (osmChanged) {
+      // Vor dem Umschalten abmelden: der Widerruf muss den **alten** Server
+      // treffen, nicht den neuen. Erst nach der Zustimmung des Nutzers wird
+      // das Token verworfen; der Widerruf ist eine Höflichkeit und darf den
+      // Wechsel nicht aufhalten.
+      await osm?.signOut();
+    }
+    services.applyOverrides(normalized);
+    await _saveServiceOverrides(normalized);
+
+    if (osmChanged) {
+      await setOsmUsernameHint(null);
+    }
+    if (beforeMangrove != services.mangroveBase) {
+      // Die veröffentlichten Bewertungen stammen vom alten Server.
+      await published?.clear();
+    }
+    if (beforeStyle != normalized.mapStyle) {
+      profile = MapStyles.profileFor(
+        defaultProfile,
+        normalized.mapStyle,
+        missingAttribution: normalized.mapAttribution ?? '',
+      );
+    }
+    notifyListeners();
+    return true;
+  }
+
   /// Die jüngste Meldung zu diesem POI bzw. eigenen Ort.
   PoiReport? reportFor({String? osmRef, String? placeId}) =>
       reports?.forPoi(osmRef: osmRef, placeId: placeId);
@@ -242,6 +364,7 @@ class AppState extends ChangeNotifier {
         osmAskBeforeAnonymous: osmAskBeforeAnonymous,
         osmUsername: osm?.username ?? osmUsername,
         showReviewPoints: showReviewPoints,
+        serviceOverrides: services.overrides.toJson(),
       ),
       identity: includeIdentity ? identity?.exportVault() : null,
     );
@@ -267,6 +390,18 @@ class AppState extends ChangeNotifier {
         ? null
         : _fingerprintOfVault(incomingVault);
     final settings = document.settings;
+    final incomingOverrides =
+        ServiceOverrides.tryFromJson(settings.serviceOverrides) ??
+            const ServiceOverrides();
+    final nextOverrides = services.normalizeOverrides(incomingOverrides);
+    final servicesChange =
+        jsonEncode(nextOverrides.toJson()) !=
+            jsonEncode(services.overrides.toJson());
+    final nextOsm = Services.withOverrides(nextOverrides).osm;
+    final currentOsm = services.osm;
+    final osmSignOut = osmSignedIn &&
+        (nextOsm.webBase != currentOsm.webBase ||
+            nextOsm.apiBase != currentOsm.apiBase);
     final settingsChange =
         settings.locale != locale?.languageCode ||
         settings.wikiNearby != wikiNearby ||
@@ -274,7 +409,8 @@ class AppState extends ChangeNotifier {
         settings.nickname != identity?.nickname ||
         settings.osmAskBeforeAnonymous != osmAskBeforeAnonymous ||
         settings.osmUsername != (osm?.username ?? osmUsername) ||
-        settings.showReviewPoints != showReviewPoints;
+        settings.showReviewPoints != showReviewPoints ||
+        servicesChange;
 
     return UserDataImportPreview(
       merge: merge,
@@ -283,6 +419,7 @@ class AppState extends ChangeNotifier {
       replacesIdentity:
           incomingVault != null && current != null && incoming != current,
       settingsChange: settingsChange,
+      osmSignOut: osmSignOut,
     );
   }
 
@@ -314,6 +451,14 @@ class AppState extends ChangeNotifier {
     await setWikiNameSearch(settings.wikiNameSearch);
     await setOsmAskBeforeAnonymous(settings.osmAskBeforeAnonymous);
     await setShowReviewPoints(settings.showReviewPoints);
+    // Adressen aus der Datei: syntaktisch geprüft, aber bewusst nicht getestet
+    // – ein Import darf offline funktionieren. Wechselt die OSM-Adresse, ist
+    // die Anmeldung danach weg; die Vorschau sagt das vorher.
+    await _applyServiceOverrides(
+      ServiceOverrides.tryFromJson(settings.serviceOverrides) ??
+          const ServiceOverrides(),
+      signOutConfirmed: true,
+    );
     // Nur der Name, nie das Token: nach einem Import heißt es „bitte erneut
     // anmelden", nicht „angemeldet". Fehlt der Name in der Datei, wird auch
     // der lokale Hinweis geleert – sonst meldet die Vorschau eine Änderung,
@@ -482,6 +627,7 @@ class UserDataImportPreview {
     required this.addsIdentity,
     required this.replacesIdentity,
     required this.settingsChange,
+    this.osmSignOut = false,
   });
 
   final UserDataMerge merge;
@@ -492,6 +638,10 @@ class UserDataImportPreview {
   final bool addsIdentity;
   final bool replacesIdentity;
   final bool settingsChange;
+
+  /// Die Datei nennt einen anderen OSM-Server, und es liegt ein Token: der
+  /// Import meldet dabei ab.
+  final bool osmSignOut;
 
   int get saved =>
       merge.places.length + merge.lists.length + merge.reports.length;

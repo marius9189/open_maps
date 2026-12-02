@@ -27,9 +27,10 @@ OwnReviewSource? ownReviewSourceOf(Object? source) =>
 class MangroveReviewSource implements ReviewSource, ReviewCacheInvalidator, OwnReviewSource {
   MangroveReviewSource({
     http.Client? client,
-    this.services = const Services(),
+    Services? services,
     this.timeout = const Duration(seconds: 10),
-  }) : _client = client ?? http.Client();
+  })  : _client = client ?? http.Client(),
+        services = services ?? Services();
 
   final Services services;
   final http.Client _client;
@@ -42,7 +43,11 @@ class MangroveReviewSource implements ReviewSource, ReviewCacheInvalidator, OwnR
   /// Nach einem eigenen Schreiben: der zwischengespeicherte Stand dieses
   /// Subjekts ist überholt.
   @override
-  void invalidate(String geoUri) => _cache.remove(geoUri);
+  void invalidate(String geoUri) => _cache.remove(_key(geoUri));
+
+  /// Der Host gehört in den Schlüssel: nach einem Wechsel in den Einstellungen
+  /// darf der alte Server nicht aus dem Zwischenspeicher antworten.
+  String _key(String geoUri) => '${services.mangroveBase}|$geoUri';
 
   @override
   Future<List<Review>> byKey(String kid) async {
@@ -96,13 +101,14 @@ class MangroveReviewSource implements ReviewSource, ReviewCacheInvalidator, OwnR
 
   @override
   Future<List<Review>> forSubject(String geoUri) async {
-    final cached = _cache[geoUri];
+    final key = _key(geoUri);
+    final cached = _cache[key];
     if (cached != null && DateTime.now().difference(cached.at) < const Duration(hours: 24)) {
       return cached.reviews;
     }
 
     final reviews = _parseReviews(await _get({'sub': geoUri, 'limit': '25'}));
-    _cache[geoUri] = _Cached(reviews, DateTime.now());
+    _cache[key] = _Cached(reviews, DateTime.now());
     lastFetchedAt = DateTime.now();
     return reviews;
   }

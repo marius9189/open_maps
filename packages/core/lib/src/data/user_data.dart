@@ -110,6 +110,7 @@ class UserSettings {
     this.osmAskBeforeAnonymous = true,
     this.osmUsername,
     this.showReviewPoints = true,
+    this.serviceOverrides,
   });
 
   /// Sprachcode; `null` folgt der Systemsprache.
@@ -133,6 +134,12 @@ class UserSettings {
   /// sie wandert trotzdem mit, damit ein zweites Gerät gleich aussieht.
   final bool showReviewPoints;
 
+  /// Selbst eingestellte Adressen der fremden Dienste und des Kartenstils –
+  /// nur die Abweichungen von der Vorgabe des Baus. Der Kern kennt die
+  /// Schlüssel nicht, er reicht sie als Daten durch; geprüft und angewendet
+  /// werden sie in der App.
+  final Map<String, dynamic>? serviceOverrides;
+
   Map<String, dynamic> toJson() => {
         if (locale != null) 'locale': locale,
         'wikiNearby': wikiNearby,
@@ -141,6 +148,8 @@ class UserSettings {
         'osmAskBeforeAnonymous': osmAskBeforeAnonymous,
         if (osmUsername != null) 'osmUsername': osmUsername,
         'showReviewPoints': showReviewPoints,
+        if (serviceOverrides != null && serviceOverrides!.isNotEmpty)
+          'services': serviceOverrides,
       };
 
   static UserSettings? tryFromJson(Object? json) {
@@ -155,6 +164,7 @@ class UserSettings {
           boolValue(json['osmAskBeforeAnonymous']) ?? true,
       osmUsername: stringValue(json['osmUsername']),
       showReviewPoints: boolValue(json['showReviewPoints']) ?? true,
+      serviceOverrides: mapValue(json['services'])?.cast<String, dynamic>(),
     );
   }
 }

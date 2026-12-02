@@ -570,3 +570,43 @@ stehen im [README](../README.md).
   `OSM_PRODUCTION=true`. Welche Adressen gerade gelten, zeigt die App unter
   Einstellungen → Externe Dienste – dieselbe `Services`-Instanz, mit der die
   Adapter laufen, keine zweite Liste.
+- **Adressen sind zur Laufzeit austauschbar.** `Services` ist ein lebendes
+  Objekt: Adapter bekommen es einmal und lesen beim Aufruf, `OsmAuth`,
+  `OsmNotes` und die Overpass-Suche holen sich ihre Adressen ebenfalls erst
+  dann. Ein Wechsel wirkt damit ohne Neustart. Gespeichert werden nur
+  Abweichungen (`services.overrides` in der Ablage, `ServiceOverrides` in
+  `config/service_overrides.dart`); „Voreinstellung laden" entfernt sie und
+  damit gilt wieder der Stand des Baus aus `--dart-define`. Zusätzlich tragen
+  die Caches von Nominatim, Wikipedia und Mangrove den Host im Schlüssel –
+  sonst antwortete nach einem Wechsel noch der alte Server.
+- **Eine Adresse ersetzt die alte nur nach bestandener Prüfung.** Der
+  `ServiceProbe` macht dafür je Quelle einen harmlosen Leseaufruf (Photon
+  `/api/`, Nominatim `/search`, Wikipedia `siteinfo`, Mangrove `/reviews`,
+  OSM `capabilities`, Overpass `node(1)`). Schlägt er fehl, bleibt der Dialog
+  offen und nichts wird geschrieben; im Browser ist CORS die häufigste Ursache,
+  die Meldung sagt das. Erlaubt ist `https`, dazu `http` nur für `localhost`
+  und `127.0.0.1` (eigener Testserver; im Browser blockt Mixed Content das
+  meist trotzdem). Zugangsdaten in der Adresse und Query/Fragment werden
+  abgelehnt.
+- **Der Kartenstil ist Teil derselben Einstellung.** Das Menü bietet die
+  OpenFreeMap-Stile (Liberty als Vorgabe) und „Eigene Adresse". Ein Stil wird
+  nur übernommen, wenn er JSON der Version 8 mit Quellen ist und die
+  Quellenangabe geklärt ist: entweder steht sie in `sources.*.attribution`
+  oder – bei den bekannten Presets – im mitgelieferten Profil. Die App zeigt
+  `ProviderProfile.attribution` als kleine Zeile unten links, weil die
+  OpenFreeMap-Stile selbst keine tragen. Ein eigener Stil mit eigener Angabe
+  im JSON braucht nichts weiter; fehlt sie, fragt der Dialog nach einer
+  **Quellenangabe**, die dann an derselben Stelle erscheint. Eine bloße
+  Stil-URL genügt nicht – die ODbL verlangt den Hinweis auf die Datenquelle. Ein Wechsel baut `MapLibreMap` neu
+  auf und behält Mittelpunkt und Zoom; eigene Layer (Orte, Treffer, Standort,
+  Bewertungen) werden danach neu angelegt. Die POI-Hervorhebung hängt an
+  Layernamen mit `poi` – ein fremder Stil ohne solche Namen verliert nur sie.
+- **Ein OSM-Serverwechsel verwirft die Anmeldung nur mit Zustimmung.** Website
+  und API bestimmen OAuth und Token; wechseln sie, fragt die Oberfläche vorher
+  und meldet erst nach ausdrücklichem Ja ab (Token, Name, offene
+  Anmeldedaten). Betrifft auch „Voreinstellung laden". Der Import fragt nicht
+  einzeln, sagt es aber in der Vorschau (`osmSignOut`).
+- **Dienste-Adressen wandern mit Export und Import.** Sie stehen als
+  `services` in `UserSettings` und damit im Datenbestand. Der Import prüft nur
+  syntaktisch und ruft bewusst keinen Server – offline muss funktionieren. Ein
+  Wechsel der OSM-Adresse meldet dabei ab; die Vorschau nennt das.

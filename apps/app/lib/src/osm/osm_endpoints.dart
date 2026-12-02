@@ -71,14 +71,19 @@ class OsmEndpoints {
   /// Die URL kann aus einem importierten Datenbestand stammen. Ohne Prüfung
   /// würde die App jedes Schema starten, das `url_launcher` kennt – auch eines,
   /// das im Browser Code in der App-Herkunft ausführt. Erlaubt ist deshalb nur
-  /// eine Notiz auf dem konfigurierten Host über HTTPS.
+  /// eine Notiz auf dem konfigurierten Host – im selben Schema, in dem die
+  /// App den Server anspricht. Ein selbst betriebener Testserver darf
+  /// `http://localhost` sein; alles andere bleibt HTTPS.
   Uri? safeNoteUri(String? value) {
     if (value == null) return null;
     final uri = Uri.tryParse(value.trim());
     if (uri == null) return null;
-    if (uri.scheme != 'https') return null;
+    final base = Uri.tryParse(webBase);
+    if (base == null) return null;
+    if (uri.scheme != base.scheme) return null;
+    if (uri.scheme != 'https' && uri.scheme != 'http') return null;
     if (!uri.hasAuthority || uri.userInfo.isNotEmpty) return null;
-    if (uri.host != Uri.parse(webBase).host) return null;
+    if (uri.host != base.host) return null;
     if (uri.hasQuery || uri.hasFragment) return null;
     if (!RegExp(r'^/note/\d+/?$').hasMatch(uri.path)) return null;
     return uri;

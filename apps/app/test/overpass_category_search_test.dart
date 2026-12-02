@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:open_maps/src/config/services.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 import 'package:open_maps/src/search/overpass_category_search.dart';
 
@@ -40,7 +41,9 @@ void main() {
 
     final outcome = await OverpassCategorySearch(
       client: client,
-      endpoints: ['https://overpass.test/api/interpreter'],
+      services: Services(
+        overpassEndpoints: ['https://overpass.test/api/interpreter'],
+      ),
     ).searchCategory(
       'clothes',
       near: const GeoPoint(52.3759, 9.7320),
@@ -83,10 +86,10 @@ void main() {
 
     final outcome = await OverpassCategorySearch(
       client: client,
-      endpoints: [
+      services: Services(overpassEndpoints: [
         'https://overpass.one/api/interpreter',
         'https://overpass.two/api/interpreter',
-      ],
+      ]),
     ).searchCategory('bakery', near: const GeoPoint(52.3759, 9.7320));
 
     expect(requests, hasLength(2));
@@ -119,10 +122,10 @@ void main() {
 
     final provider = OverpassCategorySearch(
       client: client,
-      endpoints: [
+      services: Services(overpassEndpoints: [
         'https://overpass.bad/api/interpreter',
         'https://overpass.good/api/interpreter',
-      ],
+      ]),
     );
 
     await provider.searchCategory('bakery', near: const GeoPoint(52.3759, 9.7320));
@@ -140,7 +143,9 @@ void main() {
         calls++;
         return http.Response('busy', 503);
       }),
-      endpoints: ['https://overpass.test/api/interpreter'],
+      services: Services(
+        overpassEndpoints: ['https://overpass.test/api/interpreter'],
+      ),
     );
 
     await expectLater(

@@ -16,8 +16,9 @@ import 'review_events.dart';
 class MangroveReviewSummarySource implements ReviewSummarySource, ReviewCacheInvalidator {
   MangroveReviewSummarySource({
     http.Client? client,
-    this.services = const Services(),
-  }) : _client = client ?? http.Client();
+    Services? services,
+  })  : _client = client ?? http.Client(),
+        services = services ?? Services();
 
   final Services services;
   final http.Client _client;
@@ -26,11 +27,16 @@ class MangroveReviewSummarySource implements ReviewSummarySource, ReviewCacheInv
   /// Nach einem eigenen Schreiben: der zwischengespeicherte Stand dieses
   /// Subjekts ist überholt.
   @override
-  void invalidate(String geoUri) => _cache.remove(geoUri);
+  void invalidate(String geoUri) => _cache.remove(_key(geoUri));
+
+  /// Der Host gehört in den Schlüssel: nach einem Wechsel in den Einstellungen
+  /// darf der alte Server nicht aus dem Zwischenspeicher antworten.
+  String _key(String geoUri) => '${services.mangroveBase}|$geoUri';
 
   @override
   Future<ReviewSummary?> forSubject(String geoUri) async {
-    if (_cache.containsKey(geoUri)) return _cache[geoUri];
+    final key = _key(geoUri);
+    if (_cache.containsKey(key)) return _cache[key];
 
     try {
       final uri = services.mangrove('/subject/${Uri.encodeComponent(geoUri)}');
@@ -47,14 +53,14 @@ class MangroveReviewSummarySource implements ReviewSummarySource, ReviewCacheInv
       final count = (data['count'] as num?)?.toInt() ?? 0;
       final rating = (data['rating'] as num?)?.toDouble() ?? 0;
       if (count <= 0) {
-        _cache[geoUri] = null;
+        _cache[key] = null;
         return null;
       }
       final summary = ReviewSummary(
         average: ratingToStars(rating.round()),
         count: count,
       );
-      _cache[geoUri] = summary;
+      _cache[key] = summary;
       return summary;
     } catch (_) {
       // Nicht cachen: ein Netzfehler soll beim nächsten Versuch neu laden.

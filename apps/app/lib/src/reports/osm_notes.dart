@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:open_maps_core/open_maps_core.dart';
 
+import '../config/services.dart';
 import '../osm/osm_endpoints.dart';
 
 /// Was nach dem Absenden einer Meldung feststeht.
@@ -60,13 +61,17 @@ class OsmNotesProtocolException implements Exception {
 /// Notizen sind Mensch-zu-Mensch: kein automatischer Versand, kein Stapel.
 class OsmNotes implements PoiReportSink {
   OsmNotes({
-    required this.endpoints,
+    required this.services,
     http.Client? client,
     String? Function()? token,
   })  : _client = client ?? http.Client(),
         _token = token ?? (() => null);
 
-  final OsmEndpoints endpoints;
+  /// Adressen zur Laufzeit lesen: ein Wechsel in den Einstellungen wirkt
+  /// sofort auf Meldungen, Status und Notizlinks.
+  final Services services;
+
+  OsmEndpoints get endpoints => services.osm;
 
   final http.Client _client;
   final String? Function() _token;

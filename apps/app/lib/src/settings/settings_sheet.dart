@@ -22,6 +22,10 @@ enum SettingsStart {
   /// Direkt beim Signaturschlüssel (Mangrove-Bewertungen) – etwa aus dem
   /// Hinweis „Schlüssel anlegen oder importieren".
   mangroveKey,
+
+  /// Direkt bei den externen Diensten. Nur der Prüfpunkt `?settings=1` nutzt
+  /// das, damit sich die Adressen ohne Klickweg ansehen lassen.
+  services,
 }
 
 /// Einstellungen der App. Heute steht hier der Signaturschlüssel, mit dem
@@ -151,6 +155,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
     _page = switch (widget.start) {
       SettingsStart.overview => null,
       SettingsStart.mangroveKey => _SettingsPage.mangrove,
+      SettingsStart.services => _SettingsPage.services,
     };
   }
 
@@ -594,6 +599,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
         final parts = <String>[
           if (result.saved > 0) l10n.dataImportDone(result.saved, result.kept),
           if (preview.settingsChange) l10n.dataImportSettingsChange,
+          if (preview.osmSignOut) l10n.dataImportOsmSignOut,
           if (result.identityInstalled) l10n.dataImportKeyInstalled,
         ];
         _message = parts.isEmpty ? l10n.dataImportNothing : parts.join('\n');
@@ -706,6 +712,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
               if (preview.overwritten > 0)
                 l10n.dataImportOverwriteWarning(preview.overwritten),
               if (preview.settingsChange) l10n.dataImportSettingsChange,
+              if (preview.osmSignOut) l10n.dataImportOsmSignOut,
               if (includeIdentity && preview.addsIdentity)
                 l10n.dataImportIdentityIncluded,
               if (includeIdentity && preview.replacesIdentity)
@@ -986,6 +993,20 @@ class _SettingsSheetState extends State<_SettingsSheet> {
       _SettingsPage.services => ServicesPage(
           services: widget.state!.services,
           profile: widget.state!.profile,
+          defaultProfile: widget.state!.defaultProfile,
+          osmSignedIn: widget.state!.osmSignedIn,
+          probe: widget.state!.probe,
+          onApply: (source, candidate, {required signOutConfirmed}) =>
+              widget.state!.applyService(
+            source,
+            candidate,
+            signOutConfirmed: signOutConfirmed,
+          ),
+          onReset: (source, {required signOutConfirmed}) =>
+              widget.state!.resetService(
+            source,
+            signOutConfirmed: signOutConfirmed,
+          ),
         ),
       _SettingsPage.wikipedia => _buildWikipedia(theme, l10n),
       _SettingsPage.language => _buildLanguage(theme, l10n),

@@ -156,6 +156,15 @@ betreffen die Testdatenbank. Produktion nur ausdrücklich mit
 Redirect-URI zu Produktion gehören. Was gerade gilt, steht in der App unter
 Einstellungen → App → Externe Dienste.
 
+Dort lassen sich die Adressen auch **zur Laufzeit ändern**: pro Quelle
+(einschließlich Kartenstil) „Adresse ändern", die neue Adresse wird vor der
+Übernahme mit einem Leseaufruf geprüft und erst bei Erfolg gespeichert;
+„Voreinstellung laden" holt den Stand des Baus zurück. Erlaubt sind `https`
+und `http` nur für `localhost`. Ein Wechsel des OSM-Servers meldet nach
+Rückfrage ab, weil das Token zum alten Server gehört. Die Angaben wandern in
+Export und Import mit. Ohne eigene Adresse gelten weiter die Werte aus der
+Tabelle.
+
 **Gegen den Dev-Server testen** (eigene Datenbank, nichts landet auf openstreetmap.org) – das ist zurzeit der Standard, es braucht also keine Angabe:
 
 1. Konto auf <https://master.apis.dev.openstreetmap.org> anlegen.

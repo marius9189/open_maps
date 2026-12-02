@@ -10,6 +10,7 @@ import 'package:pointer_interceptor/pointer_interceptor.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../app_state.dart';
 import '../categories.dart';
+import '../config/service_overrides.dart';
 import '../location/location_tracker.dart';
 import '../osm/osm_history.dart';
 import 'map_pointer.dart';
@@ -50,6 +51,14 @@ class _MapPageState extends State<MapPage> {
   bool _styleSlow = false;
   Timer? _styleTimer;
   int _mapAttempt = 0;
+
+  /// Der Stil, mit dem die laufende Karte gebaut wurde. Wechselt er in den
+  /// Einstellungen, wird die Karte neu aufgebaut.
+  late String _appliedStyle;
+
+  /// Kamera vor einem Stilwechsel; das neue Widget startet dort, statt in
+  /// Hannover.
+  CameraPosition? _pendingCamera;
   void Function()? _removeContextGestures;
   static const styleLoadTimeout = Duration(seconds: 20);
   List<String> _poiLayers = const [];
@@ -163,6 +172,7 @@ class _MapPageState extends State<MapPage> {
   @override
   void initState() {
     super.initState();
+    _appliedStyle = _state.profile.style;
     _state.addListener(_onStateChanged);
     _reviewPointsEnabled = _state.showReviewPoints;
     openDetailPoint.addListener(_syncDetailPoint);
@@ -181,6 +191,12 @@ class _MapPageState extends State<MapPage> {
     if (Uri.base.queryParameters['places'] == '1') {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _showPlaces();
+      });
+    }
+    // Prüfpunkt: ?settings=1 öffnet die externen Dienste, ohne Klickweg.
+    if (Uri.base.queryParameters['settings'] == '1') {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showSettings(start: SettingsStart.services);
       });
     }
   }
@@ -247,11 +263,30 @@ class _MapPageState extends State<MapPage> {
 
   void _reloadStyle() {
     setState(() {
+      _pendingCamera = _controller?.cameraPosition;
       _styleReady = false;
       _styleSlow = false;
       _mapAttempt++;
     });
     _watchStyleLoad();
+  }
+
+  /// Startposition der Karte. Nach einem Stilwechsel die vorherige Kamera,
+  /// beim ersten Aufbau Hannover.
+  CameraPosition _initialCamera() {
+    final camera = _pendingCamera;
+    if (camera == null) {
+      return const CameraPosition(
+        target: LatLng(52.3759, 9.7320),
+        zoom: 15,
+      );
+    }
+    return CameraPosition(
+      target: camera.target,
+      zoom: camera.zoom,
+      bearing: camera.bearing,
+      tilt: camera.tilt,
+    );
   }
 
   Future<void> _startLocation({required bool askPermission}) async {
@@ -281,6 +316,18 @@ class _MapPageState extends State<MapPage> {
 
   void _onStateChanged() {
     if (!mounted) return;
+    if (_appliedStyle != _state.profile.style) {
+      // Ein anderer Kartenstil in den Einstellungen: MapLibre tauscht den Stil
+      // nicht im laufenden Betrieb, deshalb neu aufbauen – an derselben Stelle.
+      _appliedStyle = _state.profile.style;
+      _pendingCamera = _controller?.cameraPosition;
+      _poiLayers = const [];
+      _styleReady = false;
+      _styleSlow = false;
+      _mapAttempt++;
+      _watchStyleLoad();
+      setState(() {});
+    }
     _syncPlaces();
     // Ein eigener Ort, der gerade gespeichert wurde, steht auch in der
     // Trefferliste; ohne das behielte er dort sein altes Aussehen.
@@ -1597,7 +1644,9 @@ class _MapPageState extends State<MapPage> {
     _runSearch();
   }
 
-  Future<void> _showSettings() async {
+  Future<void> _showSettings({
+    SettingsStart start = SettingsStart.overview,
+  }) async {
     final identity = _state.identity;
     if (identity == null) return;
     // Wie jedes andere Blatt: solange es offen ist, gehören Rechtsklick und
@@ -1614,6 +1663,7 @@ class _MapPageState extends State<MapPage> {
       onWikiNearbyChanged: _state.setWikiNearby,
       wikiNameSearch: _state.wikiNameSearch,
       onWikiNameSearchChanged: _state.setWikiNameSearch,
+      start: start,
     ));
     if (mounted) setState(() {});
   }
@@ -1652,10 +1702,7 @@ class _MapPageState extends State<MapPage> {
             child: MapLibreMap(
               key: ValueKey(_mapAttempt),
               styleString: _state.profile.style,
-              initialCameraPosition: const CameraPosition(
-                target: LatLng(52.3759, 9.7320),
-                zoom: 15,
-              ),
+              initialCameraPosition: _initialCamera(),
               onMapCreated: (controller) => _controller = controller,
               onStyleLoadedCallback: _onStyleLoaded,
               onMapClick: _onMapClick,
@@ -1978,9 +2025,46 @@ class _MapPageState extends State<MapPage> {
                             onPressed: _reloadStyle,
                             child: Text(l10n.mapReload),
                           ),
+                          // Ein eigener Stil, der zwar antwortet, aber keine
+                          // Kacheln liefert: der schnellste Weg zurück.
+                          if (_state.services.overrides.mapStyle != null) ...[
+                            const SizedBox(height: 8),
+                            OutlinedButton(
+                              onPressed: () =>
+                                  _state.resetService(ServiceSource.map),
+                              child: Text(l10n.serviceReset),
+                            ),
+                          ],
                         ],
                       )
                     : const CircularProgressIndicator(),
+              ),
+            ),
+          // Quellenangabe des Kartenstils. MapLibre zeigt nur, was im Stil
+          // selbst steht; die OpenFreeMap-Stile tragen dort nichts, die Angabe
+          // steht in unserem Profil. Eine eigene Stil-Adresse bringt sie
+          // mit – dann ist das Feld leer und der ⓘ-Knopf übernimmt.
+          if (_state.profile.attribution.isNotEmpty)
+            Positioned(
+              left: 8,
+              bottom: 34,
+              child: IgnorePointer(
+                child: Container(
+                  constraints: const BoxConstraints(maxWidth: 320),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surface.withValues(alpha: 0.78),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    _state.profile.attribution,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontSize: 10,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
               ),
             ),
           Positioned(

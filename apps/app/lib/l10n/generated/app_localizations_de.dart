@@ -1423,6 +1423,172 @@ class AppLocalizationsDe extends AppLocalizations {
   String get serviceNoEndpoint => 'kein Endpunkt eingetragen';
 
   @override
+  String get serviceCustom => 'eigene Adresse';
+
+  @override
+  String get serviceEdit => 'Adresse ändern';
+
+  @override
+  String get serviceReset => 'Voreinstellung laden';
+
+  @override
+  String serviceEditTitle(String name) {
+    return 'Adresse für $name';
+  }
+
+  @override
+  String get serviceSaved => 'Adresse gespeichert.';
+
+  @override
+  String get serviceResetDone => 'Voreinstellung wiederhergestellt.';
+
+  @override
+  String get serviceTestAndSave => 'Testen & speichern';
+
+  @override
+  String get serviceTesting => 'Adresse wird geprüft …';
+
+  @override
+  String get serviceFieldUrl => 'Adresse';
+
+  @override
+  String get serviceFieldWikipedia => 'Host der Wikipedia';
+
+  @override
+  String serviceFieldWikipediaHint(String lang) {
+    return 'Nur der Host, ohne https:// und ohne Pfad; $lang steht für die Sprache.';
+  }
+
+  @override
+  String get serviceFieldOverpass => 'Endpunkte';
+
+  @override
+  String get serviceFieldOverpassHint => 'Eine Adresse je Zeile.';
+
+  @override
+  String get serviceFieldMangroveApi => 'API';
+
+  @override
+  String get serviceFieldMangroveUpload => 'Bilder hochladen';
+
+  @override
+  String get serviceFieldMangroveFiles => 'Bilder abrufen';
+
+  @override
+  String get serviceFieldOsmWeb => 'Website und Anmeldung';
+
+  @override
+  String get serviceFieldOsmApi => 'Daten-API';
+
+  @override
+  String get serviceFieldOsmHistory => 'Historie';
+
+  @override
+  String get serviceFieldStyle => 'Stil-Adresse';
+
+  @override
+  String get serviceFieldStyleHint =>
+      'Adresse einer MapLibre-Stil-Datei (JSON).';
+
+  @override
+  String get serviceFieldAttribution => 'Quellenangabe';
+
+  @override
+  String get serviceFieldAttributionHint =>
+      'Nur nötig, wenn der Stil keine eigene enthält; sie erscheint unten links auf der Karte.';
+
+  @override
+  String get serviceStyleCustom => 'Eigene Adresse …';
+
+  @override
+  String serviceProbeUnreachable(String url) {
+    return '$url ist nicht erreichbar. Prüfe die Adresse; im Browser muss der Server außerdem CORS erlauben.';
+  }
+
+  @override
+  String serviceProbeStatus(String url, int status) {
+    return '$url antwortet mit $status.';
+  }
+
+  @override
+  String serviceProbeContent(String url, String expected) {
+    return '$url: unerwartete Antwort. Erwartet: $expected.';
+  }
+
+  @override
+  String serviceProbeAttribution(String url) {
+    return '$url nennt keine Quellenangabe. Trage im Feld „Quellenangabe“ ein, wer die Daten liefert – oder ergänze sources.<Name>.attribution im Stil.';
+  }
+
+  @override
+  String get serviceExpectPhoton => 'Photon-Treffer (JSON mit features)';
+
+  @override
+  String get serviceExpectNominatim => 'JSON-Liste der Nominatim-Suche';
+
+  @override
+  String get serviceExpectWikipedia => 'Wikipedia-API (JSON mit query)';
+
+  @override
+  String get serviceExpectMangrove => 'Mangrove-Antwort mit reviews';
+
+  @override
+  String get serviceExpectOsm => 'OSM-Kapazitäten (version 0.6, JSON oder XML)';
+
+  @override
+  String get serviceExpectOverpass => 'Overpass-Antwort mit elements';
+
+  @override
+  String get serviceExpectMapStyle => 'MapLibre-Stil, Version 8 mit sources';
+
+  @override
+  String get serviceProbeInsecureAssets =>
+      'Gespeichert. Der Stil lädt aber Teile über http; der Browser blockt das womöglich.';
+
+  @override
+  String get serviceInputEmpty => 'Bitte eine Adresse eingeben.';
+
+  @override
+  String get serviceInputInvalid => 'Das ist keine gültige Adresse.';
+
+  @override
+  String get serviceInputInsecure =>
+      'Nur https:// ist erlaubt – http:// nur für localhost.';
+
+  @override
+  String get serviceInputCredentials =>
+      'Adressen mit Benutzername oder Passwort werden nicht übernommen.';
+
+  @override
+  String get serviceInputQuery =>
+      'Adressen mit ? oder # am Ende werden nicht übernommen.';
+
+  @override
+  String serviceInputWikipediaHost(String lang) {
+    return 'Hier steht nur der Host, ohne https:// und ohne Pfad; $lang ist erlaubt.';
+  }
+
+  @override
+  String get serviceSignOutTitle => 'OSM-Server wechseln?';
+
+  @override
+  String get serviceSignOutBody =>
+      'Deine Anmeldung gehört zum bisherigen Server. Beim Wechsel wird sie verworfen; danach ist eine neue Anmeldung nötig.';
+
+  @override
+  String get serviceSignOutConfirm => 'Wechseln und abmelden';
+
+  @override
+  String get serviceSignOutCancel => 'Nicht übernehmen';
+
+  @override
+  String get serviceSignOutKept => 'Nichts geändert – die Anmeldung bleibt.';
+
+  @override
+  String get dataImportOsmSignOut =>
+      'Die OSM-Anmeldung wird verworfen: die Datei nennt einen anderen OSM-Server.';
+
+  @override
   String get reportsEmpty => 'Noch nichts gemeldet.';
 
   @override
