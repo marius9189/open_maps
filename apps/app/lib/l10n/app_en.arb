@@ -623,6 +623,109 @@
   "serviceOverpass": "Overpass",
   "serviceOverpassPurpose": "Category search fallback",
   "serviceNoEndpoint": "no endpoint configured",
+  "serviceCustom": "custom address",
+  "serviceEdit": "Change address",
+  "serviceReset": "Restore default",
+  "serviceEditTitle": "Address for {name}",
+  "@serviceEditTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceSaved": "Address saved.",
+  "serviceResetDone": "Default restored.",
+  "serviceTestAndSave": "Test and save",
+  "serviceTesting": "Checking address …",
+  "serviceFieldUrl": "Address",
+  "serviceFieldWikipedia": "Wikipedia host",
+  "serviceFieldWikipediaHint": "The host only, without https:// and without a path; {lang} stands for the language.",
+  "@serviceFieldWikipediaHint": {
+    "placeholders": {
+      "lang": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceFieldOverpass": "Endpoints",
+  "serviceFieldOverpassHint": "One address per line.",
+  "serviceFieldMangroveApi": "API",
+  "serviceFieldMangroveUpload": "Upload images",
+  "serviceFieldMangroveFiles": "Fetch images",
+  "serviceFieldOsmWeb": "Website and sign-in",
+  "serviceFieldOsmApi": "Data API",
+  "serviceFieldOsmHistory": "History",
+  "serviceFieldStyle": "Style address",
+  "serviceFieldStyleHint": "Address of a MapLibre style file (JSON).",
+  "serviceFieldAttribution": "Attribution",
+  "serviceFieldAttributionHint": "Only needed if the style carries none; it appears at the bottom left of the map.",
+  "serviceStyleCustom": "Custom address …",
+  "serviceProbeUnreachable": "{url} is not reachable. Check the address; in the browser the server must also allow CORS.",
+  "@serviceProbeUnreachable": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceProbeStatus": "{url} answers with {status}.",
+  "@serviceProbeStatus": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      },
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "serviceProbeContent": "{url}: unexpected response. Expected: {expected}.",
+  "@serviceProbeContent": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      },
+      "expected": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceProbeAttribution": "{url} names no attribution. Enter who supplies the data in the “Attribution” field – or add sources.<name>.attribution to the style.",
+  "@serviceProbeAttribution": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceExpectPhoton": "Photon hits (JSON with features)",
+  "serviceExpectNominatim": "JSON list from the Nominatim search",
+  "serviceExpectWikipedia": "Wikipedia API (JSON with query)",
+  "serviceExpectMangrove": "Mangrove response with reviews",
+  "serviceExpectOsm": "OSM capabilities (version 0.6, JSON or XML)",
+  "serviceExpectOverpass": "Overpass response with elements",
+  "serviceExpectMapStyle": "MapLibre style, version 8 with sources",
+  "serviceProbeInsecureAssets": "Saved. But the style loads parts over http; the browser may block that.",
+  "serviceInputEmpty": "Please enter an address.",
+  "serviceInputInvalid": "That is not a valid address.",
+  "serviceInputInsecure": "Only https:// is allowed – http:// only for localhost.",
+  "serviceInputCredentials": "Addresses with a username or password are not accepted.",
+  "serviceInputQuery": "Addresses ending in ? or # are not accepted.",
+  "serviceInputWikipediaHost": "Only the host here, without https:// and without a path; {lang} is allowed.",
+  "@serviceInputWikipediaHost": {
+    "placeholders": {
+      "lang": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceSignOutTitle": "Switch the OSM server?",
+  "serviceSignOutBody": "Your sign-in belongs to the previous server. Switching discards it; you will have to sign in again.",
+  "serviceSignOutConfirm": "Switch and sign out",
+  "serviceSignOutCancel": "Do not apply",
+  "serviceSignOutKept": "Nothing changed – the sign-in stays.",
+  "dataImportOsmSignOut": "The OSM sign-in will be discarded: the file names a different OSM server.",
 
   "reportsEmpty": "Nothing reported yet.",
   "reportsStatusDraft": "Draft",

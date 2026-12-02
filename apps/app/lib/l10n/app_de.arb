@@ -727,6 +727,109 @@
   "serviceOverpass": "Overpass",
   "serviceOverpassPurpose": "Kategoriensuche als Rückfall",
   "serviceNoEndpoint": "kein Endpunkt eingetragen",
+  "serviceCustom": "eigene Adresse",
+  "serviceEdit": "Adresse ändern",
+  "serviceReset": "Voreinstellung laden",
+  "serviceEditTitle": "Adresse für {name}",
+  "@serviceEditTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceSaved": "Adresse gespeichert.",
+  "serviceResetDone": "Voreinstellung wiederhergestellt.",
+  "serviceTestAndSave": "Testen & speichern",
+  "serviceTesting": "Adresse wird geprüft …",
+  "serviceFieldUrl": "Adresse",
+  "serviceFieldWikipedia": "Host der Wikipedia",
+  "serviceFieldWikipediaHint": "Nur der Host, ohne https:// und ohne Pfad; {lang} steht für die Sprache.",
+  "@serviceFieldWikipediaHint": {
+    "placeholders": {
+      "lang": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceFieldOverpass": "Endpunkte",
+  "serviceFieldOverpassHint": "Eine Adresse je Zeile.",
+  "serviceFieldMangroveApi": "API",
+  "serviceFieldMangroveUpload": "Bilder hochladen",
+  "serviceFieldMangroveFiles": "Bilder abrufen",
+  "serviceFieldOsmWeb": "Website und Anmeldung",
+  "serviceFieldOsmApi": "Daten-API",
+  "serviceFieldOsmHistory": "Historie",
+  "serviceFieldStyle": "Stil-Adresse",
+  "serviceFieldStyleHint": "Adresse einer MapLibre-Stil-Datei (JSON).",
+  "serviceFieldAttribution": "Quellenangabe",
+  "serviceFieldAttributionHint": "Nur nötig, wenn der Stil keine eigene enthält; sie erscheint unten links auf der Karte.",
+  "serviceStyleCustom": "Eigene Adresse …",
+  "serviceProbeUnreachable": "{url} ist nicht erreichbar. Prüfe die Adresse; im Browser muss der Server außerdem CORS erlauben.",
+  "@serviceProbeUnreachable": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceProbeStatus": "{url} antwortet mit {status}.",
+  "@serviceProbeStatus": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      },
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "serviceProbeContent": "{url}: unerwartete Antwort. Erwartet: {expected}.",
+  "@serviceProbeContent": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      },
+      "expected": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceProbeAttribution": "{url} nennt keine Quellenangabe. Trage im Feld „Quellenangabe“ ein, wer die Daten liefert – oder ergänze sources.<Name>.attribution im Stil.",
+  "@serviceProbeAttribution": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceExpectPhoton": "Photon-Treffer (JSON mit features)",
+  "serviceExpectNominatim": "JSON-Liste der Nominatim-Suche",
+  "serviceExpectWikipedia": "Wikipedia-API (JSON mit query)",
+  "serviceExpectMangrove": "Mangrove-Antwort mit reviews",
+  "serviceExpectOsm": "OSM-Kapazitäten (version 0.6, JSON oder XML)",
+  "serviceExpectOverpass": "Overpass-Antwort mit elements",
+  "serviceExpectMapStyle": "MapLibre-Stil, Version 8 mit sources",
+  "serviceProbeInsecureAssets": "Gespeichert. Der Stil lädt aber Teile über http; der Browser blockt das womöglich.",
+  "serviceInputEmpty": "Bitte eine Adresse eingeben.",
+  "serviceInputInvalid": "Das ist keine gültige Adresse.",
+  "serviceInputInsecure": "Nur https:// ist erlaubt – http:// nur für localhost.",
+  "serviceInputCredentials": "Adressen mit Benutzername oder Passwort werden nicht übernommen.",
+  "serviceInputQuery": "Adressen mit ? oder # am Ende werden nicht übernommen.",
+  "serviceInputWikipediaHost": "Hier steht nur der Host, ohne https:// und ohne Pfad; {lang} ist erlaubt.",
+  "@serviceInputWikipediaHost": {
+    "placeholders": {
+      "lang": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceSignOutTitle": "OSM-Server wechseln?",
+  "serviceSignOutBody": "Deine Anmeldung gehört zum bisherigen Server. Beim Wechsel wird sie verworfen; danach ist eine neue Anmeldung nötig.",
+  "serviceSignOutConfirm": "Wechseln und abmelden",
+  "serviceSignOutCancel": "Nicht übernehmen",
+  "serviceSignOutKept": "Nichts geändert – die Anmeldung bleibt.",
+  "dataImportOsmSignOut": "Die OSM-Anmeldung wird verworfen: die Datei nennt einen anderen OSM-Server.",
 
   "reportsEmpty": "Noch nichts gemeldet.",
   "reportsStatusDraft": "Entwurf",

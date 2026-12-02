@@ -37,7 +37,7 @@ Future<void> main() async {
   late final OsmAuth osm;
   osm = OsmAuth(
     settings: store,
-    endpoints: services.osm,
+    services: services,
     config: OsmAuthConfig.fromEnvironment(),
   );
 
@@ -50,9 +50,7 @@ Future<void> main() async {
     // auf Photon zurück. Einen geprüften Overpass-Endpunkt hier eintragen,
     // sobald einer feststeht (siehe docs/plan-private.md).
     categorySearch: PoiFileCategorySearch(
-      fallback: OverpassCategorySearch(
-        endpoints: services.overpassEndpoints,
-      ),
+      fallback: OverpassCategorySearch(services: services),
     ),
     reviews: MangroveReviewSource(services: services),
     details: NominatimPoiDetailsSource(services: services),
@@ -63,7 +61,7 @@ Future<void> main() async {
     published: PublishedReviewStore(store),
     reports: PoiReportStore(
       store,
-      sink: OsmNotes(endpoints: services.osm, token: () => osm.token),
+      sink: OsmNotes(services: services, token: () => osm.token),
     ),
     osm: osm,
   );

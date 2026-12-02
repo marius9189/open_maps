@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:open_maps/src/config/services.dart';
 import 'package:open_maps/src/osm/osm_endpoints.dart';
 import 'package:open_maps/src/reports/osm_notes.dart';
 import 'package:open_maps_core/open_maps_core.dart';
@@ -29,7 +30,7 @@ void main() {
         );
       });
 
-      final note = await OsmNotes(endpoints: OsmEndpoints.production, client: client).send(
+      final note = await OsmNotes(services: Services(osm: OsmEndpoints.production), client: client).send(
         _report(),
         locale: 'de',
       );
@@ -51,7 +52,7 @@ void main() {
             200,
           ));
 
-      final note = await OsmNotes(endpoints: OsmEndpoints.production, client: client).send(
+      final note = await OsmNotes(services: Services(osm: OsmEndpoints.production), client: client).send(
         _report(),
         locale: 'en',
       );
@@ -70,7 +71,7 @@ void main() {
       });
 
       await OsmNotes(
-        endpoints: OsmEndpoints.production,
+        services: Services(osm: OsmEndpoints.production),
         client: client,
         token: () => 'secret',
       ).send(
@@ -85,7 +86,7 @@ void main() {
       final client = MockClient((_) async => http.Response('', 429));
 
       expect(
-        () => OsmNotes(endpoints: OsmEndpoints.production, client: client).send(_report(), locale: 'de'),
+        () => OsmNotes(services: Services(osm: OsmEndpoints.production), client: client).send(_report(), locale: 'de'),
         throwsA(
           isA<OsmNotesException>().having((e) => e.rateLimited, 'rateLimited', true),
         ),
@@ -98,7 +99,7 @@ void main() {
       final client = MockClient((_) async => http.Response('<html></html>', 200));
 
       expect(
-        () => OsmNotes(endpoints: OsmEndpoints.production, client: client).send(_report(), locale: 'de'),
+        () => OsmNotes(services: Services(osm: OsmEndpoints.production), client: client).send(_report(), locale: 'de'),
         throwsA(isA<OsmNotesProtocolException>()),
       );
     });
@@ -116,7 +117,7 @@ void main() {
       });
 
       final status = await OsmNotes(
-        endpoints: OsmEndpoints.production,
+        services: Services(osm: OsmEndpoints.production),
         client: client,
         token: () => 'secret',
       ).status(

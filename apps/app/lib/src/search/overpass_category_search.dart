@@ -3,15 +3,23 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:open_maps_core/open_maps_core.dart';
 
+import '../config/services.dart';
+
 /// Kategoriensuche über Overpass: alle benannten POIs einer Kategorie im
 /// Umkreis oder im sichtbaren Kartenausschnitt. Photon kann nur nach Namen
 /// suchen, deshalb dieser zweite Weg für Kategorien.
 class OverpassCategorySearch implements CategorySearchProvider {
   OverpassCategorySearch({
     http.Client? client,
-    List<String>? endpoints,
+    Services? services,
   })  : _client = client ?? http.Client(),
-        _endpoints = endpoints ?? const [];
+        _services = services ?? Services();
+
+  /// Die Endpunkte kommen bei jeder Suche aus den Einstellungen; der Rückfall
+  /// wechselt also ohne Neustart.
+  final Services _services;
+
+  List<String> get _endpoints => _services.overpassEndpoints;
 
   // Kein Standard-Endpunkt: den öffentlichen Spiegeln wird nicht vertraut.
   // Wer die Suche nutzen will, übergibt einen geprüften Endpunkt.
@@ -28,7 +36,6 @@ class OverpassCategorySearch implements CategorySearchProvider {
   static const _timeout = Duration(seconds: 20);
 
   final http.Client _client;
-  final List<String> _endpoints;
   final Map<String, DateTime> _coolingDown = {};
 
   /// Der Endpunkt, der zuletzt geantwortet hat, kommt zuerst dran. Sonst

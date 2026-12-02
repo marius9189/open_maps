@@ -46,7 +46,7 @@ class PublishReviewSection extends StatefulWidget {
     this.ensurePlace,
     this.validatePlace,
     this.client,
-    this.services = const Services(),
+    this.services,
     this.files = const BrowserBackupFiles(),
     this.imageFiles = const BrowserReviewImageFiles(),
   });
@@ -89,7 +89,7 @@ class PublishReviewSection extends StatefulWidget {
   final http.Client? client;
 
   /// Adressen der Dienste; Tests und Dev-Server können sie tauschen.
-  final Services services;
+  final Services? services;
 
   /// Nur für Tests: der Dateidialog für die Sicherung.
   final BackupFiles files;

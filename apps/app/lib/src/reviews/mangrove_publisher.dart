@@ -13,9 +13,10 @@ class MangrovePublisher implements ReviewPublisher {
     String? nickname,
     String? clientId,
     http.Client? client,
-    this.services = const Services(),
+    Services? services,
     this.timeout = const Duration(seconds: 15),
   })  : _identity = identity,
+        services = services ?? Services(),
         _nickname = nickname,
         _client = client ?? http.Client(),
         _clientId = clientId;

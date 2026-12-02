@@ -1415,6 +1415,172 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serviceNoEndpoint => 'no endpoint configured';
 
   @override
+  String get serviceCustom => 'custom address';
+
+  @override
+  String get serviceEdit => 'Change address';
+
+  @override
+  String get serviceReset => 'Restore default';
+
+  @override
+  String serviceEditTitle(String name) {
+    return 'Address for $name';
+  }
+
+  @override
+  String get serviceSaved => 'Address saved.';
+
+  @override
+  String get serviceResetDone => 'Default restored.';
+
+  @override
+  String get serviceTestAndSave => 'Test and save';
+
+  @override
+  String get serviceTesting => 'Checking address …';
+
+  @override
+  String get serviceFieldUrl => 'Address';
+
+  @override
+  String get serviceFieldWikipedia => 'Wikipedia host';
+
+  @override
+  String serviceFieldWikipediaHint(String lang) {
+    return 'The host only, without https:// and without a path; $lang stands for the language.';
+  }
+
+  @override
+  String get serviceFieldOverpass => 'Endpoints';
+
+  @override
+  String get serviceFieldOverpassHint => 'One address per line.';
+
+  @override
+  String get serviceFieldMangroveApi => 'API';
+
+  @override
+  String get serviceFieldMangroveUpload => 'Upload images';
+
+  @override
+  String get serviceFieldMangroveFiles => 'Fetch images';
+
+  @override
+  String get serviceFieldOsmWeb => 'Website and sign-in';
+
+  @override
+  String get serviceFieldOsmApi => 'Data API';
+
+  @override
+  String get serviceFieldOsmHistory => 'History';
+
+  @override
+  String get serviceFieldStyle => 'Style address';
+
+  @override
+  String get serviceFieldStyleHint =>
+      'Address of a MapLibre style file (JSON).';
+
+  @override
+  String get serviceFieldAttribution => 'Attribution';
+
+  @override
+  String get serviceFieldAttributionHint =>
+      'Only needed if the style carries none; it appears at the bottom left of the map.';
+
+  @override
+  String get serviceStyleCustom => 'Custom address …';
+
+  @override
+  String serviceProbeUnreachable(String url) {
+    return '$url is not reachable. Check the address; in the browser the server must also allow CORS.';
+  }
+
+  @override
+  String serviceProbeStatus(String url, int status) {
+    return '$url answers with $status.';
+  }
+
+  @override
+  String serviceProbeContent(String url, String expected) {
+    return '$url: unexpected response. Expected: $expected.';
+  }
+
+  @override
+  String serviceProbeAttribution(String url) {
+    return '$url names no attribution. Enter who supplies the data in the “Attribution” field – or add sources.<name>.attribution to the style.';
+  }
+
+  @override
+  String get serviceExpectPhoton => 'Photon hits (JSON with features)';
+
+  @override
+  String get serviceExpectNominatim => 'JSON list from the Nominatim search';
+
+  @override
+  String get serviceExpectWikipedia => 'Wikipedia API (JSON with query)';
+
+  @override
+  String get serviceExpectMangrove => 'Mangrove response with reviews';
+
+  @override
+  String get serviceExpectOsm => 'OSM capabilities (version 0.6, JSON or XML)';
+
+  @override
+  String get serviceExpectOverpass => 'Overpass response with elements';
+
+  @override
+  String get serviceExpectMapStyle => 'MapLibre style, version 8 with sources';
+
+  @override
+  String get serviceProbeInsecureAssets =>
+      'Saved. But the style loads parts over http; the browser may block that.';
+
+  @override
+  String get serviceInputEmpty => 'Please enter an address.';
+
+  @override
+  String get serviceInputInvalid => 'That is not a valid address.';
+
+  @override
+  String get serviceInputInsecure =>
+      'Only https:// is allowed – http:// only for localhost.';
+
+  @override
+  String get serviceInputCredentials =>
+      'Addresses with a username or password are not accepted.';
+
+  @override
+  String get serviceInputQuery =>
+      'Addresses ending in ? or # are not accepted.';
+
+  @override
+  String serviceInputWikipediaHost(String lang) {
+    return 'Only the host here, without https:// and without a path; $lang is allowed.';
+  }
+
+  @override
+  String get serviceSignOutTitle => 'Switch the OSM server?';
+
+  @override
+  String get serviceSignOutBody =>
+      'Your sign-in belongs to the previous server. Switching discards it; you will have to sign in again.';
+
+  @override
+  String get serviceSignOutConfirm => 'Switch and sign out';
+
+  @override
+  String get serviceSignOutCancel => 'Do not apply';
+
+  @override
+  String get serviceSignOutKept => 'Nothing changed – the sign-in stays.';
+
+  @override
+  String get dataImportOsmSignOut =>
+      'The OSM sign-in will be discarded: the file names a different OSM server.';
+
+  @override
   String get reportsEmpty => 'Nothing reported yet.';
 
   @override

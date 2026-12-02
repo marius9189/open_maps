@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:open_maps_core/open_maps_core.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../config/services.dart';
 import '../storage/settings_store.dart';
 import 'osm_endpoints.dart';
 
@@ -38,7 +39,7 @@ class OsmAuthConfig {
 class OsmAuth extends ChangeNotifier {
   OsmAuth({
     required SettingsStore settings,
-    required this.endpoints,
+    required this.services,
     OsmAuthConfig? config,
     http.Client? client,
   })  : _settings = settings,
@@ -47,7 +48,11 @@ class OsmAuth extends ChangeNotifier {
 
   static const scopes = 'write_notes read_prefs';
 
-  final OsmEndpoints endpoints;
+  /// Die Adressen werden bei jedem Aufruf gelesen: ein Wechsel in den
+  /// Einstellungen gilt sofort, samt neuer OAuth-Endpunkte.
+  final Services services;
+
+  OsmEndpoints get endpoints => services.osm;
 
   static const _tokenKey = 'osm.token';
   static const _usernameKey = 'osm.username';

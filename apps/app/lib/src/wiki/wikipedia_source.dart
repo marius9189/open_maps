@@ -10,8 +10,9 @@ import '../language.dart';
 /// Artikel, deren Titel den Ortsnamen trägt (Ketten, bekannte Läden). Ergebnis
 /// je Punkt und Radius gecacht.
 class WikipediaSource implements WikiSource {
-  WikipediaSource({http.Client? client, this.services = const Services()})
-      : _client = client ?? http.Client();
+  WikipediaSource({http.Client? client, Services? services})
+      : _client = client ?? http.Client(),
+        services = services ?? Services();
 
   final Services services;
   final http.Client _client;
@@ -75,7 +76,7 @@ class WikipediaSource implements WikiSource {
     String? countryCode,
   }) async {
     if (name == null || name.trim().isEmpty) return const [];
-    final key = 'name,${point.lat.toStringAsFixed(4)},'
+    final key = '$_host|name,${point.lat.toStringAsFixed(4)},'
         '${point.lon.toStringAsFixed(4)},${Language.code},'
         '${countryCode ?? ''},$name';
     final cached = _cache[key];

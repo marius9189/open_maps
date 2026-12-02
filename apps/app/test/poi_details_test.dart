@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:open_maps/src/config/services.dart';
+import 'package:open_maps/src/osm/osm_endpoints.dart';
 import 'package:open_maps/src/poi/nominatim_poi_details.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 
@@ -45,11 +47,14 @@ void main() {
   });
 
   test('Art und Kennung des OSM-Objekts bleiben erhalten', () async {
-    final source = NominatimPoiDetailsSource(client: _client({
-      'osm_type': 'way',
-      'osm_id': 4242,
-      'name': 'Brauerei',
-    }));
+    final source = NominatimPoiDetailsSource(
+      client: _client({
+        'osm_type': 'way',
+        'osm_id': 4242,
+        'name': 'Brauerei',
+      }),
+      services: Services(osm: OsmEndpoints.production),
+    );
 
     final details = await source.forPoi(
       point: const GeoPoint(52.37, 9.73),

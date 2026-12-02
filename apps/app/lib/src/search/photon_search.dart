@@ -14,8 +14,9 @@ import '../language.dart';
 /// in der Region die Namensgüte und außerhalb nur noch exakt oder nicht.
 /// Später ersetzt ein Meilisearch-Adapter dieselbe Schnittstelle.
 class PhotonSearch implements SearchProvider {
-  PhotonSearch({http.Client? client, this.services = const Services()})
-      : _client = client ?? http.Client();
+  PhotonSearch({http.Client? client, Services? services})
+      : _client = client ?? http.Client(),
+        services = services ?? Services();
 
   final http.Client _client;
   final Services services;

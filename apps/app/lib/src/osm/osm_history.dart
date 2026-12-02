@@ -25,9 +25,10 @@ class OsmPlaceHistory {
 class OsmHistorySource {
   OsmHistorySource({
     http.Client? client,
-    this.services = const Services(),
+    Services? services,
     this.timeout = const Duration(seconds: 12),
-  }) : _client = client ?? http.Client();
+  })  : _client = client ?? http.Client(),
+        services = services ?? Services();
 
   final http.Client _client;
   final Services services;

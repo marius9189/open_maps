@@ -2564,6 +2564,294 @@ abstract class AppLocalizations {
   /// **'kein Endpunkt eingetragen'**
   String get serviceNoEndpoint;
 
+  /// No description provided for @serviceCustom.
+  ///
+  /// In de, this message translates to:
+  /// **'eigene Adresse'**
+  String get serviceCustom;
+
+  /// No description provided for @serviceEdit.
+  ///
+  /// In de, this message translates to:
+  /// **'Adresse ändern'**
+  String get serviceEdit;
+
+  /// No description provided for @serviceReset.
+  ///
+  /// In de, this message translates to:
+  /// **'Voreinstellung laden'**
+  String get serviceReset;
+
+  /// No description provided for @serviceEditTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Adresse für {name}'**
+  String serviceEditTitle(String name);
+
+  /// No description provided for @serviceSaved.
+  ///
+  /// In de, this message translates to:
+  /// **'Adresse gespeichert.'**
+  String get serviceSaved;
+
+  /// No description provided for @serviceResetDone.
+  ///
+  /// In de, this message translates to:
+  /// **'Voreinstellung wiederhergestellt.'**
+  String get serviceResetDone;
+
+  /// No description provided for @serviceTestAndSave.
+  ///
+  /// In de, this message translates to:
+  /// **'Testen & speichern'**
+  String get serviceTestAndSave;
+
+  /// No description provided for @serviceTesting.
+  ///
+  /// In de, this message translates to:
+  /// **'Adresse wird geprüft …'**
+  String get serviceTesting;
+
+  /// No description provided for @serviceFieldUrl.
+  ///
+  /// In de, this message translates to:
+  /// **'Adresse'**
+  String get serviceFieldUrl;
+
+  /// No description provided for @serviceFieldWikipedia.
+  ///
+  /// In de, this message translates to:
+  /// **'Host der Wikipedia'**
+  String get serviceFieldWikipedia;
+
+  /// No description provided for @serviceFieldWikipediaHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Nur der Host, ohne https:// und ohne Pfad; {lang} steht für die Sprache.'**
+  String serviceFieldWikipediaHint(String lang);
+
+  /// No description provided for @serviceFieldOverpass.
+  ///
+  /// In de, this message translates to:
+  /// **'Endpunkte'**
+  String get serviceFieldOverpass;
+
+  /// No description provided for @serviceFieldOverpassHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Eine Adresse je Zeile.'**
+  String get serviceFieldOverpassHint;
+
+  /// No description provided for @serviceFieldMangroveApi.
+  ///
+  /// In de, this message translates to:
+  /// **'API'**
+  String get serviceFieldMangroveApi;
+
+  /// No description provided for @serviceFieldMangroveUpload.
+  ///
+  /// In de, this message translates to:
+  /// **'Bilder hochladen'**
+  String get serviceFieldMangroveUpload;
+
+  /// No description provided for @serviceFieldMangroveFiles.
+  ///
+  /// In de, this message translates to:
+  /// **'Bilder abrufen'**
+  String get serviceFieldMangroveFiles;
+
+  /// No description provided for @serviceFieldOsmWeb.
+  ///
+  /// In de, this message translates to:
+  /// **'Website und Anmeldung'**
+  String get serviceFieldOsmWeb;
+
+  /// No description provided for @serviceFieldOsmApi.
+  ///
+  /// In de, this message translates to:
+  /// **'Daten-API'**
+  String get serviceFieldOsmApi;
+
+  /// No description provided for @serviceFieldOsmHistory.
+  ///
+  /// In de, this message translates to:
+  /// **'Historie'**
+  String get serviceFieldOsmHistory;
+
+  /// No description provided for @serviceFieldStyle.
+  ///
+  /// In de, this message translates to:
+  /// **'Stil-Adresse'**
+  String get serviceFieldStyle;
+
+  /// No description provided for @serviceFieldStyleHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Adresse einer MapLibre-Stil-Datei (JSON).'**
+  String get serviceFieldStyleHint;
+
+  /// No description provided for @serviceFieldAttribution.
+  ///
+  /// In de, this message translates to:
+  /// **'Quellenangabe'**
+  String get serviceFieldAttribution;
+
+  /// No description provided for @serviceFieldAttributionHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Nur nötig, wenn der Stil keine eigene enthält; sie erscheint unten links auf der Karte.'**
+  String get serviceFieldAttributionHint;
+
+  /// No description provided for @serviceStyleCustom.
+  ///
+  /// In de, this message translates to:
+  /// **'Eigene Adresse …'**
+  String get serviceStyleCustom;
+
+  /// No description provided for @serviceProbeUnreachable.
+  ///
+  /// In de, this message translates to:
+  /// **'{url} ist nicht erreichbar. Prüfe die Adresse; im Browser muss der Server außerdem CORS erlauben.'**
+  String serviceProbeUnreachable(String url);
+
+  /// No description provided for @serviceProbeStatus.
+  ///
+  /// In de, this message translates to:
+  /// **'{url} antwortet mit {status}.'**
+  String serviceProbeStatus(String url, int status);
+
+  /// No description provided for @serviceProbeContent.
+  ///
+  /// In de, this message translates to:
+  /// **'{url}: unerwartete Antwort. Erwartet: {expected}.'**
+  String serviceProbeContent(String url, String expected);
+
+  /// No description provided for @serviceProbeAttribution.
+  ///
+  /// In de, this message translates to:
+  /// **'{url} nennt keine Quellenangabe. Trage im Feld „Quellenangabe“ ein, wer die Daten liefert – oder ergänze sources.<Name>.attribution im Stil.'**
+  String serviceProbeAttribution(String url);
+
+  /// No description provided for @serviceExpectPhoton.
+  ///
+  /// In de, this message translates to:
+  /// **'Photon-Treffer (JSON mit features)'**
+  String get serviceExpectPhoton;
+
+  /// No description provided for @serviceExpectNominatim.
+  ///
+  /// In de, this message translates to:
+  /// **'JSON-Liste der Nominatim-Suche'**
+  String get serviceExpectNominatim;
+
+  /// No description provided for @serviceExpectWikipedia.
+  ///
+  /// In de, this message translates to:
+  /// **'Wikipedia-API (JSON mit query)'**
+  String get serviceExpectWikipedia;
+
+  /// No description provided for @serviceExpectMangrove.
+  ///
+  /// In de, this message translates to:
+  /// **'Mangrove-Antwort mit reviews'**
+  String get serviceExpectMangrove;
+
+  /// No description provided for @serviceExpectOsm.
+  ///
+  /// In de, this message translates to:
+  /// **'OSM-Kapazitäten (version 0.6, JSON oder XML)'**
+  String get serviceExpectOsm;
+
+  /// No description provided for @serviceExpectOverpass.
+  ///
+  /// In de, this message translates to:
+  /// **'Overpass-Antwort mit elements'**
+  String get serviceExpectOverpass;
+
+  /// No description provided for @serviceExpectMapStyle.
+  ///
+  /// In de, this message translates to:
+  /// **'MapLibre-Stil, Version 8 mit sources'**
+  String get serviceExpectMapStyle;
+
+  /// No description provided for @serviceProbeInsecureAssets.
+  ///
+  /// In de, this message translates to:
+  /// **'Gespeichert. Der Stil lädt aber Teile über http; der Browser blockt das womöglich.'**
+  String get serviceProbeInsecureAssets;
+
+  /// No description provided for @serviceInputEmpty.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte eine Adresse eingeben.'**
+  String get serviceInputEmpty;
+
+  /// No description provided for @serviceInputInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Das ist keine gültige Adresse.'**
+  String get serviceInputInvalid;
+
+  /// No description provided for @serviceInputInsecure.
+  ///
+  /// In de, this message translates to:
+  /// **'Nur https:// ist erlaubt – http:// nur für localhost.'**
+  String get serviceInputInsecure;
+
+  /// No description provided for @serviceInputCredentials.
+  ///
+  /// In de, this message translates to:
+  /// **'Adressen mit Benutzername oder Passwort werden nicht übernommen.'**
+  String get serviceInputCredentials;
+
+  /// No description provided for @serviceInputQuery.
+  ///
+  /// In de, this message translates to:
+  /// **'Adressen mit ? oder # am Ende werden nicht übernommen.'**
+  String get serviceInputQuery;
+
+  /// No description provided for @serviceInputWikipediaHost.
+  ///
+  /// In de, this message translates to:
+  /// **'Hier steht nur der Host, ohne https:// und ohne Pfad; {lang} ist erlaubt.'**
+  String serviceInputWikipediaHost(String lang);
+
+  /// No description provided for @serviceSignOutTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'OSM-Server wechseln?'**
+  String get serviceSignOutTitle;
+
+  /// No description provided for @serviceSignOutBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Deine Anmeldung gehört zum bisherigen Server. Beim Wechsel wird sie verworfen; danach ist eine neue Anmeldung nötig.'**
+  String get serviceSignOutBody;
+
+  /// No description provided for @serviceSignOutConfirm.
+  ///
+  /// In de, this message translates to:
+  /// **'Wechseln und abmelden'**
+  String get serviceSignOutConfirm;
+
+  /// No description provided for @serviceSignOutCancel.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht übernehmen'**
+  String get serviceSignOutCancel;
+
+  /// No description provided for @serviceSignOutKept.
+  ///
+  /// In de, this message translates to:
+  /// **'Nichts geändert – die Anmeldung bleibt.'**
+  String get serviceSignOutKept;
+
+  /// No description provided for @dataImportOsmSignOut.
+  ///
+  /// In de, this message translates to:
+  /// **'Die OSM-Anmeldung wird verworfen: die Datei nennt einen anderen OSM-Server.'**
+  String get dataImportOsmSignOut;
+
   /// No description provided for @reportsEmpty.
   ///
   /// In de, this message translates to:

@@ -15,8 +15,9 @@ import '../language.dart';
 class NominatimPoiDetailsSource implements PoiDetailsSource {
   NominatimPoiDetailsSource({
     http.Client? client,
-    this.services = const Services(),
-  }) : _client = client ?? http.Client();
+    Services? services,
+  })  : _client = client ?? http.Client(),
+        services = services ?? Services();
 
   final Services services;
   final http.Client _client;
@@ -29,8 +30,12 @@ class NominatimPoiDetailsSource implements PoiDetailsSource {
     String? name,
     String? sourceRef,
   }) {
-    final key = sourceRef ?? '${point.lat.toStringAsFixed(5)},'
-        '${point.lon.toStringAsFixed(5)}|${name ?? ''}';
+    // Der Host gehört in den Schlüssel: nach einem Wechsel in den
+    // Einstellungen darf der alte Server nicht aus dem Zwischenspeicher
+    // antworten.
+    final key = '${services.nominatimBase}|'
+        '${sourceRef ?? '${point.lat.toStringAsFixed(5)},'
+            '${point.lon.toStringAsFixed(5)}|${name ?? ''}'}';
     // Das laufende Future cachen: Blatt-Kopf und Info-Block fragen sonst
     // gleichzeitig und lösen zwei Nominatim-Aufrufe aus.
     return _cache[key] ??= _load(point: point, name: name, sourceRef: sourceRef);
