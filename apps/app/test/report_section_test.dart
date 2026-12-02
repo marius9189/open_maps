@@ -208,6 +208,44 @@ void main() {
     expect(find.text('Meldung an OpenStreetMap'), findsOneWidget);
   });
 
+  testWidgets('an einer Adresse gibt es zusätzlich den Ortsvorschlag',
+      (tester) async {
+    final reports = PoiReportStore(_MemorySettings(), sink: _FakeSink());
+    await reports.load();
+
+    await tester.pumpWidget(
+      _app(
+        PoiOsmMenu(
+          state: _state(reports),
+          title: 'Am Marstall 19',
+          point: const GeoPoint(52.373824, 9.7315587),
+          osmRef: 'osm:way/1',
+          suggestNewPlace: true,
+          address: () async => 'Am Marstall 19, 30159 Hannover',
+        ),
+      ),
+    );
+
+    await tester.tap(find.byTooltip('Weitere Aktionen'));
+    await tester.pumpAndSettle();
+
+    // Korrektur am Gebäude und neuer Ort im Haus stehen beide da.
+    expect(find.text('Korrektur vorschlagen'), findsOneWidget);
+    await tester.tap(find.text('Ort vorschlagen'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Meldung an OpenStreetMap'), findsOneWidget);
+    // Das Adressfeld ist mit der aufgelösten Adresse vorbelegt, der Name nicht.
+    final address = tester.widget<TextField>(
+      find.widgetWithText(TextField, 'Adresse'),
+    );
+    expect(address.controller?.text, 'Am Marstall 19, 30159 Hannover');
+    final name = tester.widget<TextField>(
+      find.widgetWithText(TextField, 'Name'),
+    );
+    expect(name.controller?.text, isEmpty);
+  });
+
   testWidgets('das Melde-Blatt zeigt Vorschau und Warnung und sendet',
       (tester) async {
     final sink = _FakeSink();

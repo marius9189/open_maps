@@ -731,6 +731,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get placeFallback => 'Ort';
 
   @override
+  String houseNumberFallback(String number) {
+    return 'Hausnummer $number';
+  }
+
+  @override
   String get expandDetails => 'Details einblenden';
 
   @override
@@ -760,6 +765,13 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get publishNotOsmHint =>
       'Dieser Ort ist nicht in OpenStreetMap. Die Bewertung erscheint als Mangrove-Bewertungspunkt, nicht als OSM-POI.';
+
+  @override
+  String get publishPlaceNameLabel => 'Name des Ortes';
+
+  @override
+  String get publishPlaceNameHelp =>
+      'Der Name geht mit der Bewertung an Mangrove; darüber wird sie wiedergefunden.';
 
   @override
   String get publishDuplicateOsmTitle => 'Ort schon in OpenStreetMap?';
@@ -1677,6 +1689,12 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get reportNewPlaceDetails => 'Weitere Angaben (optional)';
+
+  @override
+  String get reportNameLabel => 'Name';
+
+  @override
+  String get reportNameRequired => 'Bitte einen Namen angeben.';
 
   @override
   String get reportAddressLabel => 'Adresse';

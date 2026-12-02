@@ -27,6 +27,8 @@ class PoiOsmMenu extends StatelessWidget {
     this.placeId,
     this.categoryId,
     this.newPlace = false,
+    this.suggestNewPlace = false,
+    this.address,
     this.entries = const [],
   });
 
@@ -40,6 +42,14 @@ class PoiOsmMenu extends StatelessWidget {
   /// Ein eigener Ort ohne OSM-Herkunft: dann heißt die Aktion „Bei OSM
   /// vorschlagen" und der Typ ist fest.
   final bool newPlace;
+
+  /// Eine Adresse: neben der Korrektur darf auch ein neuer Ort im Haus
+  /// vorgeschlagen werden (etwa ein Geschäft, das dort sitzt).
+  final bool suggestNewPlace;
+
+  /// Die aufgelöste Adresse des Blatts („Am Marstall 19, 30159 Hannover").
+  /// Sie füllt beim Vorschlag das Adressfeld vor; fehlt sie, bleibt [title].
+  final Future<String?> Function()? address;
 
   /// Weitere Einträge hinter den beiden Wegen nach OSM, abgetrennt durch eine
   /// Linie: beim gemerkten Ort etwa „Auf Karte ausblenden" und „Entfernen".
@@ -60,7 +70,17 @@ class PoiOsmMenu extends StatelessWidget {
   Future<void> _openEdit(BuildContext context, Uri uri) =>
       launchUrl(uri, mode: LaunchMode.externalApplication);
 
-  void _compose(BuildContext context) {
+  Future<void> _compose(BuildContext context, {bool proposeNew = false}) async {
+    String? addressLine;
+    if (proposeNew) {
+      // Dieselbe aufgelöste Adresse wie in der Kopfzeile; fehlt sie, bleibt
+      // wenigstens der Titel als Adresse.
+      addressLine = await address?.call();
+      if (!context.mounted) return;
+    }
+    final line = addressLine == null || addressLine.trim().isEmpty
+        ? title
+        : addressLine;
     showReportSheet(
       context: context,
       state: state,
@@ -69,9 +89,14 @@ class PoiOsmMenu extends StatelessWidget {
       osmRef: osmRef,
       placeId: placeId,
       categoryId: categoryId,
-      newPlace: newPlace,
-      // Was am gemerkten Ort schon steht, ist im Vorschlag vorbelegt.
-      attributes: _placeAttributes(),
+      newPlace: newPlace || proposeNew,
+      // Von einer Adresse aus ist der Name noch offen; bei einem gemerkten Ort
+      // steht er schon als Titel.
+      newPlaceName: proposeNew ? '' : null,
+      // Der Ort an dieser Adresse; beim gemerkten Ort, was dort schon steht.
+      attributes: proposeNew
+          ? {if (line.isNotEmpty) 'addr': line}
+          : _placeAttributes(),
     );
   }
 
@@ -106,13 +131,18 @@ class PoiOsmMenu extends StatelessWidget {
         ),
       // Ohne Meldungsablage gäbe es nichts zu senden: dann steht der Weg in den
       // Melde-Ablauf auch nicht da.
-      if (state.reports != null && report == null)
-        MenuItemButton(
-          onPressed: () => _compose(context),
-          child: Text(
-            newPlace ? l10n.poiReportNewPlace : l10n.poiReportAction,
+      if (state.reports != null && report == null) ...[
+        if (!newPlace)
+          MenuItemButton(
+            onPressed: () => _compose(context),
+            child: Text(l10n.poiReportAction),
           ),
-        ),
+        if (newPlace || suggestNewPlace)
+          MenuItemButton(
+            onPressed: () => _compose(context, proposeNew: !newPlace),
+            child: Text(l10n.poiReportNewPlace),
+          ),
+      ],
     ];
     final all = [
       ...osm,

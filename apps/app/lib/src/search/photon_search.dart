@@ -37,6 +37,27 @@ class PhotonSearch implements SearchProvider {
     final text = normalizeSearchText(query);
     if (text.length < 2) return const SearchOutcome([]);
 
+    // Adresse: Photon zerlegt sie selbst in Straße, Hausnummer, PLZ und Ort.
+    // Ohne das macht die freie Suche aus „19 30159 hannover" zuerst einen
+    // Ortsnamen und liefert Läden statt der Hausadresse.
+    final address = tags == null ? parseSearchAddress(query) : null;
+    if (address != null) {
+      try {
+        final results = await _structured(
+          address,
+          near: near,
+          limit: limit,
+          bbox: within,
+        );
+        if (results.isNotEmpty) {
+          return SearchOutcome(results, isAddress: true);
+        }
+      } catch (_) {
+        // Älterer Spiegel ohne `/structured`, Netz- oder CORS-Fehler:
+        // Freitext wie bisher.
+      }
+    }
+
     // Ausdrücklich auf den Kartenausschnitt begrenzt: keine Ortsnamen-
     // auflösung, die Box ist die Einschränkung.
     if (within != null) {
@@ -49,10 +70,10 @@ class PhotonSearch implements SearchProvider {
       );
       // Die Oberfläche beschriftet den Ausschnitt selbst; der Treffer hier
       // ist kein aufgelöster Ortsname.
-      return SearchOutcome(results);
+      return SearchOutcome(results, isAddress: address != null);
     }
 
-    final scope = await _resolveScope(text, near);
+    final scope = address == null ? await _resolveScope(text, near) : null;
     if (scope != null) {
       final scoped = await _request(
         query: scope.rest,
@@ -75,7 +96,9 @@ class PhotonSearch implements SearchProvider {
       tags: tags,
       rank: true,
     );
-    if (results.isNotEmpty || tags != null) return SearchOutcome(results);
+    if (results.isNotEmpty || tags != null) {
+      return SearchOutcome(results, isAddress: address != null);
+    }
 
     // Nichts gefunden: mit einem kürzeren Wortanfang suchen und lokal nach
     // Ähnlichkeit filtern. Das fängt Tippfehler ab, ohne einen eigenen Index
@@ -90,10 +113,14 @@ class PhotonSearch implements SearchProvider {
       );
       final needle = normalizeSearchText(text);
       final fuzzy = pool
-          .where((result) => _closeEnough(normalizeSearchText(result.label), needle))
+          .where(
+            (result) => _closeEnough(normalizeSearchText(result.label), needle),
+          )
           .take(limit)
           .toList();
-      if (fuzzy.isNotEmpty) return SearchOutcome(fuzzy);
+      if (fuzzy.isNotEmpty) {
+        return SearchOutcome(fuzzy, isAddress: address != null);
+      }
     }
 
     return const SearchOutcome([]);
@@ -131,27 +158,34 @@ class PhotonSearch implements SearchProvider {
   }
 
   List<_Candidate> _candidates(String text) {
-    final words = text.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    final words = text
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
     if (words.length < 2) return const [];
     final out = <_Candidate>[];
 
     // Suffixe, längste zuerst: „Bäckerei am Steintor" → „am Steintor".
     for (var n = 3; n >= 1; n--) {
       if (words.length <= n) continue;
-      out.add(_Candidate(
-        words.sublist(words.length - n).join(' '),
-        words.sublist(0, words.length - n).join(' '),
-        n,
-      ));
+      out.add(
+        _Candidate(
+          words.sublist(words.length - n).join(' '),
+          words.sublist(0, words.length - n).join(' '),
+          n,
+        ),
+      );
     }
     // Präfixe: „Linden Apotheke" → „Linden".
     for (var n = 3; n >= 1; n--) {
       if (words.length <= n) continue;
-      out.add(_Candidate(
-        words.sublist(0, n).join(' '),
-        words.sublist(n).join(' '),
-        n,
-      ));
+      out.add(
+        _Candidate(
+          words.sublist(0, n).join(' '),
+          words.sublist(n).join(' '),
+          n,
+        ),
+      );
     }
     return out;
   }
@@ -221,9 +255,7 @@ class PhotonSearch implements SearchProvider {
     ]);
 
     final results = [for (final batch in batches) ...batch];
-    final needles = [
-      for (final query in queries) normalizeSearchText(query),
-    ];
+    final needles = [for (final query in queries) normalizeSearchText(query)];
 
     results.sort((a, b) {
       if (rank) {
@@ -238,8 +270,9 @@ class PhotonSearch implements SearchProvider {
         }
       }
       // Innerhalb gleicher Rangstufe entscheidet die Nähe.
-      return (a.distanceMeters ?? double.infinity)
-          .compareTo(b.distanceMeters ?? double.infinity);
+      return (a.distanceMeters ?? double.infinity).compareTo(
+        b.distanceMeters ?? double.infinity,
+      );
     });
 
     return dedupeSearchResults(results).take(limit).toList();
@@ -263,8 +296,7 @@ class PhotonSearch implements SearchProvider {
       params['lon'] = near.lon.toStringAsFixed(5);
     }
     if (bbox != null) {
-      params['bbox'] =
-          '${bbox.west},${bbox.south},${bbox.east},${bbox.north}';
+      params['bbox'] = '${bbox.west},${bbox.south},${bbox.east},${bbox.north}';
     }
 
     final parts = [
@@ -278,6 +310,59 @@ class PhotonSearch implements SearchProvider {
     final uri = Uri.parse('${services.photonBase}/api/')
         .replace(query: parts.join('&'));
 
+    return _get(uri, near);
+  }
+
+  /// Fragt Photons strukturierte Adresssuche. Sie liefert statt einer
+  /// Ähnlichkeitsliste die Hausadresse selbst; Photon wählt bei mehreren
+  /// Kandidaten („166“, „166a“, „166b“) sonst das nächstgelegene, nicht das
+  /// gefragte. Deshalb bleibt nur die exakte Hausnummer übrig, wenn es sie
+  /// gibt, und gleiche Adressen erscheinen einmal.
+  Future<List<SearchResult>> _structured(
+    SearchAddress address, {
+    GeoPoint? near,
+    required int limit,
+    GeoBounds? bbox,
+  }) async {
+    final params = <String, String>{
+      'street': address.street,
+      'housenumber': address.housenumber,
+      'limit': '${math.min(limit * 2, 50)}',
+      'lang': Language.code,
+    };
+    if (address.postcode != null) params['postcode'] = address.postcode!;
+    if (address.city != null) params['city'] = address.city!;
+    if (near != null) {
+      params['lat'] = near.lat.toStringAsFixed(5);
+      params['lon'] = near.lon.toStringAsFixed(5);
+    }
+    if (bbox != null) {
+      params['bbox'] = '${bbox.west},${bbox.south},${bbox.east},${bbox.north}';
+    }
+
+    final uri = Uri.parse('${services.photonBase}/structured')
+        .replace(queryParameters: params);
+    var results = await _get(uri, near, preferAddress: true);
+
+    final wanted = normalizeSearchText(address.label);
+    final exact = results
+        .where((result) => normalizeSearchText(result.label) == wanted)
+        .toList();
+    if (exact.isNotEmpty) results = exact;
+
+    results.sort(
+      (a, b) => (a.distanceMeters ?? double.infinity).compareTo(
+        b.distanceMeters ?? double.infinity,
+      ),
+    );
+    return dedupeSearchResults(results).take(limit).toList();
+  }
+
+  Future<List<SearchResult>> _get(
+    Uri uri,
+    GeoPoint? near, {
+    bool preferAddress = false,
+  }) async {
     final response = await _client
         .get(uri, headers: {'Accept': 'application/json'})
         .timeout(const Duration(seconds: 10));
@@ -289,12 +374,12 @@ class PhotonSearch implements SearchProvider {
     final features = data['features'];
     if (features is! List) return const [];
 
-    final results = features
-        .map((f) => _toResult(f, near))
+    return features
+        .map(
+          (feature) => _toResult(feature, near, preferAddress: preferAddress),
+        )
         .whereType<SearchResult>()
         .toList();
-
-    return results;
   }
 
   /// Wie weit „in der Nähe" reicht. Innerhalb davon schlägt ein Teilname den
@@ -392,6 +477,7 @@ class PhotonSearch implements SearchProvider {
       _ => false,
     };
   }
+
   /// Grobe Ähnlichkeit: höchstens zwei Buchstaben Unterschied, damit ein
   /// Tippfehler nicht die ganze Suche killt.
   bool _closeEnough(String candidate, String needle) {
@@ -421,7 +507,11 @@ class PhotonSearch implements SearchProvider {
     return previous[b.length];
   }
 
-  SearchResult? _toResult(dynamic feature, GeoPoint? near) {
+  SearchResult? _toResult(
+    dynamic feature,
+    GeoPoint? near, {
+    bool preferAddress = false,
+  }) {
     if (feature is! Map) return null;
     final props = feature['properties'];
     final geometry = feature['geometry'];
@@ -438,11 +528,18 @@ class PhotonSearch implements SearchProvider {
       props['city'],
     ].whereType<String>().join(' ');
 
-    final label = (name == null || name.isEmpty) ? (street ?? location) : name;
+    final label = (preferAddress && street != null)
+        ? street
+        : (name == null || name.isEmpty)
+        ? (street ?? location)
+        : name;
     if (label.isEmpty) return null;
 
+    // Bei einer Adresssuche steht die Adresse vorn; ein Laden im Haus bleibt
+    // als Zusatz, statt die Adresse zu verdrängen.
     final subtitleParts = [
-      if (name != null && name.isNotEmpty) street,
+      if (preferAddress && name != null && name.isNotEmpty) name,
+      if (!preferAddress && name != null && name.isNotEmpty) street,
       location,
     ].whereType<String>().where((s) => s.isNotEmpty);
 
@@ -458,13 +555,16 @@ class PhotonSearch implements SearchProvider {
       point: point,
       categoryId: categoryFromOsm(osmKey, osmValue),
       source: 'photon',
-      sourceRef: osmType != null && osmId != null ? 'osm:$osmType/$osmId' : null,
+      sourceRef: osmType != null && osmId != null
+          ? 'osm:$osmType/$osmId'
+          : null,
       distanceMeters: near == null ? null : distanceMeters(near, point),
       // Photon nennt Stadt und Dorf beide `city`; erst `osm_value`
       // unterscheidet sie.
       kind: osmKey == 'place' && osmValue != null
           ? osmValue
           : props['type'] as String?,
+      isAddress: preferAddress,
     );
   }
 

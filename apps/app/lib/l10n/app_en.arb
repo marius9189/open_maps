@@ -231,6 +231,14 @@
   "groupVerkehr": "Transport",
   "groupSonstiges": "Other",
   "placeFallback": "Place",
+  "houseNumberFallback": "House number {number}",
+  "@houseNumberFallback": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
   "expandDetails": "Show details",
   "collapseDetails": "Collapse",
   "close": "Close",
@@ -240,6 +248,8 @@
   "publishReviewHint": "Stars and note go public to Mangrove. Your key stays on this device.",
   "publishSeparate": "Your public review. It sits separately from the private one above and can be changed or deleted here.",
   "publishNotOsmHint": "This place is not in OpenStreetMap. The review appears as a Mangrove review point, not as an OSM POI.",
+  "publishPlaceNameLabel": "Place name",
+  "publishPlaceNameHelp": "The name is sent with the review to Mangrove; that is how it is found again.",
   "publishDuplicateOsmTitle": "Place already in OpenStreetMap?",
   "publishDuplicateOsmBody": "“{name}” already exists here as an OSM POI. Better review it there instead of creating a second point.",
   "@publishDuplicateOsmBody": {
@@ -777,6 +787,8 @@
   "reportValuePosition": "New address or position",
   "reportHintLabel": "Note (optional)",
   "reportNewPlaceDetails": "More details (optional)",
+  "reportNameLabel": "Name",
+  "reportNameRequired": "Please enter a name.",
   "reportAddressLabel": "Address",
   "reportWebsiteLabel": "Website",
   "reportPhoneLabel": "Phone",

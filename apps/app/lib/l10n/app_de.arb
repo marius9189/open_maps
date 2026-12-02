@@ -335,6 +335,14 @@
   "groupVerkehr": "Verkehr",
   "groupSonstiges": "Sonstiges",
   "placeFallback": "Ort",
+  "houseNumberFallback": "Hausnummer {number}",
+  "@houseNumberFallback": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
   "expandDetails": "Details einblenden",
   "collapseDetails": "Verkleinern",
   "close": "Schließen",
@@ -344,6 +352,8 @@
   "publishReviewHint": "Sterne und Notiz gehen öffentlich an Mangrove. Dein Schlüssel bleibt auf diesem Gerät.",
   "publishSeparate": "Deine öffentliche Bewertung. Sie steht getrennt neben der privaten oben und lässt sich hier ändern oder löschen.",
   "publishNotOsmHint": "Dieser Ort ist nicht in OpenStreetMap. Die Bewertung erscheint als Mangrove-Bewertungspunkt, nicht als OSM-POI.",
+  "publishPlaceNameLabel": "Name des Ortes",
+  "publishPlaceNameHelp": "Der Name geht mit der Bewertung an Mangrove; darüber wird sie wiedergefunden.",
   "publishDuplicateOsmTitle": "Ort schon in OpenStreetMap?",
   "publishDuplicateOsmBody": "„{name}“ gibt es hier schon als OSM-POI. Am besten dort bewerten, statt einen zweiten Punkt anzulegen.",
   "@publishDuplicateOsmBody": {
@@ -881,6 +891,8 @@
   "reportValuePosition": "Neue Adresse oder Position",
   "reportHintLabel": "Hinweis (optional)",
   "reportNewPlaceDetails": "Weitere Angaben (optional)",
+  "reportNameLabel": "Name",
+  "reportNameRequired": "Bitte einen Namen angeben.",
   "reportAddressLabel": "Adresse",
   "reportWebsiteLabel": "Website",
   "reportPhoneLabel": "Telefon",

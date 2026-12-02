@@ -91,8 +91,9 @@ void main() {
       expect(header['alg'], 'ES256');
       expect(header['typ'], 'JWT');
       expect(header['kid'], _fixturePem);
-      // `jwk` ist laut Standard Pflicht, neben `kid`.
-      final jwk = header['jwk'] as Map;
+      // `jwk` ist laut Standard Pflicht, neben `kid` – Mangrove liest es als
+      // JSON-String, nicht als Objekt.
+      final jwk = jsonDecode(header['jwk'] as String) as Map;
       expect(jwk['kty'], 'EC');
       expect(jwk['crv'], 'P-256');
       expect(jwk['key_ops'], ['verify']);
