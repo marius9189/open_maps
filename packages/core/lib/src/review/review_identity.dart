@@ -324,9 +324,10 @@ class ReviewIdentity {
       'alg': 'ES256',
       'typ': 'JWT',
       'kid': publicKeyPem,
-      // RFC 7515 verlangt hier ein Objekt; als String scheitern Standard-
-      // Prüfer (jose, JWKS-Import) an der Kopfzeile.
-      'jwk': jsonDecode(jwkJson),
+      // Mangrove liest `jwk` als JSON-String; als Objekt antwortet der Server
+      // mit „Incorrect JWT: invalid type: map, expected a string". RFC 7515
+      // lässt beides zu, die API schreibt die String-Form.
+      'jwk': jwkJson,
     };
 
     final signingInput =

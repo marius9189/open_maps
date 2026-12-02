@@ -16,6 +16,8 @@ void main() {
     required double lon,
     String? city,
     String? street,
+    String? housenumber,
+    String? postcode,
     String? osmKey,
     String? osmValue,
   }) {
@@ -34,6 +36,8 @@ void main() {
         'osm_value': osmValue ?? (type == 'district' ? 'suburb' : 'pharmacy'),
         if (city != null) 'city': city,
         if (street != null) 'street': street,
+        if (housenumber != null) 'housenumber': housenumber,
+        if (postcode != null) 'postcode': postcode,
       },
     };
   }
@@ -139,9 +143,24 @@ void main() {
       return http.Response(
         jsonEncode({
           'features': [
-            feature(name: 'Burgdorfer Damm', type: 'house', lat: 52.36, lon: 9.78),
-            feature(name: 'Burgdorfer Straße', type: 'house', lat: 52.37, lon: 9.79),
-            feature(name: 'Burgdorf (Han)', type: 'house', lat: 52.44, lon: 9.95),
+            feature(
+              name: 'Burgdorfer Damm',
+              type: 'house',
+              lat: 52.36,
+              lon: 9.78,
+            ),
+            feature(
+              name: 'Burgdorfer Straße',
+              type: 'house',
+              lat: 52.37,
+              lon: 9.79,
+            ),
+            feature(
+              name: 'Burgdorf (Han)',
+              type: 'house',
+              lat: 52.44,
+              lon: 9.95,
+            ),
             feature(name: 'Burgdorf', type: 'city', lat: 52.445, lon: 9.95),
           ],
         }),
@@ -161,46 +180,52 @@ void main() {
     ]);
   });
 
-  test('Ortsauflösung nimmt den nahen Treffer, nicht den exakten fernen', () async {
-    final client = MockClient((request) async {
-      if (request.url.query.contains('layer=')) {
+  test(
+    'Ortsauflösung nimmt den nahen Treffer, nicht den exakten fernen',
+    () async {
+      final client = MockClient((request) async {
+        if (request.url.query.contains('layer=')) {
+          return http.Response(
+            jsonEncode({
+              'features': [
+                // Gleichnamige Stadt 200 km entfernt – exakter Name, weit weg.
+                feature(name: 'Linden', type: 'city', lat: 54.25, lon: 9.18),
+                // Der gesuchte Stadtteil.
+                feature(
+                  name: 'Linden-Limmer',
+                  type: 'district',
+                  lat: 52.371,
+                  lon: 9.699,
+                  city: 'Hannover',
+                ),
+              ],
+            }),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
         return http.Response(
           jsonEncode({
             'features': [
-              // Gleichnamige Stadt 200 km entfernt – exakter Name, weit weg.
-              feature(name: 'Linden', type: 'city', lat: 54.25, lon: 9.18),
-              // Der gesuchte Stadtteil.
               feature(
-                name: 'Linden-Limmer',
-                type: 'district',
-                lat: 52.371,
-                lon: 9.699,
-                city: 'Hannover',
+                name: 'Markt-Apotheke',
+                type: 'house',
+                lat: 52.372,
+                lon: 9.7,
               ),
             ],
           }),
           200,
           headers: {'content-type': 'application/json; charset=utf-8'},
         );
-      }
-      return http.Response(
-        jsonEncode({
-          'features': [
-            feature(name: 'Markt-Apotheke', type: 'house', lat: 52.372, lon: 9.7),
-          ],
-        }),
-        200,
-        headers: {'content-type': 'application/json; charset=utf-8'},
-      );
-    });
+      });
 
-    final outcome = await PhotonSearch(client: client).search(
-      'Apotheke Linden',
-      near: const GeoPoint(52.3759, 9.7320),
-    );
+      final outcome = await PhotonSearch(client: client)
+          .search('Apotheke Linden', near: const GeoPoint(52.3759, 9.7320));
 
-    expect(outcome.scopeLabel, 'Linden-Limmer');
-  });
+      expect(outcome.scopeLabel, 'Linden-Limmer');
+    },
+  );
 
   test('Ortsname steht vor gleichnamigen Straßen', () async {
     final client = MockClient((request) async {
@@ -279,12 +304,7 @@ void main() {
               lat: 51.5368,
               lon: 9.9259,
             ),
-            feature(
-              name: 'Göttingen',
-              type: 'city',
-              lat: 51.5328,
-              lon: 9.9352,
-            ),
+            feature(name: 'Göttingen', type: 'city', lat: 51.5328, lon: 9.9352),
           ],
         }),
         200,
@@ -350,11 +370,8 @@ void main() {
     });
 
     const box = GeoBounds(52.36, 9.72, 52.38, 9.75);
-    final outcome = await PhotonSearch(client: client).search(
-      'Apotheke',
-      near: const GeoPoint(52.37, 9.73),
-      within: box,
-    );
+    final outcome = await PhotonSearch(client: client)
+        .search('Apotheke', near: const GeoPoint(52.37, 9.73), within: box);
 
     // Die Oberfläche beschriftet den Kartenausschnitt selbst; der Adapter
     // liefert nur die Treffer.
@@ -364,32 +381,35 @@ void main() {
     expect(last.queryParameters.containsKey('layer'), isFalse);
   });
 
-  test('exakter Name 30 km entfernt verdrängt die nächsten Treffer nicht', () async {
-    final client = MockClient((request) async {
-      return http.Response(
-        jsonEncode({
-          'features': [
-            // Exakt, aber 30 km weg.
-            feature(name: 'Apotheke', type: 'house', lat: 52.65, lon: 9.9),
-            // Nächstgelegen, anderer Name.
-            feature(
-              name: 'Apotheke zur Kugel',
-              type: 'house',
-              lat: 52.376,
-              lon: 9.733,
-            ),
-          ],
-        }),
-        200,
-        headers: {'content-type': 'application/json; charset=utf-8'},
-      );
-    });
+  test(
+    'exakter Name 30 km entfernt verdrängt die nächsten Treffer nicht',
+    () async {
+      final client = MockClient((request) async {
+        return http.Response(
+          jsonEncode({
+            'features': [
+              // Exakt, aber 30 km weg.
+              feature(name: 'Apotheke', type: 'house', lat: 52.65, lon: 9.9),
+              // Nächstgelegen, anderer Name.
+              feature(
+                name: 'Apotheke zur Kugel',
+                type: 'house',
+                lat: 52.376,
+                lon: 9.733,
+              ),
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      });
 
-    final outcome = await PhotonSearch(client: client)
-        .search('Apotheke', near: const GeoPoint(52.3759, 9.7320));
+      final outcome = await PhotonSearch(client: client)
+          .search('Apotheke', near: const GeoPoint(52.3759, 9.7320));
 
-    expect(outcome.results.first.label, 'Apotheke zur Kugel');
-  });
+      expect(outcome.results.first.label, 'Apotheke zur Kugel');
+    },
+  );
 
   test('Teilname in der Nähe schlägt Namensgleiche weit weg', () async {
     late Uri last;
@@ -466,21 +486,21 @@ void main() {
       queries.add(q);
       final features = switch (q) {
         'hochschulsport' => [
-            feature(
-              name: 'Zentrum für Hochschulsport',
-              type: 'house',
-              lat: 52.3798,
-              lon: 9.7133,
-            ),
-          ],
+          feature(
+            name: 'Zentrum für Hochschulsport',
+            type: 'house',
+            lat: 52.3798,
+            lon: 9.7133,
+          ),
+        ],
         'unisport' => [
-            feature(
-              name: 'Parkplatz Unisport',
-              type: 'house',
-              lat: 52.3790,
-              lon: 9.7140,
-            ),
-          ],
+          feature(
+            name: 'Parkplatz Unisport',
+            type: 'house',
+            lat: 52.3790,
+            lon: 9.7140,
+          ),
+        ],
         _ => <Map<String, dynamic>>[],
       };
       return http.Response(
@@ -500,6 +520,140 @@ void main() {
     );
   });
 
+  test(
+    'Adresse geht an die strukturierte Suche und kommt eindeutig zurück',
+    () async {
+      final requests = <Uri>[];
+      final client = MockClient((request) async {
+        requests.add(request.url);
+        if (request.url.path == '/structured') {
+          return http.Response(
+            jsonEncode({
+              'features': [
+                // Das Haus selbst.
+                feature(
+                  name: '',
+                  type: 'house',
+                  lat: 52.373824,
+                  lon: 9.7315587,
+                  street: 'Am Marstall',
+                  housenumber: '19',
+                  postcode: '30159',
+                  city: 'Hannover',
+                  osmKey: 'building',
+                  osmValue: 'apartments',
+                ),
+                // Ein Laden im selben Haus – gleiche Adresse, gleicher Ort.
+                feature(
+                  name: 'Praxis am Marstall',
+                  type: 'house',
+                  lat: 52.373824,
+                  lon: 9.7315587,
+                  street: 'Am Marstall',
+                  housenumber: '19',
+                  postcode: '30159',
+                  city: 'Hannover',
+                ),
+                // Die Nachbarhausnummer darf die gefragte nicht verdrängen.
+                feature(
+                  name: '',
+                  type: 'house',
+                  lat: 52.3739,
+                  lon: 9.7317,
+                  street: 'Am Marstall',
+                  housenumber: '21',
+                  postcode: '30159',
+                  city: 'Hannover',
+                  osmKey: 'building',
+                  osmValue: 'yes',
+                ),
+              ],
+            }),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
+        return http.Response('{"features":[]}', 200);
+      });
+
+      final outcome = await PhotonSearch(client: client).search(
+        'Am Marstall 19, 30159 Hannover',
+        near: const GeoPoint(52.3759, 9.7320),
+      );
+
+      expect(requests.single.path, '/structured');
+      expect(
+        requests.single.queryParameters,
+        containsPair('street', 'Am Marstall'),
+      );
+      expect(
+        requests.single.queryParameters,
+        containsPair('housenumber', '19'),
+      );
+      expect(
+        requests.single.queryParameters,
+        containsPair('postcode', '30159'),
+      );
+      expect(requests.single.queryParameters, containsPair('city', 'Hannover'));
+      // Keine Ortsauflösung über Photon-Ebenen.
+      expect(requests.single.queryParameters.containsKey('layer'), isFalse);
+
+      expect(outcome.results.map((result) => result.label), ['Am Marstall 19']);
+      expect(outcome.results.single.subtitle, '30159 Hannover');
+      expect(outcome.results.single.isAddress, isTrue);
+      expect(outcome.isAddress, isTrue);
+    },
+  );
+
+  test(
+    'Adresse ohne strukturierten Treffer fällt auf Freitext zurück',
+    () async {
+      final requests = <Uri>[];
+      final client = MockClient((request) async {
+        requests.add(request.url);
+        if (request.url.path == '/structured') {
+          return http.Response('{"features":[]}', 200);
+        }
+        return http.Response(
+          jsonEncode({
+            'features': [
+              feature(
+                name: '',
+                type: 'house',
+                lat: 52.373824,
+                lon: 9.7315587,
+                street: 'Am Marstall',
+                housenumber: '19',
+                postcode: '30159',
+                city: 'Hannover',
+                osmKey: 'building',
+                osmValue: 'apartments',
+              ),
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      });
+
+      final outcome = await PhotonSearch(client: client).search(
+        'Am Marstall 19, 30159 Hannover',
+        near: const GeoPoint(52.3759, 9.7320),
+      );
+
+      // Erst strukturiert, dann die ganze Adresse als Freitext – aber ohne
+      // Ortsnamen-Auflösung, die sonst bei „19 30159 hannover“ anspringt.
+      expect(requests.map((uri) => uri.path), ['/structured', '/api/']);
+      expect(
+        requests.last.queryParameters['q'],
+        'am marstall 19 30159 hannover',
+      );
+      expect(requests.last.queryParameters.containsKey('layer'), isFalse);
+      expect(outcome.results.single.label, 'Am Marstall 19');
+      expect(outcome.isAddress, isTrue);
+    },
+  );
+
   test('ohne Ortsnamen bleibt die Suche unverändert', () async {
     final client = MockClient((request) async {
       if (request.url.query.contains('layer=')) {
@@ -518,6 +672,7 @@ void main() {
 
     final outcome = await PhotonSearch(client: client).search('Café');
     expect(outcome.scopeLabel, isNull);
+    expect(outcome.isAddress, isFalse);
     expect(outcome.results.single.label, 'Café Meier');
   });
 }

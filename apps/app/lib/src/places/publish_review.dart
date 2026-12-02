@@ -42,6 +42,7 @@ class PublishReviewSection extends StatefulWidget {
     this.onWikiNearbyChanged,
     this.wikiNameSearch = true,
     this.onWikiNameSearchChanged,
+    this.askPlaceName = false,
     this.onWritten,
     this.ensurePlace,
     this.validatePlace,
@@ -73,6 +74,10 @@ class PublishReviewSection extends StatefulWidget {
   final bool wikiNameSearch;
   final ValueChanged<bool>? onWikiNameSearchChanged;
 
+  /// Auch mit OSM-Kennung nach dem Namen fragen – eine Adresse hat ein
+  /// Gebäude in OSM, aber keinen POI, an dem der Name schon hinge.
+  final bool askPlaceName;
+
   /// Wird nach jedem Schreiben mit dem Subjekt gerufen, damit die Umgebung
   /// Zwischenspeicher verwerfen und Listen neu holen kann.
   final ValueChanged<String>? onWritten;
@@ -103,9 +108,11 @@ class PublishReviewSection extends StatefulWidget {
 
 class _PublishReviewSectionState extends State<PublishReviewSection> {
   late final TextEditingController _opinion;
+  late final TextEditingController _name;
   int? _stars;
   List<ReviewImage> _images = const [];
   String? _subject;
+  String _loadedPlaceSubject = '';
   PublishedReview? _record;
   bool _busy = false;
   String? _message;
@@ -130,6 +137,7 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
   void initState() {
     super.initState();
     _opinion = TextEditingController();
+    _name = TextEditingController(text: widget.place.name);
     _seed(widget.place);
     _load();
   }
@@ -138,8 +146,10 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
   void didUpdateWidget(covariant PublishReviewSection oldWidget) {
     super.didUpdateWidget(oldWidget);
     // Anderer Ort im selben Blatt: Stände neu vorbelegen. Änderungen an der
-    // privaten Bewertung überschreiben hier nichts mehr.
-    if (widget.place.geo.build() != _subject) {
+    // privaten Bewertung überschreiben hier nichts mehr. Verglichen wird mit
+    // dem geladenen Ortsnamen, nicht mit dem getippten: sonst würde jede
+    // fremde Neuerstellung des Blattes die Namenseingabe zurücksetzen.
+    if (widget.place.geo.build() != _loadedPlaceSubject) {
       _seed(widget.place);
       _load();
     }
@@ -148,13 +158,45 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
   @override
   void dispose() {
     _opinion.dispose();
+    _name.dispose();
     if (_ownsClient) _client.close();
     super.dispose();
   }
 
-  String get _placeSubject => widget.place.geo.build();
+  /// Orte ohne OSM-Herkunft tragen ihren Namen selbst; er ist Teil des
+  /// Mangrove-Subjekts. Im Editor steht er schon im Formular – dort wäre ein
+  /// zweites Feld eine zweite Wahrheit –, im Ortsblatt fehlt er sonst. Eine
+  /// Adresse ([askPlaceName]) hat zwar ein OSM-Gebäude, aber keinen POI.
+  bool get _needsName =>
+      widget.ensurePlace == null &&
+      (widget.askPlaceName || widget.place.sourceRef == null);
+
+  String get _currentName {
+    final typed = _name.text.trim();
+    return typed.isEmpty ? widget.place.name : typed;
+  }
+
+  String _subjectFor(String name) => GeoUri(
+        lat: widget.place.lat,
+        lon: widget.place.lon,
+        radius: 25,
+        query: name,
+      ).build();
+
+  String get _placeSubject => _subject ?? _subjectFor(_currentName);
+
+  void _onNameChanged(String value) {
+    setState(() {
+      _subject = _subjectFor(value.trim().isEmpty ? widget.place.name : value);
+      _record = widget.published.forSubject(_subject!);
+      _error = null;
+      _message = null;
+    });
+  }
 
   void _seed(Place place) {
+    _loadedPlaceSubject = place.geo.build();
+    if (_name.text != place.name) _name.text = place.name;
     _subject = place.geo.build();
     final record = widget.published.forSubject(_subject!);
     _record = record;
@@ -300,11 +342,12 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
     if (state == null || widget.place.sourceRef != null) return true;
     final l10n = AppLocalizations.of(context);
     final point = GeoPoint(widget.place.lat, widget.place.lon);
-    final wanted = normalizeSearchText(widget.place.name);
+    final name = _currentName;
+    final wanted = normalizeSearchText(name);
 
     try {
       final outcome = await state.search.search(
-        widget.place.name,
+        name,
         near: point,
         limit: 5,
       );
@@ -314,7 +357,7 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
       if (hasOsm) {
         if (!await _confirmDuplicate(
           l10n.publishDuplicateOsmTitle,
-          l10n.publishDuplicateOsmBody(widget.place.name),
+          l10n.publishDuplicateOsmBody(name),
         )) {
           return false;
         }
@@ -331,16 +374,16 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
       final hasReview = reviews.any((review) {
         if (review.subject == _placeSubject) return false;
         final geo = GeoUri.tryParse(review.subject);
-        final name = geo?.query?.trim();
+        final reviewName = geo?.query?.trim();
         return geo != null &&
-            name != null &&
-            normalizeSearchText(name) == wanted &&
+            reviewName != null &&
+            normalizeSearchText(reviewName) == wanted &&
             distanceMeters(point, GeoPoint(geo.lat, geo.lon)) < 50;
       });
       if (hasReview) {
         if (!await _confirmDuplicate(
           l10n.publishDuplicateReviewTitle,
-          l10n.publishDuplicateReviewBody(widget.place.name),
+          l10n.publishDuplicateReviewBody(name),
         )) {
           return false;
         }
@@ -417,6 +460,10 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
       setState(() => _error = placeProblem);
       return;
     }
+    if (_needsName && _name.text.trim().isEmpty) {
+      setState(() => _error = l10n.nameRequired);
+      return;
+    }
     final stars = _stars;
     if (stars == null) {
       setState(() => _error = l10n.publishNeedStars);
@@ -452,6 +499,28 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
         return;
       }
       if (!mounted) return;
+    } else if (_needsName && _currentName != place.name) {
+      // Der Name ist Teil des Subjekts: erst den Ort umbenennen, dann
+      // signieren. Sonst hinge die Bewertung an einem Namen, den der Ort
+      // nicht trägt, und wäre später nicht mehr auffindbar.
+      final renamed = place.copyWith(name: _currentName);
+      final state = widget.state;
+      if (state != null) {
+        try {
+          await state.save(renamed);
+        } catch (error) {
+          if (mounted) {
+            setState(
+              () => _error = AppLocalizations.of(context)
+                  .publishFailed('$error'),
+            );
+          }
+          return;
+        }
+        if (!mounted) return;
+      }
+      place = renamed;
+      _loadedPlaceSubject = renamed.geo.build();
     }
 
     if (!await _ensureUnlocked()) return;
@@ -1073,6 +1142,23 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
                 l10n.publishNotOsmHint,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+            // Ohne POI hängt die Bewertung an Name und Koordinaten. Solange
+            // nichts veröffentlicht ist, lässt sich der Name hier festlegen;
+            // danach wäre eine Änderung ein anderes Subjekt.
+            if (_needsName && active == null) ...[
+              const SizedBox(height: 8),
+              TextField(
+                controller: _name,
+                textCapitalization: TextCapitalization.words,
+                onChanged: _onNameChanged,
+                decoration: InputDecoration(
+                  labelText: l10n.publishPlaceNameLabel,
+                  helperText: l10n.publishPlaceNameHelp,
+                  helperMaxLines: 2,
+                  border: const OutlineInputBorder(),
                 ),
               ),
             ],

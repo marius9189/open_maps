@@ -749,15 +749,21 @@ Future<void> showPoiDetails({
   required String name,
   required String categoryId,
   String? sourceRef,
+  bool isAddress = false,
+  String? addressLine,
   ValueListenable<bool>? cameraMoving,
   OverlayState? overlay,
 }) {
+  Future<String?>? resolved;
+  Future<String?> address() => resolved ??= addressLine != null
+      ? Future.value(addressLine)
+      : _addressOf(state, point, name, sourceRef);
   return _showDetailPanel(
     context: context,
     overlay: overlay,
     cameraMoving: cameraMoving,
     point: point,
-    address: () => _addressOf(state, point, name, sourceRef),
+    address: address,
     title: () => name,
     builder: (_) => _PoiDetails(
       state: state,
@@ -765,6 +771,8 @@ Future<void> showPoiDetails({
       name: name,
       categoryId: categoryId,
       sourceRef: sourceRef,
+      isAddress: isAddress,
+      address: address,
     ),
   );
 }
@@ -776,6 +784,8 @@ class _PoiDetails extends StatefulWidget {
     required this.name,
     required this.categoryId,
     this.sourceRef,
+    this.isAddress = false,
+    this.address,
   });
 
   final AppState state;
@@ -783,6 +793,14 @@ class _PoiDetails extends StatefulWidget {
   final String name;
   final String categoryId;
   final String? sourceRef;
+
+  /// Ein Adresstreffer, kein POI: dann darf das Blatt einen neuen OSM-Eintrag
+  /// im Haus vorschlagen.
+  final bool isAddress;
+
+  /// Die aufgelöste Adresse („Am Marstall 19, 30159 Hannover"), dieselbe, die
+  /// die Kopfzeile zeigt. Sie füllt im Vorschlag das Adressfeld vor.
+  final Future<String?> Function()? address;
 
   @override
   State<_PoiDetails> createState() => _PoiDetailsState();
@@ -1001,6 +1019,8 @@ class _PoiDetailsState extends State<_PoiDetails> {
                 osmRef: _resolvedRef ?? widget.sourceRef,
                 placeId: _existing?.id,
                 categoryId: widget.categoryId,
+                suggestNewPlace: widget.isAddress,
+                address: widget.address,
               ),
             ],
           ),
@@ -1048,6 +1068,7 @@ class _PoiDetailsState extends State<_PoiDetails> {
             onWikiNearbyChanged: widget.state.setWikiNearby,
             wikiNameSearch: widget.state.wikiNameSearch,
             onWikiNameSearchChanged: widget.state.setWikiNameSearch,
+            askPlaceName: widget.isAddress,
             onWritten: (subject) =>
                 _forgetCachedReviews(widget.state, subject),
           ),

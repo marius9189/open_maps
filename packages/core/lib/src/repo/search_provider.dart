@@ -14,6 +14,7 @@ class SearchResult {
     this.distanceMeters,
     this.kind,
     this.placeId,
+    this.isAddress = false,
   });
 
   final String label;
@@ -31,15 +32,26 @@ class SearchResult {
   /// Gesetzt, wenn der Treffer ein bereits gemerkter Ort ist. Dann führt der
   /// Weg direkt in dessen Details statt in einen neuen Entwurf.
   final String? placeId;
+
+  /// Der Treffer ist eine Hausadresse aus der Adresssuche, kein POI. Dann darf
+  /// das Detail-Blatt an dieser Stelle auch einen neuen OSM-Eintrag
+  /// vorschlagen (etwa ein Geschäft im Haus).
+  final bool isAddress;
 }
 
 /// Ergebnis einer Suche. [scopeLabel] sagt, worauf die Suche eingegrenzt
-/// wurde („Linden"), damit die Oberfläche das anzeigen kann.
+/// wurde („Linden"), damit die Oberfläche das anzeigen kann. [isAddress]
+/// markiert eine Adresssuche, deren Treffer eine Hausadresse ist.
 class SearchOutcome {
-  const SearchOutcome(this.results, {this.scopeLabel});
+  const SearchOutcome(
+    this.results, {
+    this.scopeLabel,
+    this.isAddress = false,
+  });
 
   final List<SearchResult> results;
   final String? scopeLabel;
+  final bool isAddress;
 
   bool get isScoped => scopeLabel != null;
 }
@@ -54,6 +66,112 @@ String normalizeSearchText(String input) {
       .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
       .where((part) => part.isNotEmpty)
       .join(' ');
+}
+
+/// Eine aus dem Suchtext gelesene Adresse, etwa
+/// „Am Marstall 19, 30159 Hannover“.
+class SearchAddress {
+  const SearchAddress({
+    required this.street,
+    required this.housenumber,
+    this.postcode,
+    this.city,
+  });
+
+  final String street;
+  final String housenumber;
+  final String? postcode;
+  final String? city;
+
+  /// Die Adresse als Zeile, wie sie in der Trefferliste stehen soll.
+  String get label => '$street $housenumber';
+}
+
+/// Hausnummer: 1–3 Ziffern, optional Buchstabe oder Bereich („19“, „19a“,
+/// „19-21“). Fünfstellige Zahlen sind Postleitzahlen, keine Hausnummern.
+final _houseNumberPattern =
+    RegExp(r'^\d{1,3}[a-zA-Z]?(?:[-/]\d{1,3}[a-zA-Z]?)?$');
+
+/// Postleitzahl: vierstellig (AT/CH) oder fünfstellig (DE).
+final _postcodePattern = RegExp(r'^\d{4,5}$');
+
+List<String> _addressWords(String text) =>
+    text.split(RegExp(r'\s+')).where((word) => word.isNotEmpty).toList();
+
+bool _isHouseNumber(String word) => _houseNumberPattern.hasMatch(word);
+
+bool _isPostcode(String word) => _postcodePattern.hasMatch(word);
+
+/// Erkennt eine Adresse im Suchtext und zerlegt sie in Straße, Hausnummer,
+/// Postleitzahl und Ort. Liefert `null`, wenn keine Hausnummer vorkommt:
+/// „Apotheke Linden“ und „30159 Hannover“ sind keine Adresse.
+///
+/// Verstanden werden die üblichen Schreibweisen, mit und ohne Komma und in
+/// beliebiger Reihenfolge von Ort und Straße:
+/// `Am Marstall 19, 30159 Hannover`, `Am Marstall 19 30159 Hannover`,
+/// `Hannover, Am Marstall 19`.
+SearchAddress? parseSearchAddress(String query) {
+  final trimmed = query.trim();
+  if (trimmed.isEmpty) return null;
+
+  final segments = trimmed
+      .split(',')
+      .map((segment) => segment.trim())
+      .where((segment) => segment.isNotEmpty)
+      .toList();
+
+  // Das Segment mit der Hausnummer trägt die Straße. Ohne Hausnummer ist es
+  // keine Adresse.
+  var streetIndex = -1;
+  for (var i = 0; i < segments.length; i++) {
+    if (_addressWords(segments[i]).any(_isHouseNumber)) {
+      streetIndex = i;
+      break;
+    }
+  }
+  if (streetIndex < 0) return null;
+
+  final streetWords = _addressWords(segments[streetIndex]);
+  final numberIndex = streetWords.indexWhere(_isHouseNumber);
+  // Vor der Hausnummer muss ein Straßenname stehen.
+  if (numberIndex == 0) return null;
+  final street = streetWords
+      .sublist(0, numberIndex)
+      .where((word) => !_isPostcode(word))
+      .join(' ');
+  if (street.isEmpty) return null;
+
+  String? postcode;
+  String? city;
+
+  void readPlace(List<String> words) {
+    if (words.isEmpty) return;
+    if (_isPostcode(words.first)) {
+      postcode ??= words.first;
+      final rest = words.sublist(1).join(' ');
+      if (rest.isNotEmpty) city ??= rest;
+    } else {
+      city ??= words.join(' ');
+    }
+  }
+
+  // Rest hinter der Hausnummer im Straßensegment:
+  // „Am Marstall 19 30159 Hannover“.
+  readPlace(streetWords.sublist(numberIndex + 1));
+
+  // Weitere Kommateile, egal ob vor oder hinter der Straße:
+  // „Hannover, Am Marstall 19“ und „Am Marstall 19, 30159 Hannover“.
+  for (var i = 0; i < segments.length; i++) {
+    if (i == streetIndex) continue;
+    readPlace(_addressWords(segments[i]));
+  }
+
+  return SearchAddress(
+    street: street,
+    housenumber: streetWords[numberIndex],
+    postcode: postcode,
+    city: city,
+  );
 }
 
 /// Wörter, die dasselbe meinen. Der Adapter fragt je Variante einzeln an,

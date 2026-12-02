@@ -21,6 +21,7 @@ Future<void> showReportSheet({
   String? placeId,
   String? categoryId,
   bool newPlace = false,
+  String? newPlaceName,
   PoiReport? draft,
   Map<String, String> attributes = const {},
 }) {
@@ -37,6 +38,7 @@ Future<void> showReportSheet({
       placeId: placeId,
       categoryId: categoryId,
       newPlace: newPlace,
+      newPlaceName: newPlaceName,
       draft: draft,
       attributes: attributes,
     ),
@@ -52,6 +54,7 @@ class _ReportSheet extends StatefulWidget {
     this.placeId,
     this.categoryId,
     this.newPlace = false,
+    this.newPlaceName,
     this.draft,
     this.attributes = const {},
   });
@@ -63,6 +66,10 @@ class _ReportSheet extends StatefulWidget {
   final String? placeId;
   final String? categoryId;
   final bool newPlace;
+
+  /// Name des neuen Ortes, wenn er nicht schon im [title] steht – etwa bei
+  /// einem Vorschlag von einer Hausadresse aus. Leer heißt: selbst eingeben.
+  final String? newPlaceName;
   final PoiReport? draft;
 
   /// Was am Ort schon steht (Adresse, Website, Telefon, Öffnungszeiten) und im
@@ -80,6 +87,7 @@ class _ReportSheetState extends State<_ReportSheet> {
   late final DateTime _createdAt;
   late final TextEditingController _value;
   late final TextEditingController _message;
+  late final TextEditingController _name;
   late final TextEditingController _address;
   late final TextEditingController _website;
   late final TextEditingController _phone;
@@ -98,6 +106,9 @@ class _ReportSheetState extends State<_ReportSheet> {
     _createdAt = widget.draft?.createdAt ?? DateTime.now().toUtc();
     _value = TextEditingController(text: widget.draft?.newValue ?? '');
     _message = TextEditingController(text: widget.draft?.message ?? '');
+    _name = TextEditingController(
+      text: widget.draft?.title ?? widget.newPlaceName ?? widget.title,
+    );
     final attributes = widget.draft?.attributes ?? widget.attributes;
     _address = TextEditingController(text: attributes['addr'] ?? '');
     _website = TextEditingController(text: attributes['website'] ?? '');
@@ -109,6 +120,7 @@ class _ReportSheetState extends State<_ReportSheet> {
   void dispose() {
     _value.dispose();
     _message.dispose();
+    _name.dispose();
     _address.dispose();
     _website.dispose();
     _phone.dispose();
@@ -140,6 +152,7 @@ class _ReportSheetState extends State<_ReportSheet> {
   PoiReport _build() {
     final newValue = _hasValue ? _value.text.trim() : null;
     final message = _message.text.trim();
+    final name = widget.newPlace ? _name.text.trim() : '';
     final attributes = <String, String>{
       for (final entry in {
         'addr': _address.text.trim(),
@@ -152,7 +165,7 @@ class _ReportSheetState extends State<_ReportSheet> {
     final report = PoiReport(
       id: _id,
       kind: _kind,
-      title: widget.title,
+      title: name.isEmpty ? widget.title : name,
       point: widget.point,
       categoryId: widget.categoryId,
       osmRef: widget.osmRef,
@@ -175,6 +188,12 @@ class _ReportSheetState extends State<_ReportSheet> {
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).languageCode;
     final state = widget.state;
+
+    if (widget.newPlace && _name.text.trim().isEmpty) {
+      setState(() => _error = l10n.reportNameRequired);
+      return;
+    }
+
     final report = _build();
 
     if (state.reports == null) return;
@@ -353,6 +372,8 @@ class _ReportSheetState extends State<_ReportSheet> {
               ),
             ],
             if (widget.newPlace) ...[
+              const SizedBox(height: 16),
+              _attributeField(_name, l10n.reportNameLabel),
               const SizedBox(height: 16),
               Text(
                 l10n.reportNewPlaceDetails,

@@ -167,6 +167,44 @@ void main() {
       expect(normalizeSearchText('Őrség'), 'orseg');
     });
 
+    test('Adressen werden in ihre Teile zerlegt', () {
+      expect(
+        parseSearchAddress('Am Marstall 19, 30159 Hannover')?.label,
+        'Am Marstall 19',
+      );
+      final comma = parseSearchAddress('Am Marstall 19, 30159 Hannover')!;
+      expect(comma.street, 'Am Marstall');
+      expect(comma.housenumber, '19');
+      expect(comma.postcode, '30159');
+      expect(comma.city, 'Hannover');
+
+      final plain = parseSearchAddress('Am Marstall 19 30159 Hannover')!;
+      expect(plain.postcode, '30159');
+      expect(plain.city, 'Hannover');
+
+      // Ort vor der Straße, mit und ohne Postleitzahl.
+      final front = parseSearchAddress('Hannover, Am Marstall 19')!;
+      expect(front.street, 'Am Marstall');
+      expect(front.city, 'Hannover');
+      final zipFront = parseSearchAddress('30159 Hannover, Am Marstall 19')!;
+      expect(zipFront.postcode, '30159');
+      expect(zipFront.city, 'Hannover');
+
+      // Ohne Ort bleibt die Adresse trotzdem eine Adresse.
+      final bare = parseSearchAddress('Am Marstall 19')!;
+      expect(bare.postcode, isNull);
+      expect(bare.city, isNull);
+
+      expect(parseSearchAddress('Am Marstall 19a')?.housenumber, '19a');
+      expect(parseSearchAddress('Am Marstall 19/21')?.housenumber, '19/21');
+    });
+
+    test('ohne Hausnummer ist es keine Adresse', () {
+      expect(parseSearchAddress('Apotheke Linden'), isNull);
+      expect(parseSearchAddress('30159 Hannover'), isNull);
+      expect(parseSearchAddress('Am Marstall'), isNull);
+    });
+
     test('Synonyme ergeben eigene Fassungen des Suchtexts', () {
       final variants = searchVariants('Hochschulsport Göttingen');
       expect(variants.first, 'hochschulsport gottingen');

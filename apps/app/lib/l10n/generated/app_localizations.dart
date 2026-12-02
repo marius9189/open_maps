@@ -1394,6 +1394,12 @@ abstract class AppLocalizations {
   /// **'Ort'**
   String get placeFallback;
 
+  /// No description provided for @houseNumberFallback.
+  ///
+  /// In de, this message translates to:
+  /// **'Hausnummer {number}'**
+  String houseNumberFallback(String number);
+
   /// No description provided for @expandDetails.
   ///
   /// In de, this message translates to:
@@ -1447,6 +1453,18 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Dieser Ort ist nicht in OpenStreetMap. Die Bewertung erscheint als Mangrove-Bewertungspunkt, nicht als OSM-POI.'**
   String get publishNotOsmHint;
+
+  /// No description provided for @publishPlaceNameLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Name des Ortes'**
+  String get publishPlaceNameLabel;
+
+  /// No description provided for @publishPlaceNameHelp.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Name geht mit der Bewertung an Mangrove; darüber wird sie wiedergefunden.'**
+  String get publishPlaceNameHelp;
 
   /// No description provided for @publishDuplicateOsmTitle.
   ///
@@ -3019,6 +3037,18 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Weitere Angaben (optional)'**
   String get reportNewPlaceDetails;
+
+  /// No description provided for @reportNameLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Name'**
+  String get reportNameLabel;
+
+  /// No description provided for @reportNameRequired.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte einen Namen angeben.'**
+  String get reportNameRequired;
 
   /// No description provided for @reportAddressLabel.
   ///

@@ -429,6 +429,88 @@ void main() {
       expect(find.text('Bei Mangrove veröffentlicht.'), findsOneWidget);
     });
 
+    testWidgets('ohne POI wird der Name abgefragt und geht ins Subjekt',
+        (tester) async {
+      final identity = await _readyIdentity();
+      String? submitted;
+      final client = MockClient((request) async {
+        submitted = request.body;
+        return http.Response('Review is in the database.', 200);
+      });
+      await pump(tester, identity: identity, client: client, stars: 4);
+
+      // Ohne OSM-Herkunft trägt der Name das Subjekt; er steht im Block.
+      expect(find.text('Name des Ortes'), findsOneWidget);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Name des Ortes'),
+        'Café Kranz',
+      );
+      await tester.pumpAndSettle();
+
+      await consent(tester);
+
+      expect(
+        _payloadOf(submitted!)['sub'],
+        'geo:52.37,9.73?q=Caf%C3%A9%20Kranz&u=25',
+      );
+    });
+
+    testWidgets('mit OSM-Herkunft gibt es kein Namensfeld', (tester) async {
+      final identity = await _readyIdentity();
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('de'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: PublishReviewSection(
+              place: Place.create(
+                lat: 52.37,
+                lon: 9.73,
+                name: 'Café',
+                source: PlaceSource.osm,
+                sourceRef: 'osm:node/1',
+              ),
+              identity: identity,
+              published: PublishedReviewStore(_MemorySettings()),
+              client: MockClient((request) async => http.Response('', 200)),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Name des Ortes'), findsNothing);
+    });
+
+    testWidgets('eine Adresse fragt den Namen trotz OSM-Gebäude ab',
+        (tester) async {
+      final identity = await _readyIdentity();
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('de'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: PublishReviewSection(
+              place: Place.create(
+                lat: 52.373824,
+                lon: 9.7315587,
+                name: 'Am Marstall 19, 30159 Hannover',
+                source: PlaceSource.osm,
+                sourceRef: 'osm:way/1063157435',
+              ),
+              identity: identity,
+              published: PublishedReviewStore(_MemorySettings()),
+              client: MockClient((request) async => http.Response('', 200)),
+              askPlaceName: true,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Name des Ortes'), findsOneWidget);
+    });
+
     testWidgets('übernimmt private Bilder und lädt sie vor dem Signieren hoch',
         (tester) async {
       final identity = await _readyIdentity();
@@ -695,14 +777,17 @@ void main() {
         reason: 'keine Sterne mehr gesetzt',
       );
       expect(
-        tester.widget<TextField>(find.byType(TextField)).controller?.text,
+        tester
+            .widget<TextField>(find.byType(TextField).last)
+            .controller
+            ?.text,
         isEmpty,
         reason: 'Textfeld geleert',
       );
 
       // Keine Felder entfernen: nach einem Löschen ist eine neue Bewertung
-      // möglich, und dafür braucht es Sterne und Text.
-      expect(find.byType(TextField), findsOneWidget);
+      // möglich, und dafür braucht es Sterne, Namen und Text.
+      expect(find.byType(TextField), findsNWidgets(2));
       expect(
         find.widgetWithText(FilledButton, 'Veröffentlichen'),
         findsOneWidget,

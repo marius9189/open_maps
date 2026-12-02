@@ -188,11 +188,27 @@ stehen im [README](../README.md).
   einmal. Findet Photon nichts, wird
   ohne Umlaute und mit einem kürzeren Wortanfang plus Ähnlichkeitsprüfung
   nachgesucht (Tippfehler).
-- **Suche:** Enthält der Text einen Ortsnamen („Apotheke Linden"), löst der
+- **Suche: Enthält der Text einen Ortsnamen („Apotheke Linden"), löst der
   Adapter ihn zuerst auf (Stadt, Stadtteil, Quartier, Platz) und sucht den
   Rest in dessen Umkreis – Stadt 10 km, Stadtteil 3 km, Quartier 1,5 km.
   Die Karte fährt automatisch auf die Treffer, der Kopf zeigt den Bezug.
   Sortiert wird nach Namensgleichheit (exakt zuerst), dann nach Distanz.
+- **Suche: Adressen gehen an Photons strukturierte Suche.** Erkennt der
+  Suchtext eine Hausnummer (`parseSearchAddress` in `packages/core`), werden
+  Straße, Hausnummer, Postleitzahl und Ort getrennt an `/structured`
+  geschickt – auch bei „Hannover, Am Marstall 19" oder ohne Komma. Vorher
+  löste die Ortsnamen-Erkennung „19 30159 hannover" als Ort auf und lieferte
+  Läden statt der Hausadresse. Gibt es die gefragte Hausnummer, bleibt nur
+  sie übrig (nicht „166a"/„166b" für „166"), und dieselbe Adresse erscheint
+  trotz Laden im Haus und Gebäudeknoten einmal. Liefert `/structured` nichts
+  oder kennt ein älterer Spiegel den Endpunkt nicht, sucht der Freitext
+  weiter – ohne erneute Ortsauflösung.
+- **Ortsvorschlag von einer Adresse:** Das Detail-Blatt eines Adresstreffers
+  bietet im Drei-Punkte-Menü zusätzlich „Ort vorschlagen" an – gedacht für
+  ein Geschäft im Haus, neben „In OSM bearbeiten" und „Korrektur
+  vorschlagen". Die Adresse steht im Melde-Blatt vorbelegt, wie sie die
+  Kopfzeile zeigt (Straße, Hausnummer, PLZ, Ort); der Name bleibt offen und
+  muss eingetippt werden, sonst geht der Vorschlag nicht raus.
 - **Kategoriensuche aus vorberechneten Dateien:** `tools/pois` filtert aus
   einem OSM-Extrakt je Kategorie eine Datei mit Name und Punkt
   (`apps/app/web/pois/<region>/<kategorie>.json`, Niedersachsen 2,2 MB gzip).
@@ -266,6 +282,12 @@ stehen im [README](../README.md).
 - **Ein `geo:`-Subjekt braucht den Namen:** Mangrove weist ein Subjekt ohne
   `q` ab („Missing required parameter 'q' in geo URI"). `Place.geo` setzt ihn
   aus dem Ortsnamen, deshalb trägt jeder veröffentlichte Ort seinen Namen mit.
+  Bei Orten **ohne OSM-Herkunft** und bei **Adressen** (Gebäude in OSM, aber
+  kein POI) steht der Name deshalb im Mangrove-Block zur Eingabe, vorbelegt mit
+  dem Orts- bzw. Adressnamen – im Editor nicht doppelt, dort fragt schon das
+  Formular. Solange eine Bewertung veröffentlicht ist, bleibt er fest: ein
+  anderer Name wäre ein anderes Subjekt. Beim ersten Veröffentlichen wird ein
+  geänderter Name am Ort gespeichert, damit Subjekt und Ort zusammenbleiben.
 - **Der Signaturpfad ist gegen zwei unabhängige Umsetzungen geprüft:** die
   SPKI-Kodierung gegen einen mit Node erzeugten Schlüssel (SPKI- und
   PKCS#8-Bytes stimmen), die Signatur gegen Nodes
@@ -297,9 +319,12 @@ stehen im [README](../README.md).
   ebenfalls CC BY-SA 4.0). Der Zustimmungsdialog nennt das vor dem Signieren,
   und die Bewertung trägt dieselbe Lizenz im Feld `metadata.license` – was
   zugestimmt wurde, steht auch im Datensatz.
-- **Der Header braucht `jwk`:** Der Standard verlangt neben `kid` ein `jwk`
-  mit `key_ops: ["verify"]` (MUST). Ohne das nahm der Originalserver es
-  trotzdem an; ein anderer Mangrove-Server müsste es nicht.
+- **Der Header braucht `jwk` – als String:** Der Standard verlangt neben
+  `kid` ein `jwk` mit `key_ops: ["verify"]` (MUST). Mangrove liest das Feld
+  als **JSON-Text**, nicht als Objekt: als Objekt antwortet der Server mit
+  „Incorrect JWT: invalid type: map, expected a string" (400). RFC 7515 lässt
+  beides zu; der Header trägt deshalb `jwkJson` als Zeichenkette. Gegen die
+  echte API mit `geo:0,0?q=…` geprüft.
 - **Eine Grenze, überall dieselbe:** `opinion` darf höchstens 1000 Zeichen
   haben. Die Notiz der App ist derselbe Text, deshalb steht die Grenze als
   `maxReviewTextLength` in `packages/core` und begrenzt schon die Eingabe –
@@ -601,6 +626,14 @@ stehen im [README](../README.md).
   auf und behält Mittelpunkt und Zoom; eigene Layer (Orte, Treffer, Standort,
   Bewertungen) werden danach neu angelegt. Die POI-Hervorhebung hängt an
   Layernamen mit `poi` – ein fremder Stil ohne solche Namen verliert nur sie.
+- **Hausnummern kommen aus den Kacheln, nicht aus dem Stil.** Die
+  OpenFreeMap-Stile enthalten den Vektor-Layer `housenumber` (ab Kachel-Zoom
+  14), zeichnen ihn aber nicht. Deshalb legt die App beim Stilwechsel selbst
+  eine Beschriftung darüber: ab Zoom 17, Zahl mit weißem Hof, Kollisionen
+  blendet MapLibre aus. Fehlt der Layer in einem eigenen Stil, schlägt nur
+  dieser Versuch fehl; die übrige Karte bleibt. Ein Tipp auf die Zahl öffnet
+  das Adressblatt: die Adresse kommt per Rückwärtsauflösung, die Nummer bleibt
+  Ersatztitel, wenn keine Antwort kommt.
 - **Ein OSM-Serverwechsel verwirft die Anmeldung nur mit Zustimmung.** Website
   und API bestimmen OAuth und Token; wechseln sie, fragt die Oberfläche vorher
   und meldet erst nach ausdrücklichem Ja ab (Token, Name, offene

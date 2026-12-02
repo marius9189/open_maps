@@ -375,6 +375,41 @@ class _MapPageState extends State<MapPage> {
       debugPrint('POI-Layer nicht lesbar: $error');
     }
 
+    // Die OpenFreeMap-Stile liefern Hausnummern im Vektor-Layer
+    // `housenumber`, zeichnen ihn aber nicht. Ab Zoom 17 selbst beschriften;
+    // MapLibre blendet aus, was sich überlagert. Ein eigener Stil ohne diesen
+    // Layer lässt den Versuch scheitern, die Karte bleibt dann wie bisher.
+    try {
+      await controller.addSymbolLayer(
+        'openmaptiles',
+        'house-number-label',
+        SymbolLayerProperties(
+          textField: ['get', 'housenumber'],
+          textFont: const ['Noto Sans Regular'],
+          textSize: [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            17,
+            9,
+            19,
+            12,
+          ],
+          textColor: '#4b5563',
+          textHaloColor: '#ffffff',
+          textHaloWidth: 1.4,
+          textMaxWidth: 6,
+          textPadding: 2,
+          textOptional: true,
+        ),
+        sourceLayer: 'housenumber',
+        minzoom: 17,
+        enableInteraction: false,
+      );
+    } catch (error) {
+      debugPrint('Hausnummern-Layer: $error');
+    }
+
     try {
       await controller.addGeoJsonSource(_placesSource, _emptyCollection);
       await controller.addCircleLayer(
@@ -1061,6 +1096,51 @@ class _MapPageState extends State<MapPage> {
     } catch (error) {
       debugPrint('POI treffen: $error');
     }
+
+    // Hausnummern sind nur Beschriftung, kein POI: die Adresse kommt aus der
+    // Rückwärtsauflösung, damit das Blatt den Ort vollständig zeigt.
+    try {
+      final house = await controller.queryRenderedFeatures(
+        point,
+        const ['house-number-label'],
+        null,
+      );
+      if (house.isNotEmpty) {
+        final props = _propertiesOf(house.first);
+        final number = (props['housenumber'] as String?)?.trim();
+        final tapPoint = _pointOf(house.first) ??
+            GeoPoint(coordinates.latitude, coordinates.longitude);
+        PoiDetails? details;
+        try {
+          details = await _state.details.forPoi(point: tapPoint);
+        } catch (_) {
+          // Ohne Antwort bleibt die Nummer selbst als Titel.
+        }
+        if (!mounted) return;
+        final l10n = AppLocalizations.of(context);
+        final address = details?.addressLine;
+        final name = (address != null && address.trim().isNotEmpty)
+            ? address
+            : (number != null && number.isNotEmpty)
+                ? l10n.houseNumberFallback(number)
+                : l10n.placeFallback;
+        await showPoiDetails(
+          context: context,
+          state: _state,
+          point: tapPoint,
+          name: name,
+          categoryId: 'other',
+          sourceRef: details?.osmRef,
+          isAddress: true,
+          addressLine: address,
+          cameraMoving: _cameraMoving,
+          overlay: _detailOverlayState,
+        );
+        return;
+      }
+    } catch (error) {
+      debugPrint('Hausnummer treffen: $error');
+    }
   }
 
   Map<String, dynamic> _propertiesOf(dynamic feature) {
@@ -1266,10 +1346,18 @@ class _MapPageState extends State<MapPage> {
         );
       }
 
-      // Die Treffer sollen sichtbar sein, ohne dass man nachhilft. Bei
-      // „im Kartenbereich" bleibt der Ausschnitt, wie er ist; beim Nachladen
-      // erst recht.
-      if (!more && (within == null || filterDropped) && _results.isNotEmpty) {
+      // Eine vollständige Adresse liefert genau einen Treffer. Dann gleich die
+      // Detailkarte zeigen, statt eine Liste mit einer einzigen Zeile.
+      final singleAddress =
+          !more && outcome.isAddress && _results.length == 1;
+      if (singleAddress) {
+        _selectResult(0);
+      } else if (!more &&
+          (within == null || filterDropped) &&
+          _results.isNotEmpty) {
+        // Die Treffer sollen sichtbar sein, ohne dass man nachhilft. Bei
+        // „im Kartenbereich" bleibt der Ausschnitt, wie er ist; beim Nachladen
+        // erst recht.
         _fitResults();
       }
       _loadSummaries();
@@ -1478,6 +1566,7 @@ class _MapPageState extends State<MapPage> {
       name: result.label,
       categoryId: result.categoryId,
       sourceRef: result.sourceRef,
+      isAddress: result.isAddress,
       cameraMoving: _cameraMoving,
       overlay: _detailOverlayState,
     );
