@@ -88,6 +88,17 @@ Start-Cache.
 `no-store` (wie in `tools/serve.js`) geht auch, kostet aber bei jedem Start die
 erneute Übertragung.
 
+**Auf GitHub Pages.** `.github/workflows/web.yml` baut bei jedem Push auf
+`master` und liefert nach <https://marius9189.github.io/open_maps/> aus, ohne
+weiteren Handgriff. Der Workflow ruft `tools/web/build.js --base-href
+/open_maps/` auf – ohne den Schalter sucht die App ihre Dateien in der Wurzel.
+Die Adresse ist zugleich der Speicherort: ein Wechsel der URL (anderer Host,
+Vorschau) bringt leere Orte, Schlüssel und Einstellungen, vorher exportieren.
+Deployt wird nur `master`; Zwischenstände prüft man lokal oder mit
+„Run workflow" für einen Branch. Pages für ein privates Repo gäbe es nur mit
+Pro, deshalb ist das Repo öffentlich. Ein Lauf, der Pages noch nicht kennt,
+schaltet es selbst frei (`configure-pages` mit `enablement: true`).
+
 **Prüfen.** DevTools → Application → Service Workers (aktiv), dann Network →
 Offline und neu laden. Auf dem iPhone: „Zum Home-Bildschirm", Flugmodus, App
 vom Home-Bildschirm starten. Erwartet: die App öffnet, die Karte bleibt ohne
