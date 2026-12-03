@@ -284,7 +284,6 @@ void main() {
               lon: 9.73,
               name: 'Café Central',
               source: PlaceSource.osm,
-              sourceRef: 'osm:4711',
             ),
             state: _state(details: details, published: published),
             identity: identity,
@@ -295,6 +294,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      expect(
+        find.text('Name des Ortes'),
+        findsNothing,
+        reason: 'der OSM-POI liefert den Namen',
+      );
       expect(
         find.text('Wird dem OSM-POI „Café Central“ zugeordnet.'),
         findsOneWidget,

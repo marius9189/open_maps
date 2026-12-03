@@ -295,7 +295,9 @@ stehen im [README](../README.md).
   dem je nach Zoom wandernden Kachel-Punkt. So treffen Kachel-Tap, Suchtreffer
   und gemerkter Ort dasselbe `geo:`-Subjekt. Die Auflösung ist eine Hilfe,
   keine Sperre: ohne Netz bleibt es beim Ort selbst, und der Hinweis sagt
-  nicht mehr vorschnell „nicht in OpenStreetMap". Findet die App eine
+  nicht mehr vorschnell „nicht in OpenStreetMap". Kennt OSM den Ort, kommt
+  auch der Name von dort; dann fragt der Block ihn nicht noch einmal ab,
+  sondern übernimmt ihn stillschweigend. Findet die App eine
   vorhandene Bewertung unter einem anderen, aber passenden Subjekt (gleicher
   Name, unter 50 m; abweichende Schreibweise enger), bietet sie „dort
   veröffentlichen" an, statt einen zweiten Punkt anzulegen. Für Altdaten sucht

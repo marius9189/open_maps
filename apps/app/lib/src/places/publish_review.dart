@@ -199,9 +199,18 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
   /// Mangrove-Subjekts. Im Editor steht er schon im Formular – dort wäre ein
   /// zweites Feld eine zweite Wahrheit –, im Ortsblatt fehlt er sonst. Eine
   /// Adresse ([askPlaceName]) hat zwar ein OSM-Gebäude, aber keinen POI.
-  bool get _needsName =>
-      widget.ensurePlace == null &&
-      (widget.askPlaceName || widget.place.sourceRef == null);
+  ///
+  /// Kennt OSM den Ort, ist der Name schon da – dann wird nichts gefragt.
+  /// Solange die Auflösung läuft, bleibt das Feld weg; erst wenn sie ohne POI
+  /// endet, darf der Name eingegeben werden. Sonst erschiene das Feld bei
+  /// jedem POI-Tap und verschwände kurz darauf wieder.
+  bool get _needsName {
+    if (widget.ensurePlace != null) return false;
+    if (widget.askPlaceName) return true;
+    final resolved = _resolved;
+    if (resolved != null) return resolved.osmRef == null;
+    return widget.place.sourceRef == null && !_resolving;
+  }
 
   String get _currentName {
     final typed = _name.text.trim();
@@ -419,10 +428,12 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
     // Wer währenddessen getippt hat, behält seinen Namen; aufgelöst wird dann
     // beim Veröffentlichen neu.
     if (dirty || _active != null) return;
-    final subject = resolved.withName(_currentName);
+    // Ohne getippten Namen gilt der Name, den OSM liefert; sonst der des
+    // Ortes. Genau so wird der POI ohne Nachfrage übernommen.
+    final subject = resolved.uri;
     setState(() {
       _subject = subject;
-      final record = _recordFor(subject, _currentName);
+      final record = _recordFor(subject, resolved.name);
       _record = record;
       if (record != null && !record.isDeleted) _subject = record.subject;
       _applyRecord(record, widget.place);
@@ -446,18 +457,24 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
     if (state == null) return true;
     final l10n = AppLocalizations.of(context);
 
-    await _ensureResolved(force: _nameDirty);
+    final edited = _nameDirty;
+    await _ensureResolved(force: edited);
     if (!mounted) return true;
     _nameDirty = false;
     if (_active == null) {
-      final subject = _subjectFor(_currentName);
+      final subject = edited
+          ? _subjectFor(_currentName)
+          : (_resolved?.uri ?? _subjectFor(_currentName));
       if (subject != _subject) setState(() => _subject = subject);
       widget.onSubjectResolved?.call(_placeSubject);
     }
 
     final point =
         _resolved?.point ?? GeoPoint(widget.place.lat, widget.place.lon);
-    final name = _currentName;
+    final resolvedName = _resolved?.name.trim();
+    final name = edited || resolvedName == null || resolvedName.isEmpty
+        ? _currentName
+        : resolvedName;
 
     // Eigene Bewertung an derselben Stelle, nur anders geschrieben: die wird
     // bearbeitet, statt daneben einen zweiten Punkt anzulegen.
