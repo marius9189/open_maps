@@ -643,3 +643,11 @@ stehen im [README](../README.md).
   `services` in `UserSettings` und damit im Datenbestand. Der Import prüft nur
   syntaktisch und ruft bewusst keinen Server – offline muss funktionieren. Ein
   Wechsel der OSM-Adresse meldet dabei ab; die Vorschau nennt das.
+- **Auslieferung über GitHub Pages, gebaut in Actions.** Pages liefert unter
+  einem Unterpfad aus, deshalb baut der Workflow mit
+  `--base-href /open_maps/`; sonst unverändert über `tools/web/build.js`, damit
+  Start-Cache, Inhalts-Hashes und `pois/` dieselben bleiben wie lokal. Deployt
+  wird nur `master`: die Adresse ist auch der Ablageort der Gerätedaten, jede
+  Vorschau-URL hätte einen eigenen, leeren Bestand. Pages für ein privates Repo
+  gäbe es nur mit Pro, darum ist das Repo öffentlich; Schlüssel entstehen erst
+  auf dem Gerät und stehen nicht im Repo.
