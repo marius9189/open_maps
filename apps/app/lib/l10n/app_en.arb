@@ -837,5 +837,193 @@
       }
     }
   },
-  "editorSaveAndReport": "Propose to OSM…"
+  "editorSaveAndReport": "Propose to OSM…",
+
+  "settingsSyncTitle": "Synchronisation",
+  "settingsSyncHint": "Sync places, lists and settings over WebDAV",
+  "syncExplain": "The sync writes one encrypted file to your WebDAV target. Places, lists, reports and settings are merged; the newer version wins per entry. Changes made on both sides are asked about. The sync passphrase stays in memory for this session only; the credentials stay on this device and are never part of export or import.",
+  "syncUrlLabel": "Sync file address",
+  "syncUrlHint": "https://cloud.example/remote.php/dav/files/me/open_maps/sync.enc",
+  "syncFolderTitle": "Create the file in the folder?",
+  "syncFolderBody": "The address points to a folder. Should the sync file be created there as {name}?\n\n{url}",
+  "@syncFolderBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "syncFolderConfirm": "Create file",
+  "syncUsernameLabel": "User",
+  "syncUsernameHint": "Nextcloud: the login name (often the email address), not the user name from the path.",
+  "syncPasswordLabel": "App password",
+  "syncPasswordHint": "Create an app password in Nextcloud under Settings → Security; not your login password.",
+  "syncCredentialsMissing": "Please enter user and app password.",
+  "syncIncludeIdentity": "Sync the Mangrove ID too",
+  "syncIncludeIdentityHint": "The wrapped signing key travels along, so a new device needs no backup file. The Mangrove passphrase is still required to sign; two different IDs ask first.",
+  "syncAuto": "Sync after every change",
+  "syncAutoHint": "Shortly after the last write. If conflicts appear, the run stops without overwriting anything; the button below asks then.",
+  "syncSave": "Save credentials",
+  "syncCheck": "Test connection",
+  "syncNow": "Sync now",
+  "syncForget": "Delete credentials",
+  "syncSaved": "Credentials saved.",
+  "syncCheckFound": "Reachable. The sync file is already there.",
+  "syncCheckEmpty": "Reachable. The sync file will be created on the first run.",
+  "syncNever": "Never synced yet.",
+  "syncLast": "Last synced: {at}",
+  "@syncLast": {
+    "placeholders": {
+      "at": {
+        "type": "String"
+      }
+    }
+  },
+  "syncBusy": "Syncing …",
+  "syncCanceled": "Cancelled; nothing was written.",
+  "syncFailed": "Sync failed: {reason}",
+  "@syncFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "syncPending": "Sync paused: {count, plural, =1{one open conflict} other{{count} open conflicts}}. Tap “Sync now”.",
+  "@syncPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncResultPlaces": "Places: {added} new, {updated} taken over.",
+  "@syncResultPlaces": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "updated": {
+        "type": "int"
+      }
+    }
+  },
+  "syncResultLists": "Lists: {added} new, {updated} taken over.",
+  "@syncResultLists": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "updated": {
+        "type": "int"
+      }
+    }
+  },
+  "syncResultReports": "Reports: {added} new, {updated} taken over.",
+  "@syncResultReports": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "updated": {
+        "type": "int"
+      }
+    }
+  },
+  "syncResultFields": "{count, plural, =1{One field merged.} other{{count} fields merged.}}",
+  "@syncResultFields": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncResultCopies": "{count, plural, =1{One conflict copy created.} other{{count} conflict copies created.}}",
+  "@syncResultCopies": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncResultSettings": "Settings changed on both sides, local value kept: {keys}",
+  "@syncResultSettings": {
+    "placeholders": {
+      "keys": {
+        "type": "String"
+      }
+    }
+  },
+  "syncResultIdentityFrom": "Mangrove ID taken from sync.",
+  "syncResultIdentityTo": "Mangrove ID uploaded.",
+  "syncResultIdentityOff": "Mangrove ID is not synced.",
+  "syncPassphraseTitle": "Sync passphrase",
+  "syncPassphraseBody": "It encrypts the sync file. On the first run you set it here; enter the same one on every other device. At least {min} characters. It is not the Mangrove passphrase – that one is still needed to unlock the signing key.",
+  "@syncPassphraseBody": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "syncPassphraseLabel": "Sync passphrase",
+  "syncCopySuffix": " (conflict)",
+  "syncConflictTitle": "Resolve conflict",
+  "syncConflictIntro": "{count, plural, =1{One entry was changed on both devices. Choose which version applies.} other{{count} entries were changed on both devices. Choose per entry which version applies.}}",
+  "@syncConflictIntro": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncConflictNewest": "Newer version everywhere",
+  "syncConflictApply": "Apply and sync",
+  "syncConflictNoBase": "Present on both devices, but without a common state. Which version should apply?",
+  "syncConflictLocal": "This device",
+  "syncConflictServer": "Sync",
+  "syncConflictKeepBoth": "Keep both",
+  "syncConflictKeepBothHint": "The other version stays as a copy “(conflict)”.",
+  "syncConflictNothing": "—",
+  "syncBackupFailed": "Backup was not written.",
+  "syncIdentityTitle": "Two different Mangrove IDs",
+  "syncIdentityBody": "This device: {local}\nIn sync: {remote}\nIDs cannot be merged. Choose which one applies.",
+  "@syncIdentityBody": {
+    "placeholders": {
+      "local": {
+        "type": "String"
+      },
+      "remote": {
+        "type": "String"
+      }
+    }
+  },
+  "syncIdentityBackup": "Back up first",
+  "syncIdentityBackedUp": "Backup written.",
+  "syncIdentityWarning": "The local key is replaced. Without a backup it is lost for good.",
+  "syncIdentityUseRemote": "Take the ID from sync",
+  "syncIdentityUseRemoteHint": "Replaces the local key. Reviews signed with the old key can no longer be changed here; they stay readable at Mangrove.",
+  "syncIdentityUseLocal": "Keep the local ID and upload it",
+  "syncIdentityUseLocalHint": "Overwrites the ID in sync. Other devices will ask again on their next run.",
+  "syncIdentityExclude": "Do not sync the ID",
+  "syncIdentityExcludeHint": "Places, lists and settings keep syncing; the ID stays on this device.",
+  "syncForgetTitle": "Delete credentials?",
+  "syncForgetBody": "Address, user and app password are removed from this device. The sync file on the server is left as it is.",
+  "syncFieldName": "Name",
+  "syncFieldNote": "Note",
+  "syncFieldRating": "Stars",
+  "syncFieldVisited": "Visited",
+  "syncFieldList": "Folder",
+  "syncFieldCategory": "Category",
+  "syncFieldAddress": "Address",
+  "syncFieldWebsite": "Website",
+  "syncFieldPhone": "Phone",
+  "syncFieldHours": "Opening hours",
+  "syncFieldImages": "Images",
+  "syncFieldTags": "Tags",
+  "syncFieldHidden": "Hidden on map",
+  "syncFieldSort": "Order"
 }

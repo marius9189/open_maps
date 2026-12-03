@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:http/http.dart' as http;
 import 'package:open_maps_core/open_maps_core.dart';
 
 import 'src/app.dart';
@@ -15,6 +16,8 @@ import 'src/reviews/mangrove_reviews.dart';
 import 'src/reviews/mangrove_summaries.dart';
 import 'src/reviews/published_review_store.dart';
 import 'src/reviews/review_identity_store.dart';
+import 'src/sync/sync_controller.dart';
+import 'src/sync/webdav_client.dart';
 import 'src/wiki/wikipedia_source.dart';
 import 'src/search/photon_search.dart';
 import 'src/search/overpass_category_search.dart';
@@ -67,6 +70,20 @@ Future<void> main() async {
   );
   await state.init();
 
+  // Der Abgleich läuft neben der App: der Schalter in den Einstellungen
+  // entscheidet, ob er nach Änderungen von selbst anspringt. Im Browser gibt
+  // es ihn nicht – dort blockt CORS den WebDAV-Zugriff; Export/Import bleibt.
+  SyncController? sync;
+  if (syncSupported) {
+    sync = SyncController(
+      state: state,
+      settings: store,
+      client: WebDavClient(http.Client()),
+    );
+    await sync.load();
+    state.addListener(sync.onAppChanged);
+  }
+
   // Rücksprung aus der OSM-Anmeldung: `?code=…&state=…` noch vor dem ersten
   // Frame einlösen, damit die Oberfläche den angemeldeten Zustand zeigt.
   if (osm.isConfigured) {
@@ -88,5 +105,5 @@ Future<void> main() async {
     );
   }
 
-  runApp(OpenMapsApp(state: state));
+  runApp(OpenMapsApp(state: state, sync: sync));
 }

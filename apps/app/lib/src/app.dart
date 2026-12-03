@@ -5,13 +5,15 @@ import 'app_state.dart';
 import 'language.dart';
 import 'map/map_page.dart';
 import 'map/map_pointer.dart';
+import 'sync/sync_controller.dart';
 import 'web/page_language_stub.dart'
     if (dart.library.js_interop) 'web/page_language_web.dart';
 
 class OpenMapsApp extends StatelessWidget {
-  const OpenMapsApp({super.key, required this.state});
+  const OpenMapsApp({super.key, required this.state, this.sync});
 
   final AppState state;
+  final SyncController? sync;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +44,7 @@ class OpenMapsApp extends StatelessWidget {
               seedColor: const Color(0xFF0F766E),
             ),
           ),
-          home: MapPage(state: state),
+          home: MapPage(state: state, sync: sync),
         );
       },
     );

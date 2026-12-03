@@ -20,14 +20,16 @@ import '../places/place_editor.dart';
 import '../places/places_list_sheet.dart';
 import '../reviews/mangrove_reviews.dart';
 import '../settings/settings_sheet.dart';
+import '../sync/sync_controller.dart';
 import '../widgets/stars.dart';
 import 'context_gestures_stub.dart'
     if (dart.library.js_interop) 'context_gestures_web.dart';
 
 class MapPage extends StatefulWidget {
-  const MapPage({super.key, required this.state});
+  const MapPage({super.key, required this.state, this.sync});
 
   final AppState state;
+  final SyncController? sync;
 
   @override
   State<MapPage> createState() => _MapPageState();
@@ -1752,6 +1754,7 @@ class _MapPageState extends State<MapPage> {
       onWikiNearbyChanged: _state.setWikiNearby,
       wikiNameSearch: _state.wikiNameSearch,
       onWikiNameSearchChanged: _state.setWikiNameSearch,
+      sync: widget.sync,
       start: start,
     ));
     if (mounted) setState(() {});

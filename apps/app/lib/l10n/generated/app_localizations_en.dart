@@ -1780,4 +1780,312 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editorSaveAndReport => 'Propose to OSM…';
+
+  @override
+  String get settingsSyncTitle => 'Synchronisation';
+
+  @override
+  String get settingsSyncHint => 'Sync places, lists and settings over WebDAV';
+
+  @override
+  String get syncExplain =>
+      'The sync writes one encrypted file to your WebDAV target. Places, lists, reports and settings are merged; the newer version wins per entry. Changes made on both sides are asked about. The sync passphrase stays in memory for this session only; the credentials stay on this device and are never part of export or import.';
+
+  @override
+  String get syncUrlLabel => 'Sync file address';
+
+  @override
+  String get syncUrlHint =>
+      'https://cloud.example/remote.php/dav/files/me/open_maps/sync.enc';
+
+  @override
+  String get syncFolderTitle => 'Create the file in the folder?';
+
+  @override
+  String syncFolderBody(String name, String url) {
+    return 'The address points to a folder. Should the sync file be created there as $name?\n\n$url';
+  }
+
+  @override
+  String get syncFolderConfirm => 'Create file';
+
+  @override
+  String get syncUsernameLabel => 'User';
+
+  @override
+  String get syncUsernameHint =>
+      'Nextcloud: the login name (often the email address), not the user name from the path.';
+
+  @override
+  String get syncPasswordLabel => 'App password';
+
+  @override
+  String get syncPasswordHint =>
+      'Create an app password in Nextcloud under Settings → Security; not your login password.';
+
+  @override
+  String get syncCredentialsMissing => 'Please enter user and app password.';
+
+  @override
+  String get syncIncludeIdentity => 'Sync the Mangrove ID too';
+
+  @override
+  String get syncIncludeIdentityHint =>
+      'The wrapped signing key travels along, so a new device needs no backup file. The Mangrove passphrase is still required to sign; two different IDs ask first.';
+
+  @override
+  String get syncAuto => 'Sync after every change';
+
+  @override
+  String get syncAutoHint =>
+      'Shortly after the last write. If conflicts appear, the run stops without overwriting anything; the button below asks then.';
+
+  @override
+  String get syncSave => 'Save credentials';
+
+  @override
+  String get syncCheck => 'Test connection';
+
+  @override
+  String get syncNow => 'Sync now';
+
+  @override
+  String get syncForget => 'Delete credentials';
+
+  @override
+  String get syncSaved => 'Credentials saved.';
+
+  @override
+  String get syncCheckFound => 'Reachable. The sync file is already there.';
+
+  @override
+  String get syncCheckEmpty =>
+      'Reachable. The sync file will be created on the first run.';
+
+  @override
+  String get syncNever => 'Never synced yet.';
+
+  @override
+  String syncLast(String at) {
+    return 'Last synced: $at';
+  }
+
+  @override
+  String get syncBusy => 'Syncing …';
+
+  @override
+  String get syncCanceled => 'Cancelled; nothing was written.';
+
+  @override
+  String syncFailed(String reason) {
+    return 'Sync failed: $reason';
+  }
+
+  @override
+  String syncPending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count open conflicts',
+      one: 'one open conflict',
+    );
+    return 'Sync paused: $_temp0. Tap “Sync now”.';
+  }
+
+  @override
+  String syncResultPlaces(int added, int updated) {
+    return 'Places: $added new, $updated taken over.';
+  }
+
+  @override
+  String syncResultLists(int added, int updated) {
+    return 'Lists: $added new, $updated taken over.';
+  }
+
+  @override
+  String syncResultReports(int added, int updated) {
+    return 'Reports: $added new, $updated taken over.';
+  }
+
+  @override
+  String syncResultFields(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fields merged.',
+      one: 'One field merged.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncResultCopies(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count conflict copies created.',
+      one: 'One conflict copy created.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncResultSettings(String keys) {
+    return 'Settings changed on both sides, local value kept: $keys';
+  }
+
+  @override
+  String get syncResultIdentityFrom => 'Mangrove ID taken from sync.';
+
+  @override
+  String get syncResultIdentityTo => 'Mangrove ID uploaded.';
+
+  @override
+  String get syncResultIdentityOff => 'Mangrove ID is not synced.';
+
+  @override
+  String get syncPassphraseTitle => 'Sync passphrase';
+
+  @override
+  String syncPassphraseBody(int min) {
+    return 'It encrypts the sync file. On the first run you set it here; enter the same one on every other device. At least $min characters. It is not the Mangrove passphrase – that one is still needed to unlock the signing key.';
+  }
+
+  @override
+  String get syncPassphraseLabel => 'Sync passphrase';
+
+  @override
+  String get syncCopySuffix => ' (conflict)';
+
+  @override
+  String get syncConflictTitle => 'Resolve conflict';
+
+  @override
+  String syncConflictIntro(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count entries were changed on both devices. Choose per entry which version applies.',
+      one: 'One entry was changed on both devices. Choose which version applies.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncConflictNewest => 'Newer version everywhere';
+
+  @override
+  String get syncConflictApply => 'Apply and sync';
+
+  @override
+  String get syncConflictNoBase =>
+      'Present on both devices, but without a common state. Which version should apply?';
+
+  @override
+  String get syncConflictLocal => 'This device';
+
+  @override
+  String get syncConflictServer => 'Sync';
+
+  @override
+  String get syncConflictKeepBoth => 'Keep both';
+
+  @override
+  String get syncConflictKeepBothHint =>
+      'The other version stays as a copy “(conflict)”.';
+
+  @override
+  String get syncConflictNothing => '—';
+
+  @override
+  String get syncBackupFailed => 'Backup was not written.';
+
+  @override
+  String get syncIdentityTitle => 'Two different Mangrove IDs';
+
+  @override
+  String syncIdentityBody(String local, String remote) {
+    return 'This device: $local\nIn sync: $remote\nIDs cannot be merged. Choose which one applies.';
+  }
+
+  @override
+  String get syncIdentityBackup => 'Back up first';
+
+  @override
+  String get syncIdentityBackedUp => 'Backup written.';
+
+  @override
+  String get syncIdentityWarning =>
+      'The local key is replaced. Without a backup it is lost for good.';
+
+  @override
+  String get syncIdentityUseRemote => 'Take the ID from sync';
+
+  @override
+  String get syncIdentityUseRemoteHint =>
+      'Replaces the local key. Reviews signed with the old key can no longer be changed here; they stay readable at Mangrove.';
+
+  @override
+  String get syncIdentityUseLocal => 'Keep the local ID and upload it';
+
+  @override
+  String get syncIdentityUseLocalHint =>
+      'Overwrites the ID in sync. Other devices will ask again on their next run.';
+
+  @override
+  String get syncIdentityExclude => 'Do not sync the ID';
+
+  @override
+  String get syncIdentityExcludeHint =>
+      'Places, lists and settings keep syncing; the ID stays on this device.';
+
+  @override
+  String get syncForgetTitle => 'Delete credentials?';
+
+  @override
+  String get syncForgetBody =>
+      'Address, user and app password are removed from this device. The sync file on the server is left as it is.';
+
+  @override
+  String get syncFieldName => 'Name';
+
+  @override
+  String get syncFieldNote => 'Note';
+
+  @override
+  String get syncFieldRating => 'Stars';
+
+  @override
+  String get syncFieldVisited => 'Visited';
+
+  @override
+  String get syncFieldList => 'Folder';
+
+  @override
+  String get syncFieldCategory => 'Category';
+
+  @override
+  String get syncFieldAddress => 'Address';
+
+  @override
+  String get syncFieldWebsite => 'Website';
+
+  @override
+  String get syncFieldPhone => 'Phone';
+
+  @override
+  String get syncFieldHours => 'Opening hours';
+
+  @override
+  String get syncFieldImages => 'Images';
+
+  @override
+  String get syncFieldTags => 'Tags';
+
+  @override
+  String get syncFieldHidden => 'Hidden on map';
+
+  @override
+  String get syncFieldSort => 'Order';
 }
