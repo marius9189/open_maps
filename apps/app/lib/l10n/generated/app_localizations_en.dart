@@ -766,6 +766,24 @@ class AppLocalizationsEn extends AppLocalizations {
       'This place is not in OpenStreetMap. The review appears as a Mangrove review point, not as an OSM POI.';
 
   @override
+  String get publishOsmChecking =>
+      'Checking whether this place is in OpenStreetMap …';
+
+  @override
+  String publishOsmLinked(String name) {
+    return 'Will be assigned to the OSM POI “$name”.';
+  }
+
+  @override
+  String get publishNewPoint => 'New point';
+
+  @override
+  String get publishAdoptOsm => 'Publish at the POI';
+
+  @override
+  String get publishAdoptReview => 'Publish there';
+
+  @override
   String get publishPlaceNameLabel => 'Place name';
 
   @override
@@ -777,7 +795,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String publishDuplicateOsmBody(String name) {
-    return '“$name” already exists here as an OSM POI. Better review it there instead of creating a second point.';
+    return '“$name” already exists here as an OSM POI. Should the review go there instead of creating a second point?';
   }
 
   @override
@@ -785,7 +803,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String publishDuplicateReviewBody(String name) {
-    return 'There is already a Mangrove review for “$name” here. Another one would create a second review point.';
+    return 'There is already a Mangrove review for “$name” here. Should your review go there instead of creating a second point?';
   }
 
   @override

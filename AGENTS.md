@@ -45,6 +45,10 @@ Kurz gehalten. Jede Zeile steht hier, weil sie schon einmal schiefgegangen ist.
 - Private Bewertung (`Place.myRating`/`note`) und veröffentlichte Bewertung
   (`PublishedReviewStore`, nach Subjekt) bleiben getrennt; keine Seite
   überschreibt die andere.
+- **Das Bewertungssubjekt kommt aus `resolveReviewSubject`**, nicht direkt aus
+  `Place.geo`: Wo OSM den Ort kennt, gelten OSM-Punkt und -Name, sonst der Ort.
+  Sonst bekommt derselbe POI je nach Kachel-Tap, Suche oder gespeichertem Ort
+  ein eigenes `geo:`-Subjekt und damit einen zweiten Bewertungspunkt.
 - Löschen heißt markieren (`deletedAt`), nicht entfernen – Sync bleibt möglich.
 - **Jede neue Art von Nutzerdaten oder Einstellung gehört in Export und Import.**
   Wer ein Feld, eine Liste, einen Speicher oder eine Einstellung ergänzt, zieht

@@ -1460,6 +1460,36 @@ abstract class AppLocalizations {
   /// **'Dieser Ort ist nicht in OpenStreetMap. Die Bewertung erscheint als Mangrove-Bewertungspunkt, nicht als OSM-POI.'**
   String get publishNotOsmHint;
 
+  /// No description provided for @publishOsmChecking.
+  ///
+  /// In de, this message translates to:
+  /// **'Prüfe, ob es den Ort in OpenStreetMap gibt …'**
+  String get publishOsmChecking;
+
+  /// No description provided for @publishOsmLinked.
+  ///
+  /// In de, this message translates to:
+  /// **'Wird dem OSM-POI „{name}“ zugeordnet.'**
+  String publishOsmLinked(String name);
+
+  /// No description provided for @publishNewPoint.
+  ///
+  /// In de, this message translates to:
+  /// **'Neuer Punkt'**
+  String get publishNewPoint;
+
+  /// No description provided for @publishAdoptOsm.
+  ///
+  /// In de, this message translates to:
+  /// **'Beim POI veröffentlichen'**
+  String get publishAdoptOsm;
+
+  /// No description provided for @publishAdoptReview.
+  ///
+  /// In de, this message translates to:
+  /// **'Dort veröffentlichen'**
+  String get publishAdoptReview;
+
   /// No description provided for @publishPlaceNameLabel.
   ///
   /// In de, this message translates to:
@@ -1481,7 +1511,7 @@ abstract class AppLocalizations {
   /// No description provided for @publishDuplicateOsmBody.
   ///
   /// In de, this message translates to:
-  /// **'„{name}“ gibt es hier schon als OSM-POI. Am besten dort bewerten, statt einen zweiten Punkt anzulegen.'**
+  /// **'„{name}“ gibt es hier schon als OSM-POI. Soll die Bewertung dort erscheinen, statt einen zweiten Punkt anzulegen?'**
   String publishDuplicateOsmBody(String name);
 
   /// No description provided for @publishDuplicateReviewTitle.
@@ -1493,7 +1523,7 @@ abstract class AppLocalizations {
   /// No description provided for @publishDuplicateReviewBody.
   ///
   /// In de, this message translates to:
-  /// **'Zu „{name}“ gibt es hier bereits eine Mangrove-Bewertung. Eine weitere würde einen zweiten Bewertungspunkt erzeugen.'**
+  /// **'Zu „{name}“ gibt es hier bereits eine Mangrove-Bewertung. Soll deine Bewertung dort erscheinen, statt einen zweiten Punkt anzulegen?'**
   String publishDuplicateReviewBody(String name);
 
   /// No description provided for @publishDuplicateContinue.

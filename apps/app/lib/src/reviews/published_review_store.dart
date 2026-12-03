@@ -53,6 +53,40 @@ class PublishedReviewStore extends ChangeNotifier {
 
   PublishedReview? forSubject(String subject) => _bySubject[subject];
 
+  /// Die eigene Bewertung an dieser Stelle, auch wenn ihr Subjekt anders
+  /// geschrieben ist: normalisierter Name und Nähe entscheiden. Fängt
+  /// Bewertungen, die vor der gemeinsamen Subjekt-Auflösung unter einem
+  /// Kachel-Punkt oder einer anderen Schreibweise veröffentlicht wurden.
+  ///
+  /// Ein abweichender Name muss enger liegen (60 % von [withinMeters]):
+  /// „REWE" und „REWE City" sollen nicht zwei benachbarte Filialen
+  /// zusammenziehen.
+  PublishedReview? forPlace(
+    GeoPoint point,
+    String name, {
+    double withinMeters = 50,
+  }) {
+    final needle = normalizeSearchText(name);
+    if (needle.isEmpty) return null;
+    PublishedReview? best;
+    var bestDistance = double.infinity;
+    for (final record in _bySubject.values) {
+      if (record.isDeleted) continue;
+      final geo = GeoUri.tryParse(record.subject);
+      final reviewName = geo?.query?.trim();
+      if (geo == null || reviewName == null || reviewName.isEmpty) continue;
+      final exact = normalizeSearchText(reviewName) == needle;
+      if (!exact && !namesLikelySamePlace(reviewName, name)) continue;
+      final distance = distanceMeters(point, GeoPoint(geo.lat, geo.lon));
+      if (distance >= (exact ? withinMeters : withinMeters * 0.6)) continue;
+      if (distance < bestDistance) {
+        best = record;
+        bestDistance = distance;
+      }
+    }
+    return best;
+  }
+
   /// Alle bekannten Bewertungen, nach Subjekt.
   Iterable<PublishedReview> get all => _bySubject.values;
 
@@ -81,15 +115,17 @@ class PublishedReviewStore extends ChangeNotifier {
         publishedAt: same ? existing.publishedAt : review.createdAt,
         editedAt: same ? existing.editedAt : null,
       );
-      if (same && existing.differsFrom(
+      if (same &&
+          existing.differsFrom(
             rating: record.rating,
             opinion: record.opinion,
             images: record.images,
           )) {
         // Inhalt geändert, seit wir ihn zuletzt gesehen haben: die Uhr der
         // Bewertung wandert mit, die der Veröffentlichung bleibt.
-        _bySubject[review.subject] =
-            record.copyWith(editedAt: DateTime.now().toUtc());
+        _bySubject[review.subject] = record.copyWith(
+          editedAt: DateTime.now().toUtc(),
+        );
       } else {
         _bySubject[review.subject] = record;
       }
