@@ -96,8 +96,10 @@ Die Adresse ist zugleich der Speicherort: ein Wechsel der URL (anderer Host,
 Vorschau) bringt leere Orte, Schlüssel und Einstellungen, vorher exportieren.
 Deployt wird nur `master`; Zwischenstände prüft man lokal oder mit
 „Run workflow" für einen Branch. Pages für ein privates Repo gäbe es nur mit
-Pro, deshalb ist das Repo öffentlich. Ein Lauf, der Pages noch nicht kennt,
-schaltet es selbst frei (`configure-pages` mit `enablement: true`).
+Pro, deshalb ist das Repo öffentlich. Einmalig von Hand einschalten:
+Settings → Pages → Source „GitHub Actions" – der Workflow kann das nicht
+selbst, weil `GITHUB_TOKEN` keine Berechtigung zum Anlegen einer Pages-Site
+hat (`Resource not accessible by integration`).
 
 **Prüfen.** DevTools → Application → Service Workers (aktiv), dann Network →
 Offline und neu laden. Auf dem iPhone: „Zum Home-Bildschirm", Flugmodus, App
