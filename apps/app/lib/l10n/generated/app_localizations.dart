@@ -836,6 +836,12 @@ abstract class AppLocalizations {
   /// **'Noch keine Bewertung bei Mangrove.'**
   String get noReviews;
 
+  /// No description provided for @reviewAnonymous.
+  ///
+  /// In de, this message translates to:
+  /// **'Anonym'**
+  String get reviewAnonymous;
+
   /// No description provided for @mangroveSource.
   ///
   /// In de, this message translates to:
@@ -2261,7 +2267,7 @@ abstract class AppLocalizations {
   /// No description provided for @nicknameExplain.
   ///
   /// In de, this message translates to:
-  /// **'Der Nickname wird beim Veröffentlichen als Name an die Bewertungen auf Mangrove mitgeschickt und steht dort öffentlich neben deinen Sternen. Er gilt für alle Bewertungen dieser App. Ohne Nickname erscheint stattdessen die Herkunft der App.'**
+  /// **'Der Nickname wird beim Veröffentlichen als Name an die Bewertungen auf Mangrove mitgeschickt und steht dort öffentlich neben deinen Sternen. Er gilt für alle Bewertungen dieser App. Ohne Nickname erscheint die Bewertung als anonym.'**
   String get nicknameExplain;
 
   /// No description provided for @nicknameLabel.
@@ -2273,7 +2279,7 @@ abstract class AppLocalizations {
   /// No description provided for @nicknameHint.
   ///
   /// In de, this message translates to:
-  /// **'leer lassen für keinen Namen'**
+  /// **'leer lassen für anonym'**
   String get nicknameHint;
 
   /// No description provided for @nicknameSaved.
@@ -2291,7 +2297,7 @@ abstract class AppLocalizations {
   /// No description provided for @publishConsentUnnamed.
   ///
   /// In de, this message translates to:
-  /// **'Ohne Nickname erscheint als Name die Herkunft dieser App.'**
+  /// **'Ohne Nickname erscheint die Bewertung als anonym.'**
   String get publishConsentUnnamed;
 
   /// No description provided for @backupFailed.
@@ -2315,7 +2321,7 @@ abstract class AppLocalizations {
   /// No description provided for @publishConsentBody.
   ///
   /// In de, this message translates to:
-  /// **'Was in dieser Karte steht, wird mit deinem Schlüssel signiert und öffentlich eingereicht. Deine private Bewertung oben bleibt unberührt.\n\nBilder in dieser Karte gehen an Mangroves Dateidienst und sind danach öffentlich. Vor dem Hochladen werden sie neu geschrieben; dabei fallen alle Metadaten weg (EXIF, GPS, Kamera, Aufnahmezeit).\n\nLizenz: CC BY-SA 4.0. Andere dürfen die Bewertung weiterverwenden, auch kommerziell, wenn sie die Quelle nennen und Bearbeitungen unter derselben Lizenz teilen. Mangrove lässt nur CC BY 4.0, CC BY-SA 4.0 und CC BY-SA 3.0 zu.\n\nUnter demselben Schlüssel erscheinen deine weiteren Bewertungen als eine Person. Löschen entfernt sie später bei Mangrove, nicht aber aus Kopien, die andere schon geladen haben.'**
+  /// **'Was in dieser Karte steht, wird mit deinem Schlüssel signiert und öffentlich eingereicht. Deine private Bewertung oben bleibt unberührt.\n\nBilder in dieser Karte gehen an Mangroves Dateidienst und sind danach öffentlich. Vor dem Hochladen werden sie neu geschrieben; dabei fallen alle Metadaten weg (EXIF, GPS, Kamera, Aufnahmezeit).\n\nLizenz: CC BY-SA 4.0. Andere dürfen die Bewertung weiterverwenden, auch kommerziell, wenn sie die Quelle nennen und Bearbeitungen unter derselben Lizenz teilen.\n\nUnter demselben Schlüssel erscheinen deine weiteren Bewertungen als eine Person. Löschen entfernt sie später bei Mangrove, nicht aber aus Kopien, die andere schon geladen haben.'**
   String get publishConsentBody;
 
   /// No description provided for @publishConsentAccept.

@@ -51,7 +51,7 @@ void main() {
     expect(parsed.single.rating, closeTo(3.4, 0.001));
   });
 
-  test('nimmt den Nickname als Autor, sonst die Herkunft der App', () async {
+  test('nimmt den Nickname als Autor, sonst ist die Bewertung anonym', () async {
     final source = MangroveReviewSource(
       client: MockClient(
         (request) async => http.Response(
@@ -86,7 +86,7 @@ void main() {
     final parsed = await source.forSubject('geo:52.37,9.73?q=Caf%C3%A9&u=25');
     expect(parsed.map((r) => r.author).toList(), [
       'Ada',
-      'https://karte.example',
+      null,
     ]);
   });
 

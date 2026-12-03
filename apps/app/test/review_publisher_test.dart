@@ -153,6 +153,31 @@ void main() {
       expect(sent!.body.split('.'), hasLength(3));
     });
 
+    test('schickt mit Nickname auch die Herkunft der App mit', () async {
+      http.Request? sent;
+      final publisher = MangrovePublisher(
+        identity: ReviewIdentity.generate(),
+        nickname: 'Ada',
+        clientId: 'https://karte.example',
+        client: MockClient((request) async {
+          sent = request;
+          return http.Response('Review is in the database.', 200);
+        }),
+      );
+
+      await publisher.publish(ReviewDraft(
+        subject: 'geo:52.37,9.73',
+        rating: 4,
+        createdAt: DateTime.now().toUtc(),
+      ));
+
+      expect(_payloadOf(sent!.body)['metadata'], {
+        'license': 'CC-BY-SA-4.0',
+        'nickname': 'Ada',
+        'client_id': 'https://karte.example',
+      });
+    });
+
     test('meldet eine Ablehnung mit dem Grund des Servers', () async {
       final publisher = MangrovePublisher(
         identity: ReviewIdentity.generate(),
@@ -586,7 +611,7 @@ void main() {
 
       await tapPublish(tester);
       expect(
-        find.text('Ohne Nickname erscheint als Name die Herkunft dieser App.'),
+        find.text('Ohne Nickname erscheint die Bewertung als anonym.'),
         findsOneWidget,
       );
     });

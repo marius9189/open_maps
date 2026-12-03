@@ -170,7 +170,10 @@ class MangroveReviewSource implements ReviewSource, ReviewCacheInvalidator, OwnR
     final rating = (payload['rating'] as num?)?.toInt();
     if (subject is! String || rating == null) return null;
     final meta = payload['metadata'] is Map ? payload['metadata'] as Map : const {};
-    final author = (meta['nickname'] as String?) ?? (meta['client_id'] as String?);
+    // Ohne Nickname ist der Autor unbekannt. `client_id` ist die Herkunft der
+    // schreibenden App und kein Name – sie gehört nicht an die Bewertung.
+    final nickname = (meta['nickname'] as String?)?.trim();
+    final author = nickname == null || nickname.isEmpty ? null : nickname;
     final iat = (payload['iat'] as num?)?.toInt();
 
     return Review(

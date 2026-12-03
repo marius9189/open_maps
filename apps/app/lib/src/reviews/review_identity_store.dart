@@ -47,7 +47,7 @@ class ReviewIdentityStore {
   }
 
   /// Der öffentliche Name an der Bewertung. Gilt für die ganze App; `null`
-  /// heißt: kein Name, dann steht dort die Herkunft der App.
+  /// heißt: kein Name, dann erscheint die Bewertung anonym.
   String? get nickname => _nickname;
 
   Future<void> setNickname(String? value) async {
