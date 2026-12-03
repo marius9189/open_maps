@@ -42,7 +42,15 @@ class GeolocatorLocationTracker implements LocationTracker {
     if (!await Geolocator.isLocationServiceEnabled()) {
       throw const LocationUnavailable('Standortdienst ist aus.');
     }
-    var permission = await Geolocator.checkPermission();
+    // Safari beantwortet `navigator.permissions.query({name: 'geolocation'})`
+    // nicht (oder immer mit „prompt"). Der Fehler darf die eigentliche Anfrage
+    // nicht verhindern – erst `getCurrentPosition` löst die Nachfrage aus.
+    LocationPermission permission;
+    try {
+      permission = await Geolocator.checkPermission();
+    } catch (_) {
+      permission = LocationPermission.unableToDetermine;
+    }
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
     }
