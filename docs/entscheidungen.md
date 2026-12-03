@@ -654,3 +654,56 @@ stehen im [README](../README.md).
   Vorschau-URL hätte einen eigenen, leeren Bestand. Pages für ein privates Repo
   gäbe es nur mit Pro, darum ist das Repo öffentlich; Schlüssel entstehen erst
   auf dem Gerät und stehen nicht im Repo.
+
+- **Sync: eigene Sync-Passphrase, kein Schlüssel aus der Identität.** Geplant
+  war HKDF über den Identitätsschlüssel. Das wäre aber ein Zirkel, sobald die
+  Mangrove-ID selbst im Sync-Dokument liegt: Das neue Gerät müsste die Datei
+  öffnen, um die ID zu bekommen, und bräuchte dafür die ID. Deshalb derselbe
+  Umschlag wie beim Export (`UserDataFile.encode`/`decode` mit Passphrase,
+  PBKDF2-HMAC-SHA256 + AES-256-GCM), ohne neue Krypto. Die Sync-Passphrase
+  liegt nur im Arbeitsspeicher und wird nach einem Neustart einmal erfragt; die
+  Zugangsdaten (Adresse, Benutzer, App-Passwort) stehen in der lokalen Ablage
+  und bewusst nicht in `UserSettings` – also nie in Export oder Import. Wird
+  statt der Datei ein Ordner eingetragen (Schrägstrich am Ende oder letztes
+  Pfadstück ohne Endung), fragt die Oberfläche und ergänzt `sync.enc`; ein
+  Ordner ist ein gültiger Einstieg, kein Fehler. Bei Nextcloud ist der
+  **Anmeldename** (oft die E-Mail) einzutragen, nicht die Benutzer-ID aus dem
+  Pfad – live geprüft.
+- **Ein Dokument, feldweiser Drei-Wege-Abgleich.** `SyncBase` merkt sich je
+  Eintrag `feld → Hash` (aus `toJson`, SHA-256), keine Werte und keine
+  Bilddaten. Nur eine Seite weicht von der Basis ab → diese Änderung gilt. Beide
+  weichen ab → der Konfliktdialog fragt je Feld (lokal, Server, beide); „beide"
+  legt die unterlegene Fassung als Kopie „(Konflikt)" an. Gibt es keinen
+  gemeinsamen Stand (etwa nach einem früheren Export/Import), fragt der ganze
+  Eintrag, statt Felder zu raten. Meldungen an OSM bleiben ganz: `state`,
+  `noteId` und `sentAt` sind ein Zustandsautomat, den Feld-Mischen in unmögliche
+  Kombinationen bringen könnte. Einstellungen werden je Schlüssel gemischt;
+  haben beide Seiten denselben Schlüssel anders gesetzt, gewinnt der lokale
+  Wert und das Ergebnis nennt ihn. Export/Import bleibt beim bisherigen
+  `UserDataMerge` (jüngere `updatedAt` gewinnt), weil dort keine Basis vorliegt.
+- **Nichts wird ohne Entscheidung geschrieben.** Der Abgleich rechnet im
+  Speicher; erst nach der Antwort (oder wenn es keinen Konflikt gibt) geht die
+  Datei mit `If-Match` zum Server und danach in die Ablage. Die Basis wandert
+  erst nach erfolgreichem `PUT`; ein `412` holt neu und mischt erneut. Der
+  automatische Lauf (Schalter „nach jeder Änderung") hält bei einem Konflikt an,
+  ohne zu schreiben, und die Statuszeile sagt es – niemand wird beim Tippen von
+  einem Dialog unterbrochen. Fehlt die Sync-Passphrase in der Sitzung, wartet
+  auch der automatische Lauf.
+- **Die Mangrove-ID reist mit, wird aber nie stillschweigend ersetzt.** Der
+  Schalter „Mangrove-ID mitsynchronisieren" ist die Vorgabe; aus heißt: weder
+  lesen noch schreiben, eine ID auf dem Server bleibt unangetastet. Lokal keine
+  ID, Server hat eine → übernehmen; umgekehrt → hochladen. Zwei verschiedene
+  IDs → Dialog mit drei Wegen: Server-ID übernehmen (mit „Erst sichern" davor und
+  Warnung), lokale ID hochladen, oder ID vom Sync ausschließen. Ein Austausch
+  bleibt sonst dem bewussten Import in den Einstellungen vorbehalten.
+- **CORS bleibt der bekannte Haken – deshalb gibt es den Sync nur in den
+  Apps.** Im Browser scheitert WebDAV an Nextcloud meist an fehlenden
+  `Access-Control-Allow-Origin`-Headern für `PUT`, `MKCOL`, `Authorization` und
+  `If-Match`; der Vorflug `OPTIONS` bekommt sogar 401, weil er keine Anmeldung
+  trägt. Safari auf dem iPhone kann man nicht umgehen (jeder Browser dort ist
+  WebKit). Deshalb ist der Abgleich an `!kIsWeb` gebunden (`syncSupported`):
+  Im Web-Bau werden Controller, Zuhörer und Einstellungsabschnitt gar nicht
+  erst angelegt; Export und Import bleiben der Weg im Browser. Ein Proxy gibt
+  es nicht, weil er die Zugangsdaten sehen würde. Für einen Web-Betrieb müsste
+  der WebDAV-Server den Vorflug beantworten und `ETag` freigeben, oder die App
+  müsste unter derselben Herkunft laufen.

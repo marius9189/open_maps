@@ -11,9 +11,11 @@ import '../reviews/published_review_store.dart';
 import '../reviews/review_identity_store.dart';
 import '../reports/reports_page.dart';
 import '../storage/backup_files.dart';
+import '../sync/sync_controller.dart';
 import '../widgets/progress_dialog.dart';
 import '../widgets/smooth_size.dart';
 import 'services_page.dart';
+import 'sync_page.dart';
 
 /// Womit das Einstellungsblatt öffnet.
 enum SettingsStart {
@@ -44,6 +46,7 @@ Future<void> showSettings({
   bool wikiNameSearch = true,
   ValueChanged<bool>? onWikiNameSearchChanged,
   BackupFiles files = const BrowserBackupFiles(),
+  SyncController? sync,
   SettingsStart start = SettingsStart.overview,
 }) {
   return showModalBottomSheet<void>(
@@ -63,6 +66,7 @@ Future<void> showSettings({
       wikiNameSearch: wikiNameSearch,
       onWikiNameSearchChanged: onWikiNameSearchChanged,
       files: files,
+      sync: sync,
       start: start,
     ),
   );
@@ -75,6 +79,7 @@ class _SettingsSheet extends StatefulWidget {
     this.state,
     this.published,
     this.source,
+    this.sync,
     this.locale,
     this.onLocaleChanged,
     this.wikiNearby = true,
@@ -97,6 +102,9 @@ class _SettingsSheet extends StatefulWidget {
   /// Knopf nicht.
   final PublishedReviewStore? published;
   final OwnReviewSource? source;
+
+  /// Für den WebDAV-Abgleich. Fehlt er, gibt es den Abschnitt nicht.
+  final SyncController? sync;
 
   /// Sprache der Oberfläche; ohne Rückruf gibt es den Abschnitt nicht.
   final Locale? locale;
@@ -855,6 +863,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
         _SettingsPage.services ||
         _SettingsPage.legal =>
           _SettingsPage.app,
+        _SettingsPage.sync => _SettingsPage.data,
         _SettingsPage.reports || _SettingsPage.osm => _SettingsPage.openStreetMap,
         _ => null,
       };
@@ -976,6 +985,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
       _SettingsPage.openStreetMap => l10n.settingsOsmGroupTitle,
       _SettingsPage.mangrove => l10n.settingsMangroveTitle,
       _SettingsPage.data => l10n.settingsDataTitle,
+      _SettingsPage.sync => l10n.settingsSyncTitle,
       _SettingsPage.reports => l10n.settingsReportsTitle,
       _SettingsPage.osm => l10n.settingsOsmTitle,
       _SettingsPage.services => l10n.settingsServicesTitle,
@@ -988,6 +998,11 @@ class _SettingsSheetState extends State<_SettingsSheet> {
       _SettingsPage.openStreetMap => _buildOsmMenu(l10n),
       _SettingsPage.mangrove => _buildMangrove(theme, l10n),
       _SettingsPage.data => _buildData(theme, l10n),
+      _SettingsPage.sync => SyncPage(
+          sync: widget.sync!,
+          identity: widget.identity,
+          files: widget.files,
+        ),
       _SettingsPage.reports => ReportsPage(state: widget.state!),
       _SettingsPage.osm => _buildOsm(theme, l10n),
       _SettingsPage.services => ServicesPage(
@@ -1174,6 +1189,15 @@ class _SettingsSheetState extends State<_SettingsSheet> {
             label: Text(l10n.dataImport),
           ),
         ]),
+        if (widget.sync != null) ...[
+          const Divider(height: 24),
+          _sectionTile(
+            icon: Icons.sync,
+            title: l10n.settingsSyncTitle,
+            subtitle: l10n.settingsSyncHint,
+            page: _SettingsPage.sync,
+          ),
+        ],
       ],
     );
   }
@@ -1348,6 +1372,7 @@ enum _SettingsPage {
   services,
   language,
   legal,
+  sync,
 }
 
 /// Ergebnis des Export-Dialogs: Verschlüsselung und ob die Mangrove-ID

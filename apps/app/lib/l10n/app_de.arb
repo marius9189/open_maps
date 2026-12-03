@@ -941,5 +941,193 @@
       }
     }
   },
-  "editorSaveAndReport": "An OSM vorschlagen …"
+  "editorSaveAndReport": "An OSM vorschlagen …",
+
+  "settingsSyncTitle": "Synchronisation",
+  "settingsSyncHint": "Orte, Listen und Einstellungen über WebDAV abgleichen",
+  "syncExplain": "Der Abgleich legt eine verschlüsselte Sync-Datei in deinem WebDAV-Ziel ab. Orte, Listen, Meldungen und Einstellungen werden zusammengeführt; je Eintrag gilt die neuere Fassung. Was auf beiden Seiten geändert wurde, wird gefragt. Die Sync-Passphrase bleibt nur für diese Sitzung im Speicher, die Zugangsdaten liegen nur auf diesem Gerät und wandern nicht in Export oder Import.",
+  "syncUrlLabel": "Adresse der Sync-Datei",
+  "syncUrlHint": "https://cloud.example/remote.php/dav/files/ich/open_maps/sync.enc",
+  "syncFolderTitle": "Datei im Ordner anlegen?",
+  "syncFolderBody": "Die Adresse zeigt auf einen Ordner. Soll die Sync-Datei dort als {name} angelegt werden?\n\n{url}",
+  "@syncFolderBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "syncFolderConfirm": "Datei anlegen",
+  "syncUsernameLabel": "Benutzer",
+  "syncUsernameHint": "Nextcloud: der Anmeldename (oft die E-Mail-Adresse), nicht der Benutzername aus dem Pfad.",
+  "syncPasswordLabel": "App-Passwort",
+  "syncPasswordHint": "In Nextcloud unter Einstellungen → Sicherheit ein App-Passwort erzeugen; nicht das Anmeldepasswort.",
+  "syncCredentialsMissing": "Bitte Benutzer und App-Passwort eintragen.",
+  "syncIncludeIdentity": "Mangrove-ID mitsynchronisieren",
+  "syncIncludeIdentityHint": "Dann reist der umhüllte Signaturschlüssel mit und ein neues Gerät braucht keine Sicherungsdatei. Die Mangrove-Passphrase bleibt zum Signieren nötig; zwei verschiedene IDs fragen nach.",
+  "syncAuto": "Nach jeder Änderung synchronisieren",
+  "syncAutoHint": "Kurz nach dem letzten Schreiben. Treten Konflikte auf, hält der Lauf an, ohne etwas zu überschreiben; der Knopf unten fragt dann.",
+  "syncSave": "Zugangsdaten speichern",
+  "syncCheck": "Verbindung prüfen",
+  "syncNow": "Jetzt synchronisieren",
+  "syncForget": "Zugangsdaten löschen",
+  "syncSaved": "Zugangsdaten gespeichert.",
+  "syncCheckFound": "Erreichbar. Die Sync-Datei liegt dort schon.",
+  "syncCheckEmpty": "Erreichbar. Die Sync-Datei entsteht beim ersten Abgleich.",
+  "syncNever": "Noch nie synchronisiert.",
+  "syncLast": "Zuletzt synchronisiert: {at}",
+  "@syncLast": {
+    "placeholders": {
+      "at": {
+        "type": "String"
+      }
+    }
+  },
+  "syncBusy": "Synchronisiere …",
+  "syncCanceled": "Abgebrochen; es wurde nichts geschrieben.",
+  "syncFailed": "Abgleich fehlgeschlagen: {reason}",
+  "@syncFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "syncPending": "Sync angehalten: {count, plural, =1{ein offener Konflikt} other{{count} offene Konflikte}}. Bitte „Jetzt synchronisieren“ tippen.",
+  "@syncPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncResultPlaces": "Orte: {added} neu, {updated} übernommen.",
+  "@syncResultPlaces": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "updated": {
+        "type": "int"
+      }
+    }
+  },
+  "syncResultLists": "Listen: {added} neu, {updated} übernommen.",
+  "@syncResultLists": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "updated": {
+        "type": "int"
+      }
+    }
+  },
+  "syncResultReports": "Meldungen: {added} neu, {updated} übernommen.",
+  "@syncResultReports": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "updated": {
+        "type": "int"
+      }
+    }
+  },
+  "syncResultFields": "{count, plural, =1{Ein Feld zusammengeführt.} other{{count} Felder zusammengeführt.}}",
+  "@syncResultFields": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncResultCopies": "{count, plural, =1{Eine Konfliktkopie angelegt.} other{{count} Konfliktkopien angelegt.}}",
+  "@syncResultCopies": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncResultSettings": "Einstellungen auf beiden Seiten geändert, lokal gilt: {keys}",
+  "@syncResultSettings": {
+    "placeholders": {
+      "keys": {
+        "type": "String"
+      }
+    }
+  },
+  "syncResultIdentityFrom": "Mangrove-ID aus dem Sync übernommen.",
+  "syncResultIdentityTo": "Mangrove-ID hochgeladen.",
+  "syncResultIdentityOff": "Mangrove-ID wird nicht mit synchronisiert.",
+  "syncPassphraseTitle": "Sync-Passphrase",
+  "syncPassphraseBody": "Sie verschlüsselt die Sync-Datei. Beim ersten Abgleich legst du sie hier fest; auf jedem weiteren Gerät dieselbe eingeben. Mindestens {min} Zeichen. Sie ist nicht die Mangrove-Passphrase – die bleibt zusätzlich nötig, um den Signaturschlüssel zu entsperren.",
+  "@syncPassphraseBody": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "syncPassphraseLabel": "Sync-Passphrase",
+  "syncCopySuffix": " (Konflikt)",
+  "syncConflictTitle": "Konflikt lösen",
+  "syncConflictIntro": "{count, plural, =1{Ein Eintrag wurde auf beiden Geräten geändert. Wähle, welche Fassung gilt.} other{{count} Einträge wurden auf beiden Geräten geändert. Wähle je Eintrag, welche Fassung gilt.}}",
+  "@syncConflictIntro": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncConflictNewest": "Überall die neuere Fassung",
+  "syncConflictApply": "Übernehmen und synchronisieren",
+  "syncConflictNoBase": "Auf beiden Geräten vorhanden, aber ohne gemeinsamen Stand. Welche Fassung soll gelten?",
+  "syncConflictLocal": "Dieses Gerät",
+  "syncConflictServer": "Sync",
+  "syncConflictKeepBoth": "Beide behalten",
+  "syncConflictKeepBothHint": "Die andere Fassung bleibt als Kopie „(Konflikt)“ erhalten.",
+  "syncConflictNothing": "—",
+  "syncBackupFailed": "Sicherung nicht geschrieben.",
+  "syncIdentityTitle": "Zwei verschiedene Mangrove-IDs",
+  "syncIdentityBody": "Dieses Gerät: {local}\nIm Sync: {remote}\nEine ID lässt sich nicht zusammenführen. Wähle, welche gilt.",
+  "@syncIdentityBody": {
+    "placeholders": {
+      "local": {
+        "type": "String"
+      },
+      "remote": {
+        "type": "String"
+      }
+    }
+  },
+  "syncIdentityBackup": "Erst sichern",
+  "syncIdentityBackedUp": "Sicherung geschrieben.",
+  "syncIdentityWarning": "Der lokale Schlüssel wird ersetzt. Ohne Sicherung ist er unwiederbringlich verloren.",
+  "syncIdentityUseRemote": "ID aus dem Sync übernehmen",
+  "syncIdentityUseRemoteHint": "Ersetzt den lokalen Schlüssel. Bewertungen, die mit dem alten Schlüssel signiert wurden, lassen sich hier dann nicht mehr ändern; sie bleiben bei Mangrove lesbar.",
+  "syncIdentityUseLocal": "Lokale ID behalten und hochladen",
+  "syncIdentityUseLocalHint": "Überschreibt die ID im Sync. Andere Geräte fragen beim nächsten Abgleich erneut.",
+  "syncIdentityExclude": "ID nicht mitsynchronisieren",
+  "syncIdentityExcludeHint": "Orte, Listen und Einstellungen werden weiter abgeglichen; die ID bleibt auf diesem Gerät.",
+  "syncForgetTitle": "Zugangsdaten löschen?",
+  "syncForgetBody": "Adresse, Benutzer und App-Passwort werden von diesem Gerät entfernt. Die Sync-Datei auf dem Server bleibt, wie sie ist.",
+  "syncFieldName": "Name",
+  "syncFieldNote": "Notiz",
+  "syncFieldRating": "Sterne",
+  "syncFieldVisited": "Besucht",
+  "syncFieldList": "Ordner",
+  "syncFieldCategory": "Kategorie",
+  "syncFieldAddress": "Adresse",
+  "syncFieldWebsite": "Website",
+  "syncFieldPhone": "Telefon",
+  "syncFieldHours": "Öffnungszeiten",
+  "syncFieldImages": "Bilder",
+  "syncFieldTags": "Etiketten",
+  "syncFieldHidden": "Auf Karte ausgeblendet",
+  "syncFieldSort": "Reihenfolge"
 }

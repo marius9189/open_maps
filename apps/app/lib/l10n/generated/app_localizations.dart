@@ -3211,6 +3211,492 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'An OSM vorschlagen …'**
   String get editorSaveAndReport;
+
+  /// No description provided for @settingsSyncTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Synchronisation'**
+  String get settingsSyncTitle;
+
+  /// No description provided for @settingsSyncHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Orte, Listen und Einstellungen über WebDAV abgleichen'**
+  String get settingsSyncHint;
+
+  /// No description provided for @syncExplain.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Abgleich legt eine verschlüsselte Sync-Datei in deinem WebDAV-Ziel ab. Orte, Listen, Meldungen und Einstellungen werden zusammengeführt; je Eintrag gilt die neuere Fassung. Was auf beiden Seiten geändert wurde, wird gefragt. Die Sync-Passphrase bleibt nur für diese Sitzung im Speicher, die Zugangsdaten liegen nur auf diesem Gerät und wandern nicht in Export oder Import.'**
+  String get syncExplain;
+
+  /// No description provided for @syncUrlLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Adresse der Sync-Datei'**
+  String get syncUrlLabel;
+
+  /// No description provided for @syncUrlHint.
+  ///
+  /// In de, this message translates to:
+  /// **'https://cloud.example/remote.php/dav/files/ich/open_maps/sync.enc'**
+  String get syncUrlHint;
+
+  /// No description provided for @syncFolderTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Datei im Ordner anlegen?'**
+  String get syncFolderTitle;
+
+  /// No description provided for @syncFolderBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Adresse zeigt auf einen Ordner. Soll die Sync-Datei dort als {name} angelegt werden?\n\n{url}'**
+  String syncFolderBody(String name, String url);
+
+  /// No description provided for @syncFolderConfirm.
+  ///
+  /// In de, this message translates to:
+  /// **'Datei anlegen'**
+  String get syncFolderConfirm;
+
+  /// No description provided for @syncUsernameLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Benutzer'**
+  String get syncUsernameLabel;
+
+  /// No description provided for @syncUsernameHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Nextcloud: der Anmeldename (oft die E-Mail-Adresse), nicht der Benutzername aus dem Pfad.'**
+  String get syncUsernameHint;
+
+  /// No description provided for @syncPasswordLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'App-Passwort'**
+  String get syncPasswordLabel;
+
+  /// No description provided for @syncPasswordHint.
+  ///
+  /// In de, this message translates to:
+  /// **'In Nextcloud unter Einstellungen → Sicherheit ein App-Passwort erzeugen; nicht das Anmeldepasswort.'**
+  String get syncPasswordHint;
+
+  /// No description provided for @syncCredentialsMissing.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte Benutzer und App-Passwort eintragen.'**
+  String get syncCredentialsMissing;
+
+  /// No description provided for @syncIncludeIdentity.
+  ///
+  /// In de, this message translates to:
+  /// **'Mangrove-ID mitsynchronisieren'**
+  String get syncIncludeIdentity;
+
+  /// No description provided for @syncIncludeIdentityHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Dann reist der umhüllte Signaturschlüssel mit und ein neues Gerät braucht keine Sicherungsdatei. Die Mangrove-Passphrase bleibt zum Signieren nötig; zwei verschiedene IDs fragen nach.'**
+  String get syncIncludeIdentityHint;
+
+  /// No description provided for @syncAuto.
+  ///
+  /// In de, this message translates to:
+  /// **'Nach jeder Änderung synchronisieren'**
+  String get syncAuto;
+
+  /// No description provided for @syncAutoHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Kurz nach dem letzten Schreiben. Treten Konflikte auf, hält der Lauf an, ohne etwas zu überschreiben; der Knopf unten fragt dann.'**
+  String get syncAutoHint;
+
+  /// No description provided for @syncSave.
+  ///
+  /// In de, this message translates to:
+  /// **'Zugangsdaten speichern'**
+  String get syncSave;
+
+  /// No description provided for @syncCheck.
+  ///
+  /// In de, this message translates to:
+  /// **'Verbindung prüfen'**
+  String get syncCheck;
+
+  /// No description provided for @syncNow.
+  ///
+  /// In de, this message translates to:
+  /// **'Jetzt synchronisieren'**
+  String get syncNow;
+
+  /// No description provided for @syncForget.
+  ///
+  /// In de, this message translates to:
+  /// **'Zugangsdaten löschen'**
+  String get syncForget;
+
+  /// No description provided for @syncSaved.
+  ///
+  /// In de, this message translates to:
+  /// **'Zugangsdaten gespeichert.'**
+  String get syncSaved;
+
+  /// No description provided for @syncCheckFound.
+  ///
+  /// In de, this message translates to:
+  /// **'Erreichbar. Die Sync-Datei liegt dort schon.'**
+  String get syncCheckFound;
+
+  /// No description provided for @syncCheckEmpty.
+  ///
+  /// In de, this message translates to:
+  /// **'Erreichbar. Die Sync-Datei entsteht beim ersten Abgleich.'**
+  String get syncCheckEmpty;
+
+  /// No description provided for @syncNever.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch nie synchronisiert.'**
+  String get syncNever;
+
+  /// No description provided for @syncLast.
+  ///
+  /// In de, this message translates to:
+  /// **'Zuletzt synchronisiert: {at}'**
+  String syncLast(String at);
+
+  /// No description provided for @syncBusy.
+  ///
+  /// In de, this message translates to:
+  /// **'Synchronisiere …'**
+  String get syncBusy;
+
+  /// No description provided for @syncCanceled.
+  ///
+  /// In de, this message translates to:
+  /// **'Abgebrochen; es wurde nichts geschrieben.'**
+  String get syncCanceled;
+
+  /// No description provided for @syncFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Abgleich fehlgeschlagen: {reason}'**
+  String syncFailed(String reason);
+
+  /// No description provided for @syncPending.
+  ///
+  /// In de, this message translates to:
+  /// **'Sync angehalten: {count, plural, =1{ein offener Konflikt} other{{count} offene Konflikte}}. Bitte „Jetzt synchronisieren“ tippen.'**
+  String syncPending(int count);
+
+  /// No description provided for @syncResultPlaces.
+  ///
+  /// In de, this message translates to:
+  /// **'Orte: {added} neu, {updated} übernommen.'**
+  String syncResultPlaces(int added, int updated);
+
+  /// No description provided for @syncResultLists.
+  ///
+  /// In de, this message translates to:
+  /// **'Listen: {added} neu, {updated} übernommen.'**
+  String syncResultLists(int added, int updated);
+
+  /// No description provided for @syncResultReports.
+  ///
+  /// In de, this message translates to:
+  /// **'Meldungen: {added} neu, {updated} übernommen.'**
+  String syncResultReports(int added, int updated);
+
+  /// No description provided for @syncResultFields.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{Ein Feld zusammengeführt.} other{{count} Felder zusammengeführt.}}'**
+  String syncResultFields(int count);
+
+  /// No description provided for @syncResultCopies.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{Eine Konfliktkopie angelegt.} other{{count} Konfliktkopien angelegt.}}'**
+  String syncResultCopies(int count);
+
+  /// No description provided for @syncResultSettings.
+  ///
+  /// In de, this message translates to:
+  /// **'Einstellungen auf beiden Seiten geändert, lokal gilt: {keys}'**
+  String syncResultSettings(String keys);
+
+  /// No description provided for @syncResultIdentityFrom.
+  ///
+  /// In de, this message translates to:
+  /// **'Mangrove-ID aus dem Sync übernommen.'**
+  String get syncResultIdentityFrom;
+
+  /// No description provided for @syncResultIdentityTo.
+  ///
+  /// In de, this message translates to:
+  /// **'Mangrove-ID hochgeladen.'**
+  String get syncResultIdentityTo;
+
+  /// No description provided for @syncResultIdentityOff.
+  ///
+  /// In de, this message translates to:
+  /// **'Mangrove-ID wird nicht mit synchronisiert.'**
+  String get syncResultIdentityOff;
+
+  /// No description provided for @syncPassphraseTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Sync-Passphrase'**
+  String get syncPassphraseTitle;
+
+  /// No description provided for @syncPassphraseBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Sie verschlüsselt die Sync-Datei. Beim ersten Abgleich legst du sie hier fest; auf jedem weiteren Gerät dieselbe eingeben. Mindestens {min} Zeichen. Sie ist nicht die Mangrove-Passphrase – die bleibt zusätzlich nötig, um den Signaturschlüssel zu entsperren.'**
+  String syncPassphraseBody(int min);
+
+  /// No description provided for @syncPassphraseLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Sync-Passphrase'**
+  String get syncPassphraseLabel;
+
+  /// No description provided for @syncCopySuffix.
+  ///
+  /// In de, this message translates to:
+  /// **' (Konflikt)'**
+  String get syncCopySuffix;
+
+  /// No description provided for @syncConflictTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Konflikt lösen'**
+  String get syncConflictTitle;
+
+  /// No description provided for @syncConflictIntro.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{Ein Eintrag wurde auf beiden Geräten geändert. Wähle, welche Fassung gilt.} other{{count} Einträge wurden auf beiden Geräten geändert. Wähle je Eintrag, welche Fassung gilt.}}'**
+  String syncConflictIntro(int count);
+
+  /// No description provided for @syncConflictNewest.
+  ///
+  /// In de, this message translates to:
+  /// **'Überall die neuere Fassung'**
+  String get syncConflictNewest;
+
+  /// No description provided for @syncConflictApply.
+  ///
+  /// In de, this message translates to:
+  /// **'Übernehmen und synchronisieren'**
+  String get syncConflictApply;
+
+  /// No description provided for @syncConflictNoBase.
+  ///
+  /// In de, this message translates to:
+  /// **'Auf beiden Geräten vorhanden, aber ohne gemeinsamen Stand. Welche Fassung soll gelten?'**
+  String get syncConflictNoBase;
+
+  /// No description provided for @syncConflictLocal.
+  ///
+  /// In de, this message translates to:
+  /// **'Dieses Gerät'**
+  String get syncConflictLocal;
+
+  /// No description provided for @syncConflictServer.
+  ///
+  /// In de, this message translates to:
+  /// **'Sync'**
+  String get syncConflictServer;
+
+  /// No description provided for @syncConflictKeepBoth.
+  ///
+  /// In de, this message translates to:
+  /// **'Beide behalten'**
+  String get syncConflictKeepBoth;
+
+  /// No description provided for @syncConflictKeepBothHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Die andere Fassung bleibt als Kopie „(Konflikt)“ erhalten.'**
+  String get syncConflictKeepBothHint;
+
+  /// No description provided for @syncConflictNothing.
+  ///
+  /// In de, this message translates to:
+  /// **'—'**
+  String get syncConflictNothing;
+
+  /// No description provided for @syncBackupFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Sicherung nicht geschrieben.'**
+  String get syncBackupFailed;
+
+  /// No description provided for @syncIdentityTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Zwei verschiedene Mangrove-IDs'**
+  String get syncIdentityTitle;
+
+  /// No description provided for @syncIdentityBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Dieses Gerät: {local}\nIm Sync: {remote}\nEine ID lässt sich nicht zusammenführen. Wähle, welche gilt.'**
+  String syncIdentityBody(String local, String remote);
+
+  /// No description provided for @syncIdentityBackup.
+  ///
+  /// In de, this message translates to:
+  /// **'Erst sichern'**
+  String get syncIdentityBackup;
+
+  /// No description provided for @syncIdentityBackedUp.
+  ///
+  /// In de, this message translates to:
+  /// **'Sicherung geschrieben.'**
+  String get syncIdentityBackedUp;
+
+  /// No description provided for @syncIdentityWarning.
+  ///
+  /// In de, this message translates to:
+  /// **'Der lokale Schlüssel wird ersetzt. Ohne Sicherung ist er unwiederbringlich verloren.'**
+  String get syncIdentityWarning;
+
+  /// No description provided for @syncIdentityUseRemote.
+  ///
+  /// In de, this message translates to:
+  /// **'ID aus dem Sync übernehmen'**
+  String get syncIdentityUseRemote;
+
+  /// No description provided for @syncIdentityUseRemoteHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Ersetzt den lokalen Schlüssel. Bewertungen, die mit dem alten Schlüssel signiert wurden, lassen sich hier dann nicht mehr ändern; sie bleiben bei Mangrove lesbar.'**
+  String get syncIdentityUseRemoteHint;
+
+  /// No description provided for @syncIdentityUseLocal.
+  ///
+  /// In de, this message translates to:
+  /// **'Lokale ID behalten und hochladen'**
+  String get syncIdentityUseLocal;
+
+  /// No description provided for @syncIdentityUseLocalHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Überschreibt die ID im Sync. Andere Geräte fragen beim nächsten Abgleich erneut.'**
+  String get syncIdentityUseLocalHint;
+
+  /// No description provided for @syncIdentityExclude.
+  ///
+  /// In de, this message translates to:
+  /// **'ID nicht mitsynchronisieren'**
+  String get syncIdentityExclude;
+
+  /// No description provided for @syncIdentityExcludeHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Orte, Listen und Einstellungen werden weiter abgeglichen; die ID bleibt auf diesem Gerät.'**
+  String get syncIdentityExcludeHint;
+
+  /// No description provided for @syncForgetTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Zugangsdaten löschen?'**
+  String get syncForgetTitle;
+
+  /// No description provided for @syncForgetBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Adresse, Benutzer und App-Passwort werden von diesem Gerät entfernt. Die Sync-Datei auf dem Server bleibt, wie sie ist.'**
+  String get syncForgetBody;
+
+  /// No description provided for @syncFieldName.
+  ///
+  /// In de, this message translates to:
+  /// **'Name'**
+  String get syncFieldName;
+
+  /// No description provided for @syncFieldNote.
+  ///
+  /// In de, this message translates to:
+  /// **'Notiz'**
+  String get syncFieldNote;
+
+  /// No description provided for @syncFieldRating.
+  ///
+  /// In de, this message translates to:
+  /// **'Sterne'**
+  String get syncFieldRating;
+
+  /// No description provided for @syncFieldVisited.
+  ///
+  /// In de, this message translates to:
+  /// **'Besucht'**
+  String get syncFieldVisited;
+
+  /// No description provided for @syncFieldList.
+  ///
+  /// In de, this message translates to:
+  /// **'Ordner'**
+  String get syncFieldList;
+
+  /// No description provided for @syncFieldCategory.
+  ///
+  /// In de, this message translates to:
+  /// **'Kategorie'**
+  String get syncFieldCategory;
+
+  /// No description provided for @syncFieldAddress.
+  ///
+  /// In de, this message translates to:
+  /// **'Adresse'**
+  String get syncFieldAddress;
+
+  /// No description provided for @syncFieldWebsite.
+  ///
+  /// In de, this message translates to:
+  /// **'Website'**
+  String get syncFieldWebsite;
+
+  /// No description provided for @syncFieldPhone.
+  ///
+  /// In de, this message translates to:
+  /// **'Telefon'**
+  String get syncFieldPhone;
+
+  /// No description provided for @syncFieldHours.
+  ///
+  /// In de, this message translates to:
+  /// **'Öffnungszeiten'**
+  String get syncFieldHours;
+
+  /// No description provided for @syncFieldImages.
+  ///
+  /// In de, this message translates to:
+  /// **'Bilder'**
+  String get syncFieldImages;
+
+  /// No description provided for @syncFieldTags.
+  ///
+  /// In de, this message translates to:
+  /// **'Etiketten'**
+  String get syncFieldTags;
+
+  /// No description provided for @syncFieldHidden.
+  ///
+  /// In de, this message translates to:
+  /// **'Auf Karte ausgeblendet'**
+  String get syncFieldHidden;
+
+  /// No description provided for @syncFieldSort.
+  ///
+  /// In de, this message translates to:
+  /// **'Reihenfolge'**
+  String get syncFieldSort;
 }
 
 class _AppLocalizationsDelegate

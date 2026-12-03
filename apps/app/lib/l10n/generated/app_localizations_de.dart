@@ -1788,4 +1788,315 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get editorSaveAndReport => 'An OSM vorschlagen …';
+
+  @override
+  String get settingsSyncTitle => 'Synchronisation';
+
+  @override
+  String get settingsSyncHint =>
+      'Orte, Listen und Einstellungen über WebDAV abgleichen';
+
+  @override
+  String get syncExplain =>
+      'Der Abgleich legt eine verschlüsselte Sync-Datei in deinem WebDAV-Ziel ab. Orte, Listen, Meldungen und Einstellungen werden zusammengeführt; je Eintrag gilt die neuere Fassung. Was auf beiden Seiten geändert wurde, wird gefragt. Die Sync-Passphrase bleibt nur für diese Sitzung im Speicher, die Zugangsdaten liegen nur auf diesem Gerät und wandern nicht in Export oder Import.';
+
+  @override
+  String get syncUrlLabel => 'Adresse der Sync-Datei';
+
+  @override
+  String get syncUrlHint =>
+      'https://cloud.example/remote.php/dav/files/ich/open_maps/sync.enc';
+
+  @override
+  String get syncFolderTitle => 'Datei im Ordner anlegen?';
+
+  @override
+  String syncFolderBody(String name, String url) {
+    return 'Die Adresse zeigt auf einen Ordner. Soll die Sync-Datei dort als $name angelegt werden?\n\n$url';
+  }
+
+  @override
+  String get syncFolderConfirm => 'Datei anlegen';
+
+  @override
+  String get syncUsernameLabel => 'Benutzer';
+
+  @override
+  String get syncUsernameHint =>
+      'Nextcloud: der Anmeldename (oft die E-Mail-Adresse), nicht der Benutzername aus dem Pfad.';
+
+  @override
+  String get syncPasswordLabel => 'App-Passwort';
+
+  @override
+  String get syncPasswordHint =>
+      'In Nextcloud unter Einstellungen → Sicherheit ein App-Passwort erzeugen; nicht das Anmeldepasswort.';
+
+  @override
+  String get syncCredentialsMissing =>
+      'Bitte Benutzer und App-Passwort eintragen.';
+
+  @override
+  String get syncIncludeIdentity => 'Mangrove-ID mitsynchronisieren';
+
+  @override
+  String get syncIncludeIdentityHint =>
+      'Dann reist der umhüllte Signaturschlüssel mit und ein neues Gerät braucht keine Sicherungsdatei. Die Mangrove-Passphrase bleibt zum Signieren nötig; zwei verschiedene IDs fragen nach.';
+
+  @override
+  String get syncAuto => 'Nach jeder Änderung synchronisieren';
+
+  @override
+  String get syncAutoHint =>
+      'Kurz nach dem letzten Schreiben. Treten Konflikte auf, hält der Lauf an, ohne etwas zu überschreiben; der Knopf unten fragt dann.';
+
+  @override
+  String get syncSave => 'Zugangsdaten speichern';
+
+  @override
+  String get syncCheck => 'Verbindung prüfen';
+
+  @override
+  String get syncNow => 'Jetzt synchronisieren';
+
+  @override
+  String get syncForget => 'Zugangsdaten löschen';
+
+  @override
+  String get syncSaved => 'Zugangsdaten gespeichert.';
+
+  @override
+  String get syncCheckFound => 'Erreichbar. Die Sync-Datei liegt dort schon.';
+
+  @override
+  String get syncCheckEmpty =>
+      'Erreichbar. Die Sync-Datei entsteht beim ersten Abgleich.';
+
+  @override
+  String get syncNever => 'Noch nie synchronisiert.';
+
+  @override
+  String syncLast(String at) {
+    return 'Zuletzt synchronisiert: $at';
+  }
+
+  @override
+  String get syncBusy => 'Synchronisiere …';
+
+  @override
+  String get syncCanceled => 'Abgebrochen; es wurde nichts geschrieben.';
+
+  @override
+  String syncFailed(String reason) {
+    return 'Abgleich fehlgeschlagen: $reason';
+  }
+
+  @override
+  String syncPending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count offene Konflikte',
+      one: 'ein offener Konflikt',
+    );
+    return 'Sync angehalten: $_temp0. Bitte „Jetzt synchronisieren“ tippen.';
+  }
+
+  @override
+  String syncResultPlaces(int added, int updated) {
+    return 'Orte: $added neu, $updated übernommen.';
+  }
+
+  @override
+  String syncResultLists(int added, int updated) {
+    return 'Listen: $added neu, $updated übernommen.';
+  }
+
+  @override
+  String syncResultReports(int added, int updated) {
+    return 'Meldungen: $added neu, $updated übernommen.';
+  }
+
+  @override
+  String syncResultFields(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Felder zusammengeführt.',
+      one: 'Ein Feld zusammengeführt.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncResultCopies(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Konfliktkopien angelegt.',
+      one: 'Eine Konfliktkopie angelegt.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncResultSettings(String keys) {
+    return 'Einstellungen auf beiden Seiten geändert, lokal gilt: $keys';
+  }
+
+  @override
+  String get syncResultIdentityFrom => 'Mangrove-ID aus dem Sync übernommen.';
+
+  @override
+  String get syncResultIdentityTo => 'Mangrove-ID hochgeladen.';
+
+  @override
+  String get syncResultIdentityOff =>
+      'Mangrove-ID wird nicht mit synchronisiert.';
+
+  @override
+  String get syncPassphraseTitle => 'Sync-Passphrase';
+
+  @override
+  String syncPassphraseBody(int min) {
+    return 'Sie verschlüsselt die Sync-Datei. Beim ersten Abgleich legst du sie hier fest; auf jedem weiteren Gerät dieselbe eingeben. Mindestens $min Zeichen. Sie ist nicht die Mangrove-Passphrase – die bleibt zusätzlich nötig, um den Signaturschlüssel zu entsperren.';
+  }
+
+  @override
+  String get syncPassphraseLabel => 'Sync-Passphrase';
+
+  @override
+  String get syncCopySuffix => ' (Konflikt)';
+
+  @override
+  String get syncConflictTitle => 'Konflikt lösen';
+
+  @override
+  String syncConflictIntro(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count Einträge wurden auf beiden Geräten geändert. Wähle je Eintrag, welche Fassung gilt.',
+      one: 'Ein Eintrag wurde auf beiden Geräten geändert. Wähle, welche Fassung gilt.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncConflictNewest => 'Überall die neuere Fassung';
+
+  @override
+  String get syncConflictApply => 'Übernehmen und synchronisieren';
+
+  @override
+  String get syncConflictNoBase =>
+      'Auf beiden Geräten vorhanden, aber ohne gemeinsamen Stand. Welche Fassung soll gelten?';
+
+  @override
+  String get syncConflictLocal => 'Dieses Gerät';
+
+  @override
+  String get syncConflictServer => 'Sync';
+
+  @override
+  String get syncConflictKeepBoth => 'Beide behalten';
+
+  @override
+  String get syncConflictKeepBothHint =>
+      'Die andere Fassung bleibt als Kopie „(Konflikt)“ erhalten.';
+
+  @override
+  String get syncConflictNothing => '—';
+
+  @override
+  String get syncBackupFailed => 'Sicherung nicht geschrieben.';
+
+  @override
+  String get syncIdentityTitle => 'Zwei verschiedene Mangrove-IDs';
+
+  @override
+  String syncIdentityBody(String local, String remote) {
+    return 'Dieses Gerät: $local\nIm Sync: $remote\nEine ID lässt sich nicht zusammenführen. Wähle, welche gilt.';
+  }
+
+  @override
+  String get syncIdentityBackup => 'Erst sichern';
+
+  @override
+  String get syncIdentityBackedUp => 'Sicherung geschrieben.';
+
+  @override
+  String get syncIdentityWarning =>
+      'Der lokale Schlüssel wird ersetzt. Ohne Sicherung ist er unwiederbringlich verloren.';
+
+  @override
+  String get syncIdentityUseRemote => 'ID aus dem Sync übernehmen';
+
+  @override
+  String get syncIdentityUseRemoteHint =>
+      'Ersetzt den lokalen Schlüssel. Bewertungen, die mit dem alten Schlüssel signiert wurden, lassen sich hier dann nicht mehr ändern; sie bleiben bei Mangrove lesbar.';
+
+  @override
+  String get syncIdentityUseLocal => 'Lokale ID behalten und hochladen';
+
+  @override
+  String get syncIdentityUseLocalHint =>
+      'Überschreibt die ID im Sync. Andere Geräte fragen beim nächsten Abgleich erneut.';
+
+  @override
+  String get syncIdentityExclude => 'ID nicht mitsynchronisieren';
+
+  @override
+  String get syncIdentityExcludeHint =>
+      'Orte, Listen und Einstellungen werden weiter abgeglichen; die ID bleibt auf diesem Gerät.';
+
+  @override
+  String get syncForgetTitle => 'Zugangsdaten löschen?';
+
+  @override
+  String get syncForgetBody =>
+      'Adresse, Benutzer und App-Passwort werden von diesem Gerät entfernt. Die Sync-Datei auf dem Server bleibt, wie sie ist.';
+
+  @override
+  String get syncFieldName => 'Name';
+
+  @override
+  String get syncFieldNote => 'Notiz';
+
+  @override
+  String get syncFieldRating => 'Sterne';
+
+  @override
+  String get syncFieldVisited => 'Besucht';
+
+  @override
+  String get syncFieldList => 'Ordner';
+
+  @override
+  String get syncFieldCategory => 'Kategorie';
+
+  @override
+  String get syncFieldAddress => 'Adresse';
+
+  @override
+  String get syncFieldWebsite => 'Website';
+
+  @override
+  String get syncFieldPhone => 'Telefon';
+
+  @override
+  String get syncFieldHours => 'Öffnungszeiten';
+
+  @override
+  String get syncFieldImages => 'Bilder';
+
+  @override
+  String get syncFieldTags => 'Etiketten';
+
+  @override
+  String get syncFieldHidden => 'Auf Karte ausgeblendet';
+
+  @override
+  String get syncFieldSort => 'Reihenfolge';
 }

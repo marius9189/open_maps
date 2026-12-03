@@ -127,9 +127,12 @@ bool _fromEditable(web.Event event) {
 /// Eingabefelder behalten ihr eigenes Kontextmenü (Einfügen, Rechtschreibung).
 bool _isEditable(web.EventTarget? target) {
   if (target == null) return false;
-  if (target is! web.Element) return false;
-  final tag = target.tagName.toUpperCase();
+  // `is` funktioniert für JS-Interop-Typen nicht (unter Wasm prüft es nicht den
+  // dahinterliegenden JS-Typ); `isA` entspricht `instanceof`.
+  if (!target.isA<web.Element>()) return false;
+  final element = target as web.Element;
+  final tag = element.tagName.toUpperCase();
   if (tag == 'INPUT' || tag == 'TEXTAREA' || tag == 'SELECT') return true;
-  final editable = target.getAttribute('contenteditable');
+  final editable = element.getAttribute('contenteditable');
   return editable != null && editable != 'false';
 }
