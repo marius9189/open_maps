@@ -155,6 +155,9 @@ class _PlaceEditorState extends State<_PlaceEditor> {
   Place? _persisted;
   bool _savedAsDuplicate = false;
 
+  /// Vollständige OSM-Kennung, sobald der Bewertungsblock sie aufgelöst hat.
+  String? _resolvedRef;
+
   /// Vergleichsstand für „gibt es ungespeicherte Eingaben?“. Wird nach jedem
   /// Speichern (auch aus dem Mangrove-Block) nachgezogen.
   late String _baseName;
@@ -191,6 +194,7 @@ class _PlaceEditorState extends State<_PlaceEditor> {
     _visited = existing?.visited ?? false;
     _draftId = existing?.id ?? newId();
     _draftCreatedAt = existing?.createdAt ?? DateTime.now().toUtc();
+    _resolvedRef = existing?.sourceRef ?? widget.initialSourceRef;
     _rememberBaseline();
   }
 
@@ -262,7 +266,7 @@ class _PlaceEditorState extends State<_PlaceEditor> {
           updatedAt: _draftCreatedAt,
         );
     final note = _note.text.trim();
-    return base.copyWith(
+    final place = base.copyWith(
       name: name.isEmpty ? base.name : name,
       categoryId: _category,
       note: note.isEmpty ? null : note,
@@ -274,6 +278,9 @@ class _PlaceEditorState extends State<_PlaceEditor> {
       phone: _text(_phone),
       openingHours: _text(_hours),
     );
+    final ref = _resolvedRef;
+    if (!isCompleteOsmRef(ref) || place.sourceRef == ref) return place;
+    return place.copyWith(sourceRef: ref);
   }
 
   /// Speichert den aktuellen Stand, ohne den Editor zu schließen. Wird auch
@@ -646,6 +653,14 @@ class _PlaceEditorState extends State<_PlaceEditor> {
                 onWikiNameSearchChanged: widget.state.setWikiNameSearch,
                 ensurePlace: _persist,
                 validatePlace: _validateForPublish,
+                onOsmRef: (ref) {
+                  if (!mounted ||
+                      !isCompleteOsmRef(ref) ||
+                      ref == _resolvedRef) {
+                    return;
+                  }
+                  setState(() => _resolvedRef = ref);
+                },
                 onWritten: _forgetCachedReviews,
               ),
             ],

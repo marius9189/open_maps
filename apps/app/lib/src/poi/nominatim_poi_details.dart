@@ -148,8 +148,15 @@ class NominatimPoiDetailsSource implements PoiDetailsSource {
         ? rawId.toInt()
         : int.tryParse(rawId?.toString() ?? '');
 
+    double? coord(Object? value) {
+      if (value is num) return value.toDouble();
+      return double.tryParse(value?.toString() ?? '');
+    }
+
     return PoiDetails(
       name: text(json['name']),
+      lat: coord(json['lat']),
+      lon: coord(json['lon']),
       description: text(extras['description']),
       street: text(address['road']) ?? text(address['pedestrian']),
       houseNumber: text(address['house_number']),

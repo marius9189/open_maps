@@ -1,3 +1,5 @@
+import '../geo.dart';
+
 /// Barrierefreiheit eines POI, wie OpenStreetMap sie angibt. Die Anzeige
 /// übersetzt den Wert; gespeichert wird nur die Stufe.
 enum WheelchairAccess { yes, limited, no }
@@ -6,6 +8,8 @@ enum WheelchairAccess { yes, limited, no }
 class PoiDetails {
   const PoiDetails({
     this.name,
+    this.lat,
+    this.lon,
     this.description,
     this.street,
     this.houseNumber,
@@ -24,6 +28,12 @@ class PoiDetails {
   });
 
   final String? name;
+
+  /// Punkt des OSM-Objekts, sofern bekannt. Die Kachel liefert für dasselbe
+  /// Objekt je nach Zoom einen leicht anderen Punkt; das Bewertungssubjekt
+  /// braucht den stabilen aus OSM.
+  final double? lat;
+  final double? lon;
 
   /// Freitext aus dem OSM-Tag `description` – der einzige kurze Abriss zum
   /// Ort, den OSM selbst mitliefert. Kein Ersatz für einen Wikipedia-Artikel,
@@ -55,6 +65,13 @@ class PoiDetails {
   /// `osm:node/123` – nur bei vollständiger Kennung.
   String? get osmRef =>
       osmType != null && osmId != null ? 'osm:$osmType/$osmId' : null;
+
+  /// Punkt des OSM-Objekts, wenn `lat` und `lon` bekannt sind.
+  GeoPoint? get point {
+    final lat = this.lat;
+    final lon = this.lon;
+    return lat == null || lon == null ? null : GeoPoint(lat, lon);
+  }
 
   /// „Musterstraße 12, 30159 Hannover"
   String? get addressLine {

@@ -14,6 +14,7 @@ import '../reviews/mangrove_reviews.dart';
 import '../reviews/passphrase_dialog.dart';
 import '../reviews/published_review_store.dart';
 import '../reviews/review_identity_store.dart';
+import '../reviews/review_subject.dart';
 import '../settings/settings_sheet.dart';
 import '../storage/backup_files.dart';
 import '../storage/review_image_files.dart';
@@ -44,6 +45,8 @@ class PublishReviewSection extends StatefulWidget {
     this.onWikiNameSearchChanged,
     this.askPlaceName = false,
     this.onWritten,
+    this.onOsmRef,
+    this.onSubjectResolved,
     this.ensurePlace,
     this.validatePlace,
     this.client,
@@ -82,6 +85,14 @@ class PublishReviewSection extends StatefulWidget {
   /// Zwischenspeicher verwerfen und Listen neu holen kann.
   final ValueChanged<String>? onWritten;
 
+  /// Meldet die vollständige OSM-Kennung, sobald sie feststeht. Damit kann
+  /// das Blatt den Ort verknüpfen und die OSM-Angaben zeigen.
+  final ValueChanged<String?>? onOsmRef;
+
+  /// Meldet das aufgelöste Bewertungssubjekt, damit auch die Liste der
+  /// Bewertungen unter demselben Schlüssel liest.
+  final ValueChanged<String>? onSubjectResolved;
+
   /// Speichert den Ort, bevor signiert wird – für den Editor, in dem der Ort
   /// erst durch das Veröffentlichen zum Datensatz wird.
   final Future<Place> Function()? ensurePlace;
@@ -118,13 +129,29 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
   String? _message;
   String? _error;
 
+  /// Der aufgelöste Ort: OSM-Punkt und Kennung, sonst nur der Punkt des Ortes.
+  /// Ohne ihn trägt jeder Weg sein eigenes `geo:`-Subjekt.
+  ReviewSubject? _resolved;
+  Future<void>? _resolveFuture;
+  bool _resolving = false;
+  int _resolveGeneration = 0;
+
+  /// Ob der Name seit der Auflösung getippt wurde. Dann muss vor dem
+  /// Veröffentlichen neu aufgelöst werden.
+  bool _nameDirty = false;
+
+  /// Ob das Subjekt von einem vorhandenen Eintrag übernommen wurde. Dann
+  /// entfällt der Vorschlag, den Ort zusätzlich bei OSM zu melden.
+  bool _adopted = false;
+
   /// Ob die eigene veröffentlichte Bewertung gerade bearbeitet wird. Ohne das
   /// sind Sterne und Text nur zu lesen: ändern heißt erst „Bearbeiten", dann
   /// veröffentlichen oder abbrechen.
   bool _editing = false;
 
-  static final _licenseUrl =
-      Uri.parse('https://creativecommons.org/licenses/by-sa/4.0/');
+  static final _licenseUrl = Uri.parse(
+    'https://creativecommons.org/licenses/by-sa/4.0/',
+  );
 
   /// Ein Client für alle Schreibwege dieses Blatts. Sonst entsteht bei jedem
   /// Veröffentlichen einer, der nie geschlossen wird.
@@ -140,6 +167,7 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
     _name = TextEditingController(text: widget.place.name);
     _seed(widget.place);
     _load();
+    _resolveSubject();
   }
 
   @override
@@ -150,8 +178,12 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
     // dem geladenen Ortsnamen, nicht mit dem getippten: sonst würde jede
     // fremde Neuerstellung des Blattes die Namenseingabe zurücksetzen.
     if (widget.place.geo.build() != _loadedPlaceSubject) {
+      _resolved = null;
+      _resolveFuture = null;
+      _nameDirty = false;
       _seed(widget.place);
       _load();
+      _resolveSubject();
     }
   }
 
@@ -176,40 +208,61 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
     return typed.isEmpty ? widget.place.name : typed;
   }
 
-  String _subjectFor(String name) => GeoUri(
-        lat: widget.place.lat,
-        lon: widget.place.lon,
-        radius: 25,
-        query: name,
-      ).build();
+  String _subjectFor(String name) {
+    final resolved = _resolved;
+    if (resolved != null) return resolved.withName(name);
+    return GeoUri(
+      lat: widget.place.lat,
+      lon: widget.place.lon,
+      radius: 25,
+      query: name,
+    ).build();
+  }
 
   String get _placeSubject => _subject ?? _subjectFor(_currentName);
 
   void _onNameChanged(String value) {
+    _nameDirty = true;
+    final name = value.trim().isEmpty ? widget.place.name : value.trim();
     setState(() {
-      _subject = _subjectFor(value.trim().isEmpty ? widget.place.name : value);
-      _record = widget.published.forSubject(_subject!);
+      _subject = _subjectFor(name);
+      _record = _recordFor(_subject!, name);
+      if (_record != null && !_record!.isDeleted) _subject = _record!.subject;
       _error = null;
       _message = null;
     });
+  }
+
+  /// Erst exakt nach dem Subjekt, dann nach Name und Nähe. Die zweite Suche
+  /// fängt Bewertungen, die vor der gemeinsamen Auflösung einen anderen
+  /// Kachel-Punkt oder eine andere Schreibweise bekommen haben.
+  PublishedReview? _recordFor(String subject, String name) {
+    final published = widget.published;
+    return published.forSubject(subject) ??
+        published.forPlace(
+          _resolved?.point ?? GeoPoint(widget.place.lat, widget.place.lon),
+          name,
+        );
   }
 
   void _seed(Place place) {
     _loadedPlaceSubject = place.geo.build();
     if (_name.text != place.name) _name.text = place.name;
     _subject = place.geo.build();
-    final record = widget.published.forSubject(_subject!);
+    final record = _recordFor(_subject!, place.name);
     _record = record;
+    if (record != null && !record.isDeleted) _subject = record.subject;
     _applyRecord(record, place);
   }
 
   /// Aus der Ablage holen; sie kann seit dem Bau des Blattes geschrieben worden
   /// sein.
   void _load() {
-    final record = widget.published.forSubject(_subject!);
+    final record = _record ?? _recordFor(_subject!, _currentName);
     if (record == _record) return;
     setState(() {
       _record = record;
+      if (record != null && !record.isDeleted) _subject = record.subject;
       _applyRecord(record, widget.place);
     });
   }
@@ -279,7 +332,7 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
       // Die Umgebung räumt auf: Zwischenspeicher verwerfen, Listen neu holen.
       // Auch wenn das Blatt inzwischen zu ist – sonst steht minutenlang die
       // alte Fassung in den Listen.
-      widget.onWritten?.call(_placeSubject);
+      widget.onWritten?.call(_active?.subject ?? _placeSubject);
       if (!mounted) return;
       setState(() {
         _busy = false;
@@ -334,93 +387,259 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
     }
   }
 
-  /// Vor dem Signieren prüfen, ob der Ort schon als OSM-POI oder als
-  /// vorhandener Mangrove-Bewertungspunkt existiert. Das verhindert einen
-  /// zweiten Punkt für dieselbe Stelle, ohne automatisch zusammenzuführen.
-  Future<bool> _checkDuplicates() async {
-    final state = widget.state;
-    if (state == null || widget.place.sourceRef != null) return true;
-    final l10n = AppLocalizations.of(context);
-    final point = GeoPoint(widget.place.lat, widget.place.lon);
-    final name = _currentName;
-    final wanted = normalizeSearchText(name);
+  /// Löst Punkt und Kennung des Ortes auf. Einen fertigen Stand gibt es
+  /// höchstens einmal; bis dahin bleibt das Subjekt beim übergebenen Ort.
+  Future<void> _resolveSubject() {
+    final pending = _resolveFuture;
+    if (pending != null) return pending;
+    final future = _doResolve();
+    _resolveFuture = future;
+    return future;
+  }
 
-    try {
-      final outcome = await state.search.search(
-        name,
-        near: point,
-        limit: 5,
-      );
-      final hasOsm = outcome.results.any((result) =>
-          normalizeSearchText(result.label) == wanted &&
-          distanceMeters(point, result.point) < 50);
-      if (hasOsm) {
-        if (!await _confirmDuplicate(
-          l10n.publishDuplicateOsmTitle,
-          l10n.publishDuplicateOsmBody(name),
-        )) {
-          return false;
-        }
-      }
-    } catch (_) {
-      // Ohne Netz keine Dublettenprüfung; das Veröffentlichen bleibt möglich.
+  Future<void> _doResolve() async {
+    final state = widget.state;
+    if (state == null) return;
+    final generation = ++_resolveGeneration;
+    if (mounted) setState(() => _resolving = true);
+    final dirty = _nameDirty;
+    final resolved = await resolveReviewSubject(
+      details: state.details,
+      point: GeoPoint(widget.place.lat, widget.place.lon),
+      name: _currentName,
+      sourceRef: _resolved?.osmRef ?? widget.place.sourceRef,
+    );
+    if (!mounted || generation != _resolveGeneration) return;
+    setState(() {
+      _resolving = false;
+      _resolved = resolved;
+    });
+    widget.onOsmRef?.call(resolved.osmRef);
+    widget.onSubjectResolved?.call(_placeSubject);
+    // Wer währenddessen getippt hat, behält seinen Namen; aufgelöst wird dann
+    // beim Veröffentlichen neu.
+    if (dirty || _active != null) return;
+    final subject = resolved.withName(_currentName);
+    setState(() {
+      _subject = subject;
+      final record = _recordFor(subject, _currentName);
+      _record = record;
+      if (record != null && !record.isDeleted) _subject = record.subject;
+      _applyRecord(record, widget.place);
+    });
+    _nameDirty = false;
+    widget.onSubjectResolved?.call(_placeSubject);
+  }
+
+  Future<void> _ensureResolved({bool force = false}) async {
+    if (force) {
+      _resolveFuture = null;
+      _resolved = null;
+    }
+    await _resolveSubject();
+  }
+
+  /// Vor dem Signieren das Ziel bestimmen: OSM-POI, vorhandene Bewertung oder
+  /// ein neuer Punkt. Gibt `false` zurück, wenn der Nutzer abbricht.
+  Future<bool> _preparePublishTarget() async {
+    final state = widget.state;
+    if (state == null) return true;
+    final l10n = AppLocalizations.of(context);
+
+    await _ensureResolved(force: _nameDirty);
+    if (!mounted) return true;
+    _nameDirty = false;
+    if (_active == null) {
+      final subject = _subjectFor(_currentName);
+      if (subject != _subject) setState(() => _subject = subject);
+      widget.onSubjectResolved?.call(_placeSubject);
     }
 
-    try {
-      final reviews = await state.reviews.inBounds(
-        GeoBounds(point.lat - 0.0006, point.lon - 0.001,
-            point.lat + 0.0006, point.lon + 0.001),
-      );
-      final hasReview = reviews.any((review) {
-        if (review.subject == _placeSubject) return false;
-        final geo = GeoUri.tryParse(review.subject);
-        final reviewName = geo?.query?.trim();
-        return geo != null &&
-            reviewName != null &&
-            normalizeSearchText(reviewName) == wanted &&
-            distanceMeters(point, GeoPoint(geo.lat, geo.lon)) < 50;
-      });
-      if (hasReview) {
-        if (!await _confirmDuplicate(
-          l10n.publishDuplicateReviewTitle,
-          l10n.publishDuplicateReviewBody(name),
-        )) {
-          return false;
-        }
+    final point =
+        _resolved?.point ?? GeoPoint(widget.place.lat, widget.place.lon);
+    final name = _currentName;
+
+    // Eigene Bewertung an derselben Stelle, nur anders geschrieben: die wird
+    // bearbeitet, statt daneben einen zweiten Punkt anzulegen.
+    if (_active == null) {
+      final own = widget.published.forPlace(point, name);
+      if (own != null) {
+        _adopt(ReviewSubject.fromUri(own.subject), record: own);
+        return true;
       }
-    } catch (_) {
-      // Wie oben: die Prüfung ist eine Hilfe, keine Sperre.
+    } else {
+      // Bearbeiten bleibt beim vorhandenen Subjekt; es gibt nichts zu suchen.
+      return true;
+    }
+
+    // Eine andere Bewertung am selben Ort, unter einem anderen Subjekt: dort
+    // veröffentlichen, damit die Sammlung nicht auseinanderläuft.
+    final other = await _reviewSubjectNear(state, point, name);
+    if (!mounted) return false;
+    if (other != null) {
+      final choice = await _askPlaceChoice(
+        title: l10n.publishDuplicateReviewTitle,
+        body: l10n.publishDuplicateReviewBody(other.name),
+        adoptLabel: l10n.publishAdoptReview,
+      );
+      if (choice == _PlaceChoice.cancel) return false;
+      if (choice == _PlaceChoice.adopt) {
+        _adopt(other);
+        return true;
+      }
+    }
+
+    // Ohne aufgelösten POI noch einmal über die Suche prüfen. Das ist die
+    // Hilfe, wenn Nominatim nichts geliefert hat.
+    if (_resolved?.osmRef == null &&
+        !isCompleteOsmRef(widget.place.sourceRef)) {
+      try {
+        final outcome = await state.search.search(name, near: point, limit: 5);
+        if (!mounted) return false;
+        SearchResult? match;
+        for (final result in outcome.results) {
+          if (result.sourceRef != null &&
+              namesLikelySamePlace(result.label, name) &&
+              distanceMeters(point, result.point) < 50) {
+            match = result;
+            break;
+          }
+        }
+        if (match != null) {
+          final choice = await _askPlaceChoice(
+            title: l10n.publishDuplicateOsmTitle,
+            body: l10n.publishDuplicateOsmBody(match.label),
+            adoptLabel: l10n.publishAdoptOsm,
+          );
+          if (choice == _PlaceChoice.cancel) return false;
+          if (choice == _PlaceChoice.adopt) {
+            _adopt(
+              ReviewSubject(
+                uri: GeoUri(
+                  lat: match.point.lat,
+                  lon: match.point.lon,
+                  radius: 25,
+                  query: match.label,
+                ).build(),
+                name: match.label,
+                point: match.point,
+                osmRef: match.sourceRef,
+              ),
+            );
+            return true;
+          }
+        }
+      } catch (_) {
+        // Ohne Netz keine Dublettenprüfung; das Veröffentlichen bleibt möglich.
+      }
     }
     return true;
   }
 
-  Future<bool> _confirmDuplicate(String title, String body) async {
+  /// Übernimmt ein vorhandenes Subjekt samt eigener Bewertung, falls es eine
+  /// gibt. Die eingegebenen Sterne und der Text bleiben stehen: sie gehören
+  /// dem Nutzer, nicht dem übernommenen Eintrag.
+  void _adopt(ReviewSubject subject, {PublishedReview? record}) {
+    final own = record ??
+        widget.published.forSubject(subject.uri) ??
+        widget.published.forPlace(subject.point, subject.name);
+    final previous = _resolved;
+    final ref = subject.osmRef ??
+        (previous != null &&
+                previous.osmRef != null &&
+                distanceMeters(previous.point, subject.point) < 50
+            ? previous.osmRef
+            : null);
+    final adopted = ReviewSubject(
+      uri: subject.uri,
+      name: subject.name,
+      point: subject.point,
+      radius: subject.radius,
+      osmRef: ref,
+    );
+    setState(() {
+      _adopted = true;
+      _resolved = adopted;
+      _subject = adopted.uri;
+      _record = own;
+      if (own != null && !own.isDeleted) _applyRecord(own, widget.place);
+    });
+    widget.onOsmRef?.call(adopted.osmRef);
+    widget.onSubjectResolved?.call(adopted.uri);
+  }
+
+  /// Die nächste vorhandene Bewertung am selben Ort unter einem anderen
+  /// Subjekt – egal von wem. Sie bestimmt, wohin die neue gehört.
+  Future<ReviewSubject?> _reviewSubjectNear(
+    AppState state,
+    GeoPoint point,
+    String name,
+  ) async {
+    try {
+      final reviews = await state.reviews.inBounds(boundsAround(point, 60));
+      Review? best;
+      var bestDistance = double.infinity;
+      for (final review in reviews) {
+        if (review.subject == _placeSubject) continue;
+        final geo = GeoUri.tryParse(review.subject);
+        final reviewName = geo?.query?.trim();
+        if (geo == null || reviewName == null || reviewName.isEmpty) continue;
+        if (!namesLikelySamePlace(reviewName, name)) continue;
+        final distance = distanceMeters(point, GeoPoint(geo.lat, geo.lon));
+        if (distance >= 50) continue;
+        if (distance < bestDistance) {
+          best = review;
+          bestDistance = distance;
+        }
+      }
+      return best == null ? null : ReviewSubject.fromUri(best.subject);
+    } catch (_) {
+      // Wie oben: die Prüfung ist eine Hilfe, keine Sperre.
+      return null;
+    }
+  }
+
+  Future<_PlaceChoice> _askPlaceChoice({
+    required String title,
+    required String body,
+    required String adoptLabel,
+  }) async {
     final l10n = AppLocalizations.of(context);
-    final weiter = await showDialog<bool>(
+    final choice = await showDialog<_PlaceChoice>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(title),
         content: Text(body),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: () => Navigator.pop(context, _PlaceChoice.cancel),
             child: Text(l10n.cancel),
           ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, _PlaceChoice.newPoint),
+            child: Text(l10n.publishNewPoint),
+          ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n.publishDuplicateContinue),
+            onPressed: () => Navigator.pop(context, _PlaceChoice.adopt),
+            child: Text(adoptLabel),
           ),
         ],
       ),
     );
-    return weiter ?? false;
+    return choice ?? _PlaceChoice.cancel;
   }
 
   /// Nach der ersten Veröffentlichung eines Ortes ohne OSM-Herkunft fragen,
   /// ob der Ort zusätzlich als OSM-Notiz vorgeschlagen werden soll.
   Future<void> _maybeSuggestOsm(Place place) async {
     final state = widget.state;
-    if (state == null || place.sourceRef != null) return;
+    if (state == null) return;
+    if (place.sourceRef != null ||
+        _adopted ||
+        _resolved?.osmRef != null ||
+        isCompleteOsmRef(place.sourceRef)) {
+      return;
+    }
     final l10n = AppLocalizations.of(context);
     final yes = await showDialog<bool>(
       context: context,
@@ -480,7 +699,7 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
       return;
     }
 
-    if (!await _checkDuplicates()) return;
+    if (!await _preparePublishTarget()) return;
     if (!mounted) return;
 
     // Der Inhalt geht öffentlich: erst zustimmen, dann signieren.
@@ -494,7 +713,9 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
         place = await ensurePlace();
       } catch (error) {
         if (mounted) {
-          setState(() => _error = AppLocalizations.of(context).publishFailed('$error'));
+          setState(
+            () => _error = AppLocalizations.of(context).publishFailed('$error'),
+          );
         }
         return;
       }
@@ -511,8 +732,8 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
         } catch (error) {
           if (mounted) {
             setState(
-              () => _error = AppLocalizations.of(context)
-                  .publishFailed('$error'),
+              () =>
+                  _error = AppLocalizations.of(context).publishFailed('$error'),
             );
           }
           return;
@@ -535,58 +756,55 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
 
     final record = _active;
 
-    await _run(
-      () async {
-        // Lokale Bilder zuerst zu Mangrove; was schon dort liegt, bleibt.
-        // Der Upload läuft im selben Versuch wie das Signieren, damit ein
-        // Fehler als Meldung ankommt und keine halbe Bewertung rausgeht.
-        final images = await MangroveImageUploader(
-          client: _client,
-          services: widget.services,
-        ).uploadAll(_images);
-        final draft = ReviewDraft(
-          subject: _placeSubject,
-          rating: stars,
-          opinion: text.isEmpty ? null : text,
-          createdAt: DateTime.now().toUtc(),
-          images: images,
-        );
-        // Der Zugriff auf den Schlüssel gehört **in** den Versuch: was hier
-        // schiefgeht, muss als Meldung ankommen und nicht stumm bleiben.
-        final publisher = MangrovePublisher(
-          identity: _identity.identity,
-          nickname: _identity.nickname,
-          clientId: MangrovePublisher.originClientId(),
-          client: _client,
-          services: widget.services,
-        );
-        if (record == null) {
-          final signature = await publisher.submit(draft);
-          return _rememberOrWarn(
-            l10n,
-            () => _remember(
-              signature,
-              stars,
-              text,
-              images: images,
-              firstTime: true,
-            ),
-          );
-        }
-        await publisher.edit(signature: record.signature, draft: draft);
+    await _run(() async {
+      // Lokale Bilder zuerst zu Mangrove; was schon dort liegt, bleibt.
+      // Der Upload läuft im selben Versuch wie das Signieren, damit ein
+      // Fehler als Meldung ankommt und keine halbe Bewertung rausgeht.
+      final images = await MangroveImageUploader(
+        client: _client,
+        services: widget.services,
+      ).uploadAll(_images);
+      final draft = ReviewDraft(
+        subject: _placeSubject,
+        rating: stars,
+        opinion: text.isEmpty ? null : text,
+        createdAt: DateTime.now().toUtc(),
+        images: images,
+      );
+      // Der Zugriff auf den Schlüssel gehört **in** den Versuch: was hier
+      // schiefgeht, muss als Meldung ankommen und nicht stumm bleiben.
+      final publisher = MangrovePublisher(
+        identity: _identity.identity,
+        nickname: _identity.nickname,
+        clientId: MangrovePublisher.originClientId(),
+        client: _client,
+        services: widget.services,
+      );
+      if (record == null) {
+        final signature = await publisher.submit(draft);
         return _rememberOrWarn(
           l10n,
           () => _remember(
-            record.signature,
+            signature,
             stars,
             text,
             images: images,
-            firstTime: false,
+            firstTime: true,
           ),
         );
-      },
-      record == null ? l10n.publishDone : l10n.publishEdited,
-    );
+      }
+      await publisher.edit(signature: record.signature, draft: draft);
+      return _rememberOrWarn(
+        l10n,
+        () => _remember(
+          record.signature,
+          stars,
+          text,
+          images: images,
+          firstTime: false,
+        ),
+      );
+    }, record == null ? l10n.publishDone : l10n.publishEdited);
     if (record == null && _error == null && _record != null && mounted) {
       await _maybeSuggestOsm(place);
     }
@@ -621,35 +839,32 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
     if (!await _ensureUnlocked()) return;
     if (!mounted) return;
 
-    await _run(
-      () async {
-        final publisher = MangrovePublisher(
-          identity: _identity.identity,
-          nickname: _identity.nickname,
-          clientId: MangrovePublisher.originClientId(),
-          client: _client,
-          services: widget.services,
-        );
-        await publisher.delete(record.signature);
-        final gone = record.copyWith(deletedAt: DateTime.now().toUtc());
-        String? warning;
-        try {
-          await widget.published.save(gone);
-        } catch (error) {
-          warning = l10n.publishDeleteNotRemembered('$error');
-        }
-        if (mounted) {
-          setState(() {
-            _record = gone;
-            // Sterne und Text leeren: die Bewertung ist weg, und eine neue
-            // beginnt bei null.
-            _applyRecord(gone, widget.place);
-          });
-        }
-        return warning;
-      },
-      l10n.publishDeleteDone,
-    );
+    await _run(() async {
+      final publisher = MangrovePublisher(
+        identity: _identity.identity,
+        nickname: _identity.nickname,
+        clientId: MangrovePublisher.originClientId(),
+        client: _client,
+        services: widget.services,
+      );
+      await publisher.delete(record.signature);
+      final gone = record.copyWith(deletedAt: DateTime.now().toUtc());
+      String? warning;
+      try {
+        await widget.published.save(gone);
+      } catch (error) {
+        warning = l10n.publishDeleteNotRemembered('$error');
+      }
+      if (mounted) {
+        setState(() {
+          _record = gone;
+          // Sterne und Text leeren: die Bewertung ist weg, und eine neue
+          // beginnt bei null.
+          _applyRecord(gone, widget.place);
+        });
+      }
+      return warning;
+    }, l10n.publishDeleteDone);
   }
 
   Future<void> _remember(
@@ -761,7 +976,8 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
                   color: Theme.of(context).colorScheme.primary,
                 ),
               ),
-              if (widget.place.sourceRef == null) ...[
+              if (_resolved?.osmRef == null &&
+                  widget.place.sourceRef == null) ...[
                 const SizedBox(height: 12),
                 Text(
                   l10n.publishNotOsmHint,
@@ -841,16 +1057,18 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
                   const SizedBox(height: 8),
                   Text(
                     problem!,
-                    style:
-                        TextStyle(color: Theme.of(context).colorScheme.error),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
                   ),
                 ],
                 if (saved) ...[
                   const SizedBox(height: 8),
                   Text(
                     l10n.backupRequiredDone,
-                    style:
-                        TextStyle(color: Theme.of(context).colorScheme.primary),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
                   ),
                 ],
               ],
@@ -1006,10 +1224,7 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
 
     return [
       if (active != null)
-        TextButton(
-          onPressed: _cancelEdit,
-          child: Text(l10n.cancel),
-        ),
+        TextButton(onPressed: _cancelEdit, child: Text(l10n.cancel)),
       FilledButton.icon(
         onPressed: _editing && !_changed ? null : _submit,
         icon: const Icon(Icons.cloud_upload_outlined, size: 18),
@@ -1036,6 +1251,17 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
       start: SettingsStart.mangroveKey,
     );
     if (mounted) setState(_load);
+  }
+
+  /// Was unter dem Zustand über den Ort steht. Drei Stände, damit die App
+  /// nicht „nicht in OpenStreetMap" behauptet, solange sie noch nachsieht.
+  String? _osmHint(AppLocalizations l10n) {
+    final resolved = _resolved;
+    if (resolved != null && resolved.osmRef != null) {
+      return l10n.publishOsmLinked(resolved.name);
+    }
+    if (widget.place.sourceRef != null) return null;
+    return _resolving ? l10n.publishOsmChecking : l10n.publishNotOsmHint;
   }
 
   @override
@@ -1136,10 +1362,10 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
                         : theme.colorScheme.onSurfaceVariant,
               ),
             ),
-            if (widget.place.sourceRef == null) ...[
+            if (_osmHint(l10n) != null) ...[
               const SizedBox(height: 4),
               Text(
-                l10n.publishNotOsmHint,
+                _osmHint(l10n)!,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -1204,8 +1430,9 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
               ReviewImagesEditor(
                 images: _images,
                 transferable: widget.place.images,
-                transferLabel:
-                    l10n.addImagesFromPrivate(widget.place.images.length),
+                transferLabel: l10n.addImagesFromPrivate(
+                  widget.place.images.length,
+                ),
                 pick: () => widget.imageFiles.pick(
                   max: ReviewImage.maxCount - _images.length,
                 ),
@@ -1229,3 +1456,6 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
     );
   }
 }
+
+/// Was der Nutzer im Dubletten-Dialog gewählt hat.
+enum _PlaceChoice { cancel, newPoint, adopt }

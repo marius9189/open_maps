@@ -57,14 +57,9 @@ class PoiOsmMenu extends StatelessWidget {
 
   /// Nur bei vollständiger Kennung: sonst gäbe es kein Objekt zu bearbeiten.
   Uri? _editUri() {
-    final match = RegExp(r'^osm:(node|way|relation)/(\d+)$')
-        .firstMatch(osmRef ?? '');
-    if (match == null) return null;
-    return state.services.osm.editUri(
-      type: match.group(1),
-      id: int.tryParse(match.group(2)!),
-      point: point,
-    );
+    final ref = parseOsmRef(osmRef);
+    if (ref == null) return null;
+    return state.services.osm.editUri(type: ref.type, id: ref.id, point: point);
   }
 
   Future<void> _openEdit(BuildContext context, Uri uri) =>
@@ -78,9 +73,8 @@ class PoiOsmMenu extends StatelessWidget {
       addressLine = await address?.call();
       if (!context.mounted) return;
     }
-    final line = addressLine == null || addressLine.trim().isEmpty
-        ? title
-        : addressLine;
+    final line =
+        addressLine == null || addressLine.trim().isEmpty ? title : addressLine;
     showReportSheet(
       context: context,
       state: state,
@@ -94,9 +88,8 @@ class PoiOsmMenu extends StatelessWidget {
       // steht er schon als Titel.
       newPlaceName: proposeNew ? '' : null,
       // Der Ort an dieser Adresse; beim gemerkten Ort, was dort schon steht.
-      attributes: proposeNew
-          ? {if (line.isNotEmpty) 'addr': line}
-          : _placeAttributes(),
+      attributes:
+          proposeNew ? {if (line.isNotEmpty) 'addr': line} : _placeAttributes(),
     );
   }
 
@@ -167,7 +160,12 @@ class PoiOsmMenu extends StatelessWidget {
 /// fehlgeschlagene Meldung lässt sich hier erneut senden: ohne Zeitgeber,
 /// ausdrücklich.
 class PoiReportSection extends StatefulWidget {
-  const PoiReportSection({super.key, required this.state, this.osmRef, this.placeId});
+  const PoiReportSection({
+    super.key,
+    required this.state,
+    this.osmRef,
+    this.placeId,
+  });
 
   final AppState state;
   final String? osmRef;
@@ -198,8 +196,8 @@ class _PoiReportSectionState extends State<PoiReportSection> {
             error.statusCode == 401
                 ? l10n.reportAuthExpired
                 : error.rateLimited
-                ? l10n.reportRateLimited
-                : l10n.reportSendFailed,
+                    ? l10n.reportRateLimited
+                    : l10n.reportSendFailed,
           ),
         ),
       );
@@ -312,4 +310,3 @@ class _PoiReportSectionState extends State<PoiReportSection> {
     );
   }
 }
-

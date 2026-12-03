@@ -353,10 +353,22 @@
   "publishReviewHint": "Sterne und Notiz gehen öffentlich an Mangrove. Dein Schlüssel bleibt auf diesem Gerät.",
   "publishSeparate": "Deine öffentliche Bewertung. Sie steht getrennt neben der privaten oben und lässt sich hier ändern oder löschen.",
   "publishNotOsmHint": "Dieser Ort ist nicht in OpenStreetMap. Die Bewertung erscheint als Mangrove-Bewertungspunkt, nicht als OSM-POI.",
+  "publishOsmChecking": "Prüfe, ob es den Ort in OpenStreetMap gibt …",
+  "publishOsmLinked": "Wird dem OSM-POI „{name}“ zugeordnet.",
+  "@publishOsmLinked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "publishNewPoint": "Neuer Punkt",
+  "publishAdoptOsm": "Beim POI veröffentlichen",
+  "publishAdoptReview": "Dort veröffentlichen",
   "publishPlaceNameLabel": "Name des Ortes",
   "publishPlaceNameHelp": "Der Name geht mit der Bewertung an Mangrove; darüber wird sie wiedergefunden.",
   "publishDuplicateOsmTitle": "Ort schon in OpenStreetMap?",
-  "publishDuplicateOsmBody": "„{name}“ gibt es hier schon als OSM-POI. Am besten dort bewerten, statt einen zweiten Punkt anzulegen.",
+  "publishDuplicateOsmBody": "„{name}“ gibt es hier schon als OSM-POI. Soll die Bewertung dort erscheinen, statt einen zweiten Punkt anzulegen?",
   "@publishDuplicateOsmBody": {
     "placeholders": {
       "name": {
@@ -365,7 +377,7 @@
     }
   },
   "publishDuplicateReviewTitle": "Bewertung schon vorhanden?",
-  "publishDuplicateReviewBody": "Zu „{name}“ gibt es hier bereits eine Mangrove-Bewertung. Eine weitere würde einen zweiten Bewertungspunkt erzeugen.",
+  "publishDuplicateReviewBody": "Zu „{name}“ gibt es hier bereits eine Mangrove-Bewertung. Soll deine Bewertung dort erscheinen, statt einen zweiten Punkt anzulegen?",
   "@publishDuplicateReviewBody": {
     "placeholders": {
       "name": {

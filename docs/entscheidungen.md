@@ -288,6 +288,22 @@ stehen im [README](../README.md).
   Formular. Solange eine Bewertung veröffentlicht ist, bleibt er fest: ein
   anderer Name wäre ein anderes Subjekt. Beim ersten Veröffentlichen wird ein
   geänderter Name am Ort gespeichert, damit Subjekt und Ort zusammenbleiben.
+- **Ein Ort, ein Subjekt – auch beim Tipp auf ein POI-Symbol.** Die Kachel
+  liefert nur `osm_id` (eine Zahl), daraus wurde `osm:123`; ein gültiger Bezug
+  ist erst `osm:node/123`. Der Bewertungsblock löst deshalb vor dem Schreiben
+  über `PoiDetails` auf: Name und Punkt kommen aus dem OSM-Objekt, nicht aus
+  dem je nach Zoom wandernden Kachel-Punkt. So treffen Kachel-Tap, Suchtreffer
+  und gemerkter Ort dasselbe `geo:`-Subjekt. Die Auflösung ist eine Hilfe,
+  keine Sperre: ohne Netz bleibt es beim Ort selbst, und der Hinweis sagt
+  nicht mehr vorschnell „nicht in OpenStreetMap". Findet die App eine
+  vorhandene Bewertung unter einem anderen, aber passenden Subjekt (gleicher
+  Name, unter 50 m; abweichende Schreibweise enger), bietet sie „dort
+  veröffentlichen" an, statt einen zweiten Punkt anzulegen. Für Altdaten sucht
+  `PublishedReviewStore.forPlace` nach Name und Nähe, damit die eigene
+  Bewertung auch unter abweichender Schreibweise als vorhanden gilt. Eine
+  bereits veröffentlichte Bewertung lässt sich nicht umhängen – sie wird
+  gefunden und bearbeitet; zusammenführen ginge nur über Löschen und neu
+  Veröffentlichen.
 - **Der Signaturpfad ist gegen zwei unabhängige Umsetzungen geprüft:** die
   SPKI-Kodierung gegen einen mit Node erzeugten Schlüssel (SPKI- und
   PKCS#8-Bytes stimmen), die Signatur gegen Nodes

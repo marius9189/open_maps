@@ -402,8 +402,12 @@ class _DetailPanelHostState extends State<_DetailPanelHost> {
                                 child: ListView(
                                   key: bodyKey,
                                   shrinkWrap: true,
-                                  padding:
-                                      const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    12,
+                                    16,
+                                    16,
+                                  ),
                                   children: [widget.builder(context)],
                                 ),
                               ),
@@ -536,14 +540,35 @@ class _PlaceDetailsBodyState extends State<_PlaceDetailsBody> {
   /// gemerkte Ort trägt oft nur die Zahl aus der Kachel.
   String? _resolvedRef;
 
+  /// Das aufgelöste Bewertungssubjekt. Dieselbe Geo-URI liest und schreibt der
+  /// Mangrove-Block; sonst zeigt die Liste unter dem POI nichts.
+  String? _reviewSubject;
+
   void _setCountryCode(String? code) {
     if (!mounted || code == null || code == _countryCode) return;
     setState(() => _countryCode = code);
   }
 
   void _setOsmRef(String? ref) {
-    if (!mounted || ref == null || ref == _resolvedRef) return;
+    if (!mounted || !isCompleteOsmRef(ref) || ref == _resolvedRef) return;
     setState(() => _resolvedRef = ref);
+  }
+
+  void _setReviewSubject(String subject) {
+    if (!mounted || subject == _reviewSubject) return;
+    setState(() => _reviewSubject = subject);
+  }
+
+  /// Nach dem ersten Schreiben die vollständige OSM-Kennung am Ort nachziehen.
+  /// Sie ist nur Herkunft; der Ort behält Name und Punkt.
+  Future<void> _linkOsmRef() async {
+    final ref = _resolvedRef;
+    if (ref == null || widget.place.sourceRef == ref) return;
+    try {
+      await widget.state.save(widget.place.copyWith(sourceRef: ref));
+    } catch (_) {
+      // Der Ort bleibt gespeichert; die Kennung ist eine Verbesserung.
+    }
   }
 
   /// Löschen fragt im Blatt selbst nach: ein Dialog läge hinter dem
@@ -562,6 +587,7 @@ class _PlaceDetailsBodyState extends State<_PlaceDetailsBody> {
     final place = widget.place;
     final state = widget.state;
     final point = GeoPoint(place.lat, place.lon);
+    final subject = _reviewSubject ?? place.geo.build();
 
     if (_confirmingDelete) {
       return Column(
@@ -578,10 +604,7 @@ class _PlaceDetailsBodyState extends State<_PlaceDetailsBody> {
                 child: Text(l10n.cancel),
               ),
               const Spacer(),
-              FilledButton(
-                onPressed: _delete,
-                child: Text(l10n.delete),
-              ),
+              FilledButton(onPressed: _delete, child: Text(l10n.delete)),
             ],
           ),
         ],
@@ -669,12 +692,12 @@ class _PlaceDetailsBodyState extends State<_PlaceDetailsBody> {
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
-        if (place.sourceRef != null)
+        if (place.sourceRef != null || _resolvedRef != null)
           PoiInfoSection(
             source: state.details,
             point: point,
             name: place.name,
-            sourceRef: place.sourceRef,
+            sourceRef: _resolvedRef ?? place.sourceRef,
             onCountryCode: _setCountryCode,
             onOsmRef: _setOsmRef,
           ),
@@ -695,7 +718,7 @@ class _PlaceDetailsBodyState extends State<_PlaceDetailsBody> {
         OwnReviewSection(
           place: place,
           onSave: state.save,
-          publishedImages: _publishedImagesOf(state, place.geo.build()),
+          publishedImages: _publishedImagesOf(state, subject),
         ),
         if (state.identity != null && state.published != null) ...[
           const SizedBox(height: 8),
@@ -712,15 +735,21 @@ class _PlaceDetailsBodyState extends State<_PlaceDetailsBody> {
             onWikiNearbyChanged: state.setWikiNearby,
             wikiNameSearch: state.wikiNameSearch,
             onWikiNameSearchChanged: state.setWikiNameSearch,
-            onWritten: (subject) => _forgetCachedReviews(state, subject),
+            onOsmRef: _setOsmRef,
+            onSubjectResolved: _setReviewSubject,
+            onWritten: (subject) {
+              _forgetCachedReviews(state, subject);
+              _linkOsmRef();
+            },
           ),
         ],
         const SizedBox(height: 12),
         SectionHeader(l10n.reviewsOthers, icon: Icons.star_outline),
-        ReviewsSection(subject: place.geo.build(), source: state.reviews),
+        ReviewsSection(subject: subject, source: state.reviews),
         SourcesSection([
           _sourceLine(l10n, place),
-          if (place.sourceRef != null) l10n.osmContributors,
+          if (place.sourceRef != null || _resolvedRef != null)
+            l10n.osmContributors,
           if (state.wikiNearby) l10n.wikiAttribution,
           l10n.mangroveSource,
           l10n.reviewsLicense,
@@ -841,9 +870,53 @@ class _PoiDetailsState extends State<_PoiDetails> {
   String? _countryCode;
   String? _resolvedRef;
 
+  /// Das aufgelöste Bewertungssubjekt für den Mangrove-Block und die Liste
+  /// der fremden Bewertungen.
+  String? _reviewSubject;
+
   void _setOsmRef(String? ref) {
-    if (!mounted || ref == null || ref == _resolvedRef) return;
+    if (!mounted || !isCompleteOsmRef(ref) || ref == _resolvedRef) return;
     setState(() => _resolvedRef = ref);
+    if (_existing != null) return;
+    for (final place in widget.state.active) {
+      if (place.sourceRef != ref) continue;
+      setState(() => _existing = place);
+      break;
+    }
+  }
+
+  void _setReviewSubject(String subject) {
+    if (!mounted || subject == _reviewSubject) return;
+    setState(() => _reviewSubject = subject);
+  }
+
+  /// Zieht die vollständige OSM-Kennung an den Ort, bevor er gespeichert wird.
+  Place _withOsmRef(Place place) {
+    final ref = _resolvedRef;
+    if (!isCompleteOsmRef(ref) || place.sourceRef == ref) return place;
+    return place.copyWith(sourceRef: ref);
+  }
+
+  /// Nach einem Schreiben die Kennung auch am gespeicherten Ort nachziehen.
+  Future<void> _linkExisting() async {
+    final ref = _resolvedRef;
+    final existing = _existing;
+    if (!isCompleteOsmRef(ref) ||
+        existing == null ||
+        existing.sourceRef == ref) {
+      return;
+    }
+    final linked = existing.copyWith(sourceRef: ref);
+    try {
+      await widget.state.save(linked);
+      if (!mounted) return;
+      setState(() {
+        _existing = linked;
+        if (_ownPlace?.id == linked.id) _ownPlace = linked;
+      });
+    } catch (_) {
+      // Die Kennung ist eine Verbesserung, kein Grund den Ort zu verlieren.
+    }
   }
 
   Future<void> _findExisting() async {
@@ -875,13 +948,12 @@ class _PoiDetailsState extends State<_PoiDetails> {
   /// wird zum Entfernen.
   Future<void> _remember() async {
     final l10n = AppLocalizations.of(context);
-    final place = _ownPlace ?? _draft;
+    final place = _withOsmRef(_ownPlace ?? _draft);
     await widget.state.save(place);
     if (!mounted) return;
     setState(() => _existing = place);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l10n.savedNamed(widget.name))),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l10n.savedNamed(widget.name))));
   }
 
   /// „Entfernen" fragt im Blatt selbst nach: ein Dialog läge hinter dem
@@ -905,10 +977,11 @@ class _PoiDetailsState extends State<_PoiDetails> {
 
   Future<void> _saveOwnReview(Place place) async {
     final first = !_ownSaved;
+    final linked = _withOsmRef(place);
     _ownSaved = true;
-    _ownPlace = place;
-    await widget.state.save(place);
-    if (mounted) setState(() => _existing = place);
+    _ownPlace = linked;
+    await widget.state.save(linked);
+    if (mounted) setState(() => _existing = linked);
     if (first && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -927,6 +1000,7 @@ class _PoiDetailsState extends State<_PoiDetails> {
       lon: widget.point.lon,
       query: widget.name,
     );
+    final subject = _reviewSubject ?? geo.build();
 
     // „Merken" bzw. „Ort entfernen" steht rechts neben der Kategorie: dort ist
     // es ohne Scrollen zu sehen. Ein Lesezeichen ohne Beschriftung, wie die
@@ -965,10 +1039,7 @@ class _PoiDetailsState extends State<_PoiDetails> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  l10n.deletePlaceTitle,
-                  style: theme.textTheme.titleSmall,
-                ),
+                Text(l10n.deletePlaceTitle, style: theme.textTheme.titleSmall),
                 const SizedBox(height: 4),
                 Text(
                   l10n.deletePlaceBody(existing.name),
@@ -983,10 +1054,7 @@ class _PoiDetailsState extends State<_PoiDetails> {
                       child: Text(l10n.cancel),
                     ),
                     const Spacer(),
-                    FilledButton(
-                      onPressed: _remove,
-                      child: Text(l10n.delete),
-                    ),
+                    FilledButton(onPressed: _remove, child: Text(l10n.delete)),
                   ],
                 ),
               ],
@@ -1051,9 +1119,10 @@ class _PoiDetailsState extends State<_PoiDetails> {
           key: ValueKey(_reviewGeneration),
           place: _ownPlace ?? _draft,
           onSave: _saveOwnReview,
-          publishedImages: _publishedImagesOf(widget.state, geo.build()),
+          publishedImages: _publishedImagesOf(widget.state, subject),
         ),
-        if (widget.state.identity != null && widget.state.published != null) ...[
+        if (widget.state.identity != null &&
+            widget.state.published != null) ...[
           const SizedBox(height: 8),
           PublishReviewSection(
             place: _ownPlace ?? _draft,
@@ -1069,13 +1138,17 @@ class _PoiDetailsState extends State<_PoiDetails> {
             wikiNameSearch: widget.state.wikiNameSearch,
             onWikiNameSearchChanged: widget.state.setWikiNameSearch,
             askPlaceName: widget.isAddress,
-            onWritten: (subject) =>
-                _forgetCachedReviews(widget.state, subject),
+            onOsmRef: _setOsmRef,
+            onSubjectResolved: _setReviewSubject,
+            onWritten: (subject) {
+              _forgetCachedReviews(widget.state, subject);
+              _linkExisting();
+            },
           ),
         ],
         const SizedBox(height: 12),
         SectionHeader(l10n.reviewsOthers, icon: Icons.star_outline),
-        ReviewsSection(subject: geo.build(), source: widget.state.reviews),
+        ReviewsSection(subject: subject, source: widget.state.reviews),
         SourcesSection([
           l10n.poiFooter,
           l10n.osmContributors,
