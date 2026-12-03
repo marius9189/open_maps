@@ -225,6 +225,7 @@
   "article": "Artikel",
   "mangroveUnavailable": "Mangrove ist gerade nicht erreichbar.",
   "noReviews": "Noch keine Bewertung bei Mangrove.",
+  "reviewAnonymous": "Anonym",
   "mangroveSource": "Quelle: Mangrove Reviews, CC BY-SA 4.0",
   "reviewsSummary": "{average} · {count, plural, =1{1 Bewertung} other{{count} Bewertungen}}",
   "@reviewsSummary": {
@@ -660,9 +661,9 @@
   "publishNoKeySettings": "Schlüssel anlegen oder importieren",
   "publishNoKeyShort": "Ohne Signaturschlüssel kann die App die Bewertung nicht signieren – Mangrove nimmt nur signierte Einträge an.",
   "nicknameSection": "Nickname",
-  "nicknameExplain": "Der Nickname wird beim Veröffentlichen als Name an die Bewertungen auf Mangrove mitgeschickt und steht dort öffentlich neben deinen Sternen. Er gilt für alle Bewertungen dieser App. Ohne Nickname erscheint stattdessen die Herkunft der App.",
+  "nicknameExplain": "Der Nickname wird beim Veröffentlichen als Name an die Bewertungen auf Mangrove mitgeschickt und steht dort öffentlich neben deinen Sternen. Er gilt für alle Bewertungen dieser App. Ohne Nickname erscheint die Bewertung als anonym.",
   "nicknameLabel": "Nickname",
-  "nicknameHint": "leer lassen für keinen Namen",
+  "nicknameHint": "leer lassen für anonym",
   "nicknameSaved": "Nickname gespeichert.",
   "publishConsentNamed": "Als Name erscheint: {nickname}",
   "@publishConsentNamed": {
@@ -672,7 +673,7 @@
       }
     }
   },
-  "publishConsentUnnamed": "Ohne Nickname erscheint als Name die Herkunft dieser App.",
+  "publishConsentUnnamed": "Ohne Nickname erscheint die Bewertung als anonym.",
   "backupFailed": "Sicherung fehlgeschlagen: {reason}",
   "@backupFailed": {
     "placeholders": {
@@ -683,7 +684,7 @@
   },
   "publishOpinionTooLong": "Die Notiz ist länger als 1000 Zeichen – Mangrove nimmt höchstens 1000.",
   "publishConsentTitle": "Bei Mangrove veröffentlichen?",
-  "publishConsentBody": "Was in dieser Karte steht, wird mit deinem Schlüssel signiert und öffentlich eingereicht. Deine private Bewertung oben bleibt unberührt.\n\nBilder in dieser Karte gehen an Mangroves Dateidienst und sind danach öffentlich. Vor dem Hochladen werden sie neu geschrieben; dabei fallen alle Metadaten weg (EXIF, GPS, Kamera, Aufnahmezeit).\n\nLizenz: CC BY-SA 4.0. Andere dürfen die Bewertung weiterverwenden, auch kommerziell, wenn sie die Quelle nennen und Bearbeitungen unter derselben Lizenz teilen. Mangrove lässt nur CC BY 4.0, CC BY-SA 4.0 und CC BY-SA 3.0 zu.\n\nUnter demselben Schlüssel erscheinen deine weiteren Bewertungen als eine Person. Löschen entfernt sie später bei Mangrove, nicht aber aus Kopien, die andere schon geladen haben.",
+  "publishConsentBody": "Was in dieser Karte steht, wird mit deinem Schlüssel signiert und öffentlich eingereicht. Deine private Bewertung oben bleibt unberührt.\n\nBilder in dieser Karte gehen an Mangroves Dateidienst und sind danach öffentlich. Vor dem Hochladen werden sie neu geschrieben; dabei fallen alle Metadaten weg (EXIF, GPS, Kamera, Aufnahmezeit).\n\nLizenz: CC BY-SA 4.0. Andere dürfen die Bewertung weiterverwenden, auch kommerziell, wenn sie die Quelle nennen und Bearbeitungen unter derselben Lizenz teilen.\n\nUnter demselben Schlüssel erscheinen deine weiteren Bewertungen als eine Person. Löschen entfernt sie später bei Mangrove, nicht aber aus Kopien, die andere schon geladen haben.",
   "publishConsentAccept": "Einverstanden, veröffentlichen",
   "publishLicense": "Lizenz ansehen",
   "backupRequiredTitle": "Signaturschlüssel sichern",

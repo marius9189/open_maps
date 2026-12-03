@@ -402,7 +402,10 @@ stehen im [README](../README.md).
   der elegantere Weg – das braucht aber eine DID als Subjekt, und die hat ein
   lokaler Schlüssel nicht; er kommt nur über den Signer. Der
   Zustimmungsdialog nennt deshalb vor jedem Einreichen den Namen, der
-  mitgeht, oder sagt, dass die Herkunft der App dort steht.
+  mitgeht, oder sagt, dass die Bewertung anonym erscheint. `client_id` geht
+  immer mit: der Standard verlangt sie nicht, der Server ergänzt sie sonst
+  selbst, und sie benennt die App im Mangrove-Ökosystem. Die Bewertungsliste
+  zeigt sie trotzdem nicht als Autor – ohne Nickname steht dort „Anonym".
 
 - **Ein POI lässt sich merken und wieder entfernen.** Der Lesezeichen-Knopf
   steht rechts neben der Kategorie, der Drei-Punkte-Knopf daneben; er wird zu

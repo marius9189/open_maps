@@ -119,6 +119,7 @@ class _ReviewTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     final date = review.createdAt.toLocal();
     final dateText = DateFormat.yMd(
       Localizations.localeOf(context).toString(),
@@ -151,7 +152,7 @@ class _ReviewTile extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             [
-              if (review.author != null) review.author!,
+              review.author ?? l10n.reviewAnonymous,
               if (review.license != null) review.license!.toUpperCase(),
             ].join(' · '),
             style: theme.textTheme.bodySmall?.copyWith(

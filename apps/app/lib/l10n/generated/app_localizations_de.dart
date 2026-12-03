@@ -435,6 +435,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get noReviews => 'Noch keine Bewertung bei Mangrove.';
 
   @override
+  String get reviewAnonymous => 'Anonym';
+
+  @override
   String get mangroveSource => 'Quelle: Mangrove Reviews, CC BY-SA 4.0';
 
   @override
@@ -1255,13 +1258,13 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get nicknameExplain =>
-      'Der Nickname wird beim Veröffentlichen als Name an die Bewertungen auf Mangrove mitgeschickt und steht dort öffentlich neben deinen Sternen. Er gilt für alle Bewertungen dieser App. Ohne Nickname erscheint stattdessen die Herkunft der App.';
+      'Der Nickname wird beim Veröffentlichen als Name an die Bewertungen auf Mangrove mitgeschickt und steht dort öffentlich neben deinen Sternen. Er gilt für alle Bewertungen dieser App. Ohne Nickname erscheint die Bewertung als anonym.';
 
   @override
   String get nicknameLabel => 'Nickname';
 
   @override
-  String get nicknameHint => 'leer lassen für keinen Namen';
+  String get nicknameHint => 'leer lassen für anonym';
 
   @override
   String get nicknameSaved => 'Nickname gespeichert.';
@@ -1273,7 +1276,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get publishConsentUnnamed =>
-      'Ohne Nickname erscheint als Name die Herkunft dieser App.';
+      'Ohne Nickname erscheint die Bewertung als anonym.';
 
   @override
   String backupFailed(String reason) {
@@ -1289,7 +1292,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get publishConsentBody =>
-      'Was in dieser Karte steht, wird mit deinem Schlüssel signiert und öffentlich eingereicht. Deine private Bewertung oben bleibt unberührt.\n\nBilder in dieser Karte gehen an Mangroves Dateidienst und sind danach öffentlich. Vor dem Hochladen werden sie neu geschrieben; dabei fallen alle Metadaten weg (EXIF, GPS, Kamera, Aufnahmezeit).\n\nLizenz: CC BY-SA 4.0. Andere dürfen die Bewertung weiterverwenden, auch kommerziell, wenn sie die Quelle nennen und Bearbeitungen unter derselben Lizenz teilen. Mangrove lässt nur CC BY 4.0, CC BY-SA 4.0 und CC BY-SA 3.0 zu.\n\nUnter demselben Schlüssel erscheinen deine weiteren Bewertungen als eine Person. Löschen entfernt sie später bei Mangrove, nicht aber aus Kopien, die andere schon geladen haben.';
+      'Was in dieser Karte steht, wird mit deinem Schlüssel signiert und öffentlich eingereicht. Deine private Bewertung oben bleibt unberührt.\n\nBilder in dieser Karte gehen an Mangroves Dateidienst und sind danach öffentlich. Vor dem Hochladen werden sie neu geschrieben; dabei fallen alle Metadaten weg (EXIF, GPS, Kamera, Aufnahmezeit).\n\nLizenz: CC BY-SA 4.0. Andere dürfen die Bewertung weiterverwenden, auch kommerziell, wenn sie die Quelle nennen und Bearbeitungen unter derselben Lizenz teilen.\n\nUnter demselben Schlüssel erscheinen deine weiteren Bewertungen als eine Person. Löschen entfernt sie später bei Mangrove, nicht aber aus Kopien, die andere schon geladen haben.';
 
   @override
   String get publishConsentAccept => 'Einverstanden, veröffentlichen';

@@ -138,6 +138,7 @@
   "article": "Article",
   "mangroveUnavailable": "Mangrove is currently unavailable.",
   "noReviews": "No reviews on Mangrove yet.",
+  "reviewAnonymous": "Anonymous",
   "mangroveSource": "Source: Mangrove Reviews, CC BY-SA 4.0",
   "reviewsSummary": "{average} · {count, plural, =1{1 review} other{{count} reviews}}",
   "reviewsLicense": "Reviews from Mangrove Reviews · license per entry",
@@ -556,9 +557,9 @@
   "publishNoKeySettings": "Create or import key",
   "publishNoKeyShort": "Without a signing key the app cannot sign the review – Mangrove only accepts signed entries.",
   "nicknameSection": "Nickname",
-  "nicknameExplain": "The nickname is sent along as the name on your reviews when they are published to Mangrove, where it stands publicly next to your stars. It applies to every review from this app. Without a nickname the app's origin appears instead.",
+  "nicknameExplain": "The nickname is sent along as the name on your reviews when they are published to Mangrove, where it stands publicly next to your stars. It applies to every review from this app. Without a nickname the review appears as anonymous.",
   "nicknameLabel": "Nickname",
-  "nicknameHint": "leave empty for no name",
+  "nicknameHint": "leave empty for anonymous",
   "nicknameSaved": "Nickname saved.",
   "publishConsentNamed": "Will appear as: {nickname}",
   "@publishConsentNamed": {
@@ -568,7 +569,7 @@
       }
     }
   },
-  "publishConsentUnnamed": "Without a nickname the app's origin appears as the name.",
+  "publishConsentUnnamed": "Without a nickname the review appears as anonymous.",
   "backupFailed": "Backup failed: {reason}",
   "@backupFailed": {
     "placeholders": {
@@ -579,7 +580,7 @@
   },
   "publishOpinionTooLong": "The note is longer than 1000 characters – Mangrove accepts at most 1000.",
   "publishConsentTitle": "Publish to Mangrove?",
-  "publishConsentBody": "What this card holds is signed with your key and submitted publicly. Your private review above stays untouched.\n\nPhotos in this card go to Mangrove's file service and are public afterwards. They are re-encoded before upload, which removes all metadata (EXIF, GPS, camera and capture time).\n\nLicence: CC BY-SA 4.0. Others may reuse the review, including commercially, as long as they credit the source and share adaptations under the same licence. Mangrove allows only CC BY 4.0, CC BY-SA 4.0 and CC BY-SA 3.0.\n\nUnder the same key your further reviews appear as one person. Deleting later removes the review from Mangrove, but not from copies others have already fetched.",
+  "publishConsentBody": "What this card holds is signed with your key and submitted publicly. Your private review above stays untouched.\n\nPhotos in this card go to Mangrove's file service and are public afterwards. They are re-encoded before upload, which removes all metadata (EXIF, GPS, camera and capture time).\n\nLicence: CC BY-SA 4.0. Others may reuse the review, including commercially, as long as they credit the source and share adaptations under the same licence.\n\nUnder the same key your further reviews appear as one person. Deleting later removes the review from Mangrove, but not from copies others have already fetched.",
   "publishConsentAccept": "Agree and publish",
   "publishLicense": "View licence",
   "backupRequiredTitle": "Back up your signing key",
