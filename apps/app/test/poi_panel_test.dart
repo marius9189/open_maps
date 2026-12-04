@@ -65,6 +65,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byTooltip('Verkleinern'), findsOneWidget);
     expect(openDetailPoint.value, const GeoPoint(52.37, 9.73));
+    // Die Höhe steht bereit, damit die Kartenknöpfe ausweichen können.
+    expect(detailPanelHeight.value, isNotNull);
 
     // Über dem Blatt gehört das Mausrad dem Blatt, nicht der Karte.
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
@@ -109,6 +111,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Bewertungen'), findsNothing);
     expect(openDetailPoint.value, isNull);
+    expect(detailPanelHeight.value, isNull);
+  });
+
+  // Die Knopfleiste weicht dem offenen Blatt aus, statt dahinter zu
+  // verschwinden. Auf breiten Anzeigen steht sie daneben und bleibt unten.
+  test('Kartenknöpfe rücken über das Detail-Blatt', () {
+    expect(
+      mapButtonsBottomInset(width: 360, safeBottom: 0, detailHeight: 64),
+      90,
+    );
+    expect(mapButtonsBottomInset(width: 360, safeBottom: 0), 24);
+    expect(
+      mapButtonsBottomInset(width: 900, safeBottom: 0, detailHeight: 64),
+      24,
+    );
+    expect(
+      mapButtonsBottomInset(width: 360, safeBottom: 34, detailHeight: 64),
+      34 + 64 + 26,
+    );
   });
 
   // Rechtsklick auf der Karte öffnet den Editor; der liegt im Overlay unter

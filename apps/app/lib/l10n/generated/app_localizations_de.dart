@@ -102,6 +102,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get myLocation => 'Mein Standort';
 
   @override
+  String get orientNorth => 'Nach Norden ausrichten';
+
+  @override
   String get loadMore => 'Weitere Treffer laden';
 
   @override
