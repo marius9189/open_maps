@@ -45,6 +45,27 @@ final openDetailPoint = ValueNotifier<GeoPoint?>(null);
 /// im Blatt, nicht dem Kartenzoom.
 final detailPanelHovered = ValueNotifier<bool>(false);
 
+/// Höhe des offenen Detail-Blatts (nur der Kasten, ohne den Abstand nach
+/// unten). `null`, solange keines offen ist. Die Kartenknöpfe rechts unten
+/// richten sich danach aus.
+final detailPanelHeight = ValueNotifier<double?>(null);
+
+/// Ab hier liegt das Blatt über der Knopfleiste rechts unten: Blatt und
+/// Knopfleiste zusammen brauchen mehr Platz, als die Anzeige breit ist.
+const _buttonsOverlapWidth = 588.0;
+
+/// Abstand der Kartenknöpfe vom unteren Rand. Auf schmalen Anzeigen würde das
+/// offene Detail-Blatt darüber liegen; dann rücken sie über das Blatt statt
+/// dahinter zu verschwinden.
+double mapButtonsBottomInset({
+  required double width,
+  required double safeBottom,
+  double? detailHeight,
+}) {
+  if (detailHeight == null || width >= _buttonsOverlapWidth) return 24;
+  return safeBottom + detailHeight + 26;
+}
+
 /// Bilder der eigenen Bewertung bei Mangrove, solange sie noch dort steht.
 /// Eine gelöschte Bewertung bietet nichts zum Übernehmen an.
 List<ReviewImage> _publishedImagesOf(AppState state, String subject) {
@@ -176,6 +197,7 @@ void _closePanel() {
   _collapseOpenPanel = null;
   openDetailPoint.value = null;
   detailPanelHovered.value = false;
+  detailPanelHeight.value = null;
   if (entry != null) {
     entry.remove();
     entry.dispose();
@@ -294,6 +316,24 @@ class _DetailPanelHostState extends State<_DetailPanelHost> {
     widget.cameraMoving?.addListener(_onCameraMoving);
     widget.refresh?.addListener(_onRefresh);
     _loadAddress();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reportHeight());
+  }
+
+  /// Die Kartenknöpfe rechts unten brauchen die Höhe des Blattes, um ihm
+  /// auszuweichen. Gemessen wird der Kasten selbst, nicht der Abstand darum.
+  void _reportHeight() {
+    if (!mounted) return;
+    final box = _panelKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.attached) return;
+    final height = box.size.height;
+    if (detailPanelHeight.value != height) detailPanelHeight.value = height;
+  }
+
+  bool _onSizeChanged(SizeChangedLayoutNotification notification) {
+    // Erst nach dem Frame melden: Ein neuer Wert während des Layouts würde den
+    // Kartenaufbau mitten in derselben Messung anstoßen.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reportHeight());
+    return true;
   }
 
   Future<void> _loadAddress() async {
@@ -368,54 +408,59 @@ class _DetailPanelHostState extends State<_DetailPanelHost> {
               // Mausrad-Gesten des Blattes auch die Karte, und sie bewegt
               // sich beim Scrollen der Informationen mit.
               child: PointerInterceptor(
-                child: Material(
-                  key: _panelKey,
-                  elevation: 6,
-                  borderRadius: BorderRadius.circular(18),
-                  clipBehavior: Clip.antiAlias,
-                  color: theme.colorScheme.surfaceContainerHigh,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (_collapsed)
-                        InkWell(onTap: _toggle, child: header)
-                      else
-                        header,
-                      Flexible(
-                        child: TweenAnimationBuilder<double>(
-                          tween: Tween<double>(end: _collapsed ? 0 : 1),
-                          duration: const Duration(milliseconds: 280),
-                          curve: Curves.easeInOutCubic,
-                          builder: (context, factor, child) => ClipRect(
-                            child: Align(
-                              alignment: Alignment.topCenter,
-                              heightFactor: factor,
-                              child: Opacity(opacity: factor, child: child),
-                            ),
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Divider(height: 1),
-                              Flexible(
-                                child: ListView(
-                                  key: bodyKey,
-                                  shrinkWrap: true,
-                                  padding: const EdgeInsets.fromLTRB(
-                                    16,
-                                    12,
-                                    16,
-                                    16,
-                                  ),
-                                  children: [widget.builder(context)],
+                child: NotificationListener<SizeChangedLayoutNotification>(
+                  onNotification: _onSizeChanged,
+                  child: SizeChangedLayoutNotifier(
+                    child: Material(
+                      key: _panelKey,
+                      elevation: 6,
+                      borderRadius: BorderRadius.circular(18),
+                      clipBehavior: Clip.antiAlias,
+                      color: theme.colorScheme.surfaceContainerHigh,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (_collapsed)
+                            InkWell(onTap: _toggle, child: header)
+                          else
+                            header,
+                          Flexible(
+                            child: TweenAnimationBuilder<double>(
+                              tween: Tween<double>(end: _collapsed ? 0 : 1),
+                              duration: const Duration(milliseconds: 280),
+                              curve: Curves.easeInOutCubic,
+                              builder: (context, factor, child) => ClipRect(
+                                child: Align(
+                                  alignment: Alignment.topCenter,
+                                  heightFactor: factor,
+                                  child: Opacity(opacity: factor, child: child),
                                 ),
                               ),
-                            ],
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Divider(height: 1),
+                                  Flexible(
+                                    child: ListView(
+                                      key: bodyKey,
+                                      shrinkWrap: true,
+                                      padding: const EdgeInsets.fromLTRB(
+                                        16,
+                                        12,
+                                        16,
+                                        16,
+                                      ),
+                                      children: [widget.builder(context)],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),

@@ -260,6 +260,12 @@ abstract class AppLocalizations {
   /// **'Mein Standort'**
   String get myLocation;
 
+  /// No description provided for @orientNorth.
+  ///
+  /// In de, this message translates to:
+  /// **'Nach Norden ausrichten'**
+  String get orientNorth;
+
   /// No description provided for @loadMore.
   ///
   /// In de, this message translates to:

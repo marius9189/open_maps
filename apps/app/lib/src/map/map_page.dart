@@ -112,6 +112,15 @@ class _MapPageState extends State<MapPage> {
     setState(() => _overDetailPanel = over);
   }
 
+  /// Höhe des offenen Detail-Blatts; `null` solange keines offen ist.
+  double? _detailPanelHeight;
+
+  void _onDetailPanelHeight() {
+    final height = detailPanelHeight.value;
+    if (height == _detailPanelHeight || !mounted) return;
+    setState(() => _detailPanelHeight = height);
+  }
+
   final _searchField = TextEditingController();
   final _searchFocus = FocusNode();
   Timer? _debounce;
@@ -179,6 +188,7 @@ class _MapPageState extends State<MapPage> {
     _reviewPointsEnabled = _state.showReviewPoints;
     openDetailPoint.addListener(_syncDetailPoint);
     detailPanelHovered.addListener(_onDetailPanelHovered);
+    detailPanelHeight.addListener(_onDetailPanelHeight);
     _watchStyleLoad();
     _startLocation(askPermission: false);
     _removeContextGestures = installContextGestures(
@@ -244,6 +254,7 @@ class _MapPageState extends State<MapPage> {
     _state.removeListener(_onStateChanged);
     openDetailPoint.removeListener(_syncDetailPoint);
     detailPanelHovered.removeListener(_onDetailPanelHovered);
+    detailPanelHeight.removeListener(_onDetailPanelHeight);
     _positionSub?.cancel();
     _debounce?.cancel();
     _reviewTimer?.cancel();
@@ -342,6 +353,14 @@ class _MapPageState extends State<MapPage> {
         unawaited(_clearReviewPoints());
       }
     }
+  }
+
+  void _orientNorth() {
+    // Nach einer Drehgeste ist sonst unklar, wo Norden liegt.
+    _controller?.easeCamera(
+      CameraUpdate.bearingTo(0),
+      duration: const Duration(milliseconds: 300),
+    );
   }
 
   void _onCameraIdle() {
@@ -1786,6 +1805,13 @@ class _MapPageState extends State<MapPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
+    // Auf schmalen Anzeigen liegt das offene Detail-Blatt über der
+    // Knopfleiste; dann rücken die Knöpfe über das Blatt.
+    final buttonsBottom = mapButtonsBottomInset(
+      width: MediaQuery.sizeOf(context).width,
+      safeBottom: MediaQuery.paddingOf(context).bottom,
+      detailHeight: _detailPanelHeight,
+    );
     return Scaffold(
       body: Stack(
         children: [
@@ -2159,15 +2185,24 @@ class _MapPageState extends State<MapPage> {
                 ),
               ),
             ),
-          Positioned(
+          AnimatedPositioned(
             right: 16,
-            bottom: 24,
+            bottom: buttonsBottom,
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
             // Auch diese Knöpfe liegen über der HTML-Karte: ohne den Riegel
             // geht der Tap zusätzlich an die Karte und verschiebt sie.
             child: PointerInterceptor(
               child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                FloatingActionButton.small(
+                  heroTag: 'north',
+                  tooltip: l10n.orientNorth,
+                  onPressed: _orientNorth,
+                  child: const Icon(Icons.explore_outlined),
+                ),
+                const SizedBox(height: 10),
                 FloatingActionButton.small(
                   heroTag: 'settings',
                   tooltip: l10n.settingsTitle,

@@ -108,7 +108,8 @@ stehen im [README](../README.md).
   Standort) klappen nichts zu. Die Kopfzeile zeigt dann Name und Adresse, ein
   Pin statt einer Lupe unterscheidet sie von der Suche. Das X schließt es. Der
   Ort des offenen Blattes liegt als roter Punkt mit weißem Ring auf der Karte.
-  Über dem Blatt scrollt das Mausrad das Blatt, nicht die Karte. Der Editor
+  Über dem Blatt scrollt das Mausrad das Blatt, nicht die Karte. Auf schmalen
+  Anzeigen rückt die Knopfleiste über das Blatt, statt dahinter zu verschwinden. Der Editor
   und „Meine Orte" bleiben bewusst modal.
 - **Das Blatt ist in Abschnitte gegliedert, alle mit demselben Kopf.** `SectionHeader`
   (Symbol, Name, Linie) steht vor „OSM-Infos", „Wikipedia", „Deine Bewertung",
@@ -479,8 +480,9 @@ stehen im [README](../README.md).
   aus drei Möglichkeiten – Systemsprache, Deutsch, English (die Sprachnamen
   selbst bleiben unübersetzt). Der Plus-Knopf für einen Ort in der Kartenmitte
   ist ebenfalls weg: Rechtsklick beziehungsweise langes Drücken leisten
-  dasselbe. Damit bleiben auf der Karte nur Einstellungen, Meine Orte und
-  Standort.
+  dasselbe. Damit bleiben auf der Karte nur Norden, Einstellungen, Meine Orte
+  und Standort. „Norden" dreht die Karte zurück auf 0°; ohne den Knopf ist nach
+  einer Drehgeste unklar, wo Norden liegt.
 - **Die Karte bekommt keine Gesten, die der Oberfläche gelten.** Die Karte ist
   ein HTML-Element unter der Flutter-Ebene; ohne Riegel bewegt sie sich beim
   Scrollen in einem Blatt oder Dialog mit. Ein `PointerInterceptor` je Blatt
