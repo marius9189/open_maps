@@ -1,19 +1,18 @@
-# Entscheidungen und Abweichungen vom Plan
+# Entscheidungen
 
-Begründungen und Abweichungen zur privaten Karten-App. Überblick und Befehle
-stehen im [README](../README.md).
+Begründungen zu Aufbau, Daten und Oberfläche der Karten-App. Überblick und
+Befehle stehen im [README](../README.md).
 
 - **Speicher: sembast (Dokumente) statt drift/SQLite-WASM.** Dokumente statt
   SQL, kein WASM-Setup; gefiltert wird ohnehin im Speicher. Eingebaut ist
-  vorerst `sembast_web`, also der Browser; für Android/iOS fehlt noch der
-  Wechsel auf `databaseFactoryIo`. Die Schnittstellen `PlaceStore` und
-  `SettingsStore` bleiben, ein SQL-Adapter ist später möglich.
+  `sembast_web`, also der Browser. Die Schnittstellen `PlaceStore` und
+  `SettingsStore` kapseln die Ablage; der Rest kennt nur sie.
 - **POIs kommen aus dem Kartenstyle**, nicht aus einer eigenen Datenbank:
   angezeigt und getroffen werden die Style-Layer über `queryRenderedFeatures`
   der Basemap. Die Kategoriensuche liest dagegen vorberechnete Dateien
   (`CategorySearchProvider`, `tools/pois`) mit Overpass als Rückfall. Einen
-  `PoiSource`-Adapter für den Kartenstil gibt es noch nicht; er kommt mit dem
-  kanonischen Index aus Plan 1.
+  `PoiSource`-Adapter für den Kartenstil gibt es nicht; gelesen wird der Stil
+  selbst.
 - **Eigene Bewertungen sind `myRating` + `note` am Ort**, direkt im
   Detail-Sheet über den Mangrove-Bewertungen erfasst (Sterne, Notizfeld,
   „Bewertung speichern") und privat. Ein eigener Knopf darunter
@@ -223,9 +222,8 @@ stehen im [README](../README.md).
   ein Endpunkt je Versuch. Standardmäßig ist **kein** Endpunkt eingetragen –
   den öffentlichen Spiegeln wird nicht vertraut; ohne Endpunkt scheitert der
   Aufruf sofort und die Suche fällt auf Photon zurück. Wer einen geprüften
-  Server hat, übergibt ihn an `OverpassCategorySearch`. **To do:** einen
-  vertrauenswürdigen Overpass-Server/API festlegen (siehe
-  `docs/plan-private.md`, Offene Punkte). Ein ausgefallener Endpunkt wird eine
+  Server hat, übergibt ihn an `OverpassCategorySearch`. Ein ausgefallener
+  Endpunkt wird eine
   Minute nicht mehr gefragt, der zuletzt erfolgreiche kommt zuerst – vorher
   galt eine einzige Störung fünf Minuten lang für alle Endpunkte. Das Zeitlimit
   von 20 s liegt über dem serverseitigen von 15 s, sonst gilt ein langsamer,
@@ -253,9 +251,9 @@ stehen im [README](../README.md).
   CORS-Preflight, es braucht keinen Proxy und keine Client-ID. Der Schlüssel
   liegt als PKCS#8 hinter PBKDF2-HMAC-SHA256 und AES-256-GCM in der Ablage
   (`ReviewIdentityStore`) und wird nur zum Signieren entsperrt; der Umschlag
-  ist reines JSON und taugt damit später als Sicherungsdatei. Krypto liegt in
+  ist reines JSON und taugt damit auch als Sicherungsdatei. Krypto liegt in
   `packages/core` und rechnet mit pointycastle, damit dieselbe Umsetzung im
-  Browser, im Test und später auf Android läuft – nicht über WebCrypto, dessen
+  Browser, im Test und in nativen Bauten läuft – nicht über WebCrypto, dessen
   nicht exportierbare Schlüssel in WebKit eigene Fehler haben. `ReviewDraft`
   zählt Sterne; die Mangrove-Skala macht `starsToRating` (1★ = 0, 3★ = 50,
   5★ = 100).
@@ -319,7 +317,7 @@ stehen im [README](../README.md).
   `/20` und zeigte Bewertungen unter 25 Punkten einen Stern zu niedrig (60
   Punkte sind 3,4 Sterne, nicht 3). `Review.rating` ist dafür ein `double`
   mit Zwischenstufen; die Sterne-Anzeige konnte halbe Sterne ohnehin schon.
-- **Zwei getrennte Handlungen, wie im Plan:** „Privat speichern" schreibt
+- **Zwei getrennte Handlungen:** „Privat speichern" schreibt
   Sterne und Notiz am Ort und veröffentlicht nichts. „Bei Mangrove
   veröffentlichen" ist ein eigener Knopf: ohne Schlüssel erscheint statt des
   Versands ein Hinweis, der in die Einstellungen führt und daneben auf das
@@ -367,8 +365,7 @@ stehen im [README](../README.md).
   Herunterladen wird „Weiter" frei. Ein „Abbrechen" überspringt die Sicherung
   nicht, sondern bricht die Veröffentlichung ab; der nächste Versuch verlangt
   sie erneut. Der Schlüssel entsteht so nie unbemerkt ohne Datei. Wo es keinen
-  Dateidialog gibt (`backupFilesSupported == false`, heute nur Testläufe und
-  ein mögliches Android-Ziel), lässt sich das nicht erzwingen – dann weist ein
+  Dateidialog gibt (`backupFilesSupported == false`, heute nur Testläufe), lässt sich das nicht erzwingen – dann weist ein
   eigener Dialog ausdrücklich darauf hin, statt stillschweigend weiterzumachen.
 - **Lizenzhinweise in der App.** Die Einstellungen öffnen `showLicensePage`;
   Flutter sammelt die Lizenztexte aller gebündelten Pakete in `assets/NOTICES`,
@@ -390,11 +387,10 @@ stehen im [README](../README.md).
   (`open-maps-data-<datum>.json`); verschlüsselt ist derselbe Umschlag mit
   PBKDF2-HMAC-SHA256 und AES-256-GCM (`open-maps-data-<datum>.enc.json`).
   Krypto und Umschlag liegen in `packages/core` (`SecretBox`,
-  `PassphraseCipher`, `UserDataFile`), damit die Identität und der spätere
-  WebDAV-Sync dieselben Primitive nutzen statt eigener Kopien.
-  `UserDataFile.encodeWithKey`/`decodeWithKey` sind bereits der Weg für den
-  Sync: dasselbe Dokument, derselbe AES-GCM-Umschlag, nur mit einem Schlüssel
-  aus der Identität statt aus einer Passphrase.
+  `PassphraseCipher`, `UserDataFile`); Export und WebDAV-Sync nutzen dieselben
+  Primitive statt eigener Kopien. Der Sync nimmt denselben Umschlag mit einer
+  eigenen Sync-Passphrase (`UserDataFile.encode`/`decode`), nicht den Schlüssel
+  aus der Identität.
 - **Import führt zusammen, statt zu überschreiben.** Je Ort und je Liste
   gewinnt die jüngere `updatedAt`; bei Gleichstand bleibt der lokale Stand.
   Listen tragen `updatedAt` deshalb seit dieser Stufe (alte Ablagen lesen das
@@ -432,7 +428,7 @@ stehen im [README](../README.md).
   im Blatt stehen (früher schloss „Merken" das Blatt). Ob ein POI gespeichert
   ist, findet das Blatt über `sourceRef`, sonst über die Duplikatregel (25 m,
   gleicher Name); eine private Bewertung speichert den Ort ebenfalls. Entfernen
-  ist ein Tombstone (`deletedAt`), keine Löschung – so bleibt ein späterer Sync
+  ist ein Tombstone (`deletedAt`), keine Löschung – so bleibt ein Sync
   möglich; die Bewertung bei Mangrove rührt es nicht an.
 - **Nachgefragt wird nur bei einem eigenen Ort.** Ein POI aus OpenStreetMap
   bleibt auf der Karte stehen, wenn das Lesezeichen zurückgenommen wird – der
@@ -491,7 +487,7 @@ stehen im [README](../README.md).
   Karte per `pointer-events: none` ab, solange eine Route über ihr liegt – die
   eigenen Bedienelemente der Karte eingeschlossen, die sich per CSS selbst
   wieder anschalten. Gilt damit für jedes Blatt und jeden Dialog, auch für
-  später hinzugefügte; die Regeln für neue Oberflächen stehen in `AGENTS.md`.
+  neue; die Regeln für neue Oberflächen stehen in `AGENTS.md`.
 - **Ein `await`-Fehler braucht einen Ort, der ihn zeigt.** Das Löschen holte die
   Passphrase nie: griff der Code auf den gesperrten Schlüssel zu, geschah das
   **außerhalb** des `try` von `_run` – ein unbehandelter Fehler in einem
@@ -560,8 +556,7 @@ stehen im [README](../README.md).
   Notizen sind anonym erlaubt (außer IP-Sperre und ModerationZone), CORS ist
   offen, und die API liefert Stand und Kommentare zurück. Die App hält den
   eigenen Vorschlag als `PoiReport` fest, damit er in der Liste, im Ortsblatt
-  und im Export steht. Später wird daraus eine `place_edits`-Zeile im
-  kanonischen Bestand – dieselben Felder, ein anderer `PoiReportSink`.
+  und im Export steht.
 - **Der Notiztext entsteht in `packages/core`** (`OsmNoteText`), obwohl er nur
   eine Zeichenkette ist. Er muss in beiden Sprachen und je Meldungstyp prüfbar
   sein, ohne Widgets und ohne Netz; die Formulierungen sind der Teil, der über
@@ -675,8 +670,8 @@ stehen im [README](../README.md).
   gäbe es nur mit Pro, darum ist das Repo öffentlich; Schlüssel entstehen erst
   auf dem Gerät und stehen nicht im Repo.
 
-- **Sync: eigene Sync-Passphrase, kein Schlüssel aus der Identität.** Geplant
-  war HKDF über den Identitätsschlüssel. Das wäre aber ein Zirkel, sobald die
+- **Sync: eigene Sync-Passphrase, kein Schlüssel aus der Identität.** HKDF über
+  den Identitätsschlüssel wäre ein Zirkel, sobald die
   Mangrove-ID selbst im Sync-Dokument liegt: Das neue Gerät müsste die Datei
   öffnen, um die ID zu bekommen, und bräuchte dafür die ID. Deshalb derselbe
   Umschlag wie beim Export (`UserDataFile.encode`/`decode` mit Passphrase,

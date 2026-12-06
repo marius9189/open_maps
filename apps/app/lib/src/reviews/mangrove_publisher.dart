@@ -4,9 +4,8 @@ import 'package:open_maps_core/open_maps_core.dart';
 import '../config/services.dart';
 import 'mangrove_reviews.dart';
 
-/// Veröffentlicht eine Bewertung bei Mangrove. Das ist die zweite Hälfte der
-/// Naht aus dem Plan: derselbe [ReviewDraft] wie beim lokalen Speichern, nur
-/// signiert – und zwar mit einem Schlüssel, den das Gerät hält.
+/// Veröffentlicht eine Bewertung bei Mangrove: derselbe [ReviewDraft] wie beim
+/// lokalen Speichern, nur signiert – mit einem Schlüssel, den das Gerät hält.
 class MangrovePublisher implements ReviewPublisher {
   MangrovePublisher({
     required ReviewIdentity identity,

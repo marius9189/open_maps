@@ -22,8 +22,8 @@ abstract interface class OwnReviewSource {
 OwnReviewSource? ownReviewSourceOf(Object? source) =>
     source is OwnReviewSource ? source : null;
 
-/// Mangrove Reviews lesen. Schreiben kommt später als zweiter Adapter
-/// (`ReviewPublisher`), die Inhalte bleiben dieselben.
+/// Mangrove Reviews lesen; Schreiben läuft über `ReviewPublisher`, die Inhalte
+/// bleiben dieselben.
 class MangroveReviewSource implements ReviewSource, ReviewCacheInvalidator, OwnReviewSource {
   MangroveReviewSource({
     http.Client? client,

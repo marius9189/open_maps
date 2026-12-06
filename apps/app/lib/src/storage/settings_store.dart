@@ -1,5 +1,5 @@
-/// Kleinste Ablage für Einstellungen. Die App hält nur die Sprache darin;
-/// ein späterer Sync bekommt eigene Schlüssel.
+/// Kleinste Ablage für Einstellungen. Die App hält nur die Sprache darin; der
+/// WebDAV-Sync nutzt eigene Schlüssel.
 abstract interface class SettingsStore {
   Future<String?> read(String key);
 

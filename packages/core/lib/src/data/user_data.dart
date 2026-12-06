@@ -13,7 +13,7 @@ import '../review/identity_vault.dart';
 /// **Neue Nutzerdaten gehören hier hinein** – samt Lesen/Schreiben, Tests und
 /// Import; siehe AGENTS.md, Abschnitt „Daten".
 ///
-/// [UserDataDocument] ist das eine Dokument, das auch der spätere WebDAV-Sync
+/// [UserDataDocument] ist das eine Dokument, das auch der WebDAV-Sync
 /// transportiert: Orte samt Grabsteinen, Listen, die Meldungen an OSM und die
 /// Einstellungen, die auf ein anderes Gerät gehören. Kennung und veröffentlichte
 /// Bewertungen bleiben draußen – die eine hat ihre eigene
@@ -172,9 +172,9 @@ class UserSettings {
 /// Umschlag um [UserDataDocument]: entweder offenes JSON oder AES-256-GCM
 /// hinter einer Passphrase.
 ///
-/// Der Umschlag ist die Naht für den späteren WebDAV-Sync: dort wird dasselbe
-/// Dokument mit einem aus der Identität abgeleiteten Schlüssel versiegelt,
-/// ohne einen zweiten Bestandsaufbau zu schreiben.
+/// Der Umschlag ist die Naht für den WebDAV-Sync: dort wird dasselbe Dokument
+/// mit einer eigenen Sync-Passphrase versiegelt, ohne einen zweiten
+/// Bestandsaufbau zu schreiben.
 class UserDataFile {
   const UserDataFile._();
 

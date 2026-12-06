@@ -1,7 +1,7 @@
 import 'json_value.dart';
 
 /// Eine Kartenquelle ist Konfiguration, kein Code. Das Profil beschreibt
-/// alles, was zum Wechseln nötig ist – später VersaTiles/PMTiles ohne Umbau.
+/// alles, was zum Wechseln nötig ist.
 class ProviderProfile {
   const ProviderProfile({
     required this.id,

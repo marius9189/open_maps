@@ -50,8 +50,8 @@ Future<void> main() async {
     services: services,
     search: PhotonSearch(services: services),
     // Ohne Endpunkt fragt der Rückfall keinen Server; die Suche fällt dann
-    // auf Photon zurück. Einen geprüften Overpass-Endpunkt hier eintragen,
-    // sobald einer feststeht (siehe docs/plan-private.md).
+    // auf Photon zurück. Wer einen geprüften Endpunkt hat, übergibt ihn an
+    // `OverpassCategorySearch`.
     categorySearch: PoiFileCategorySearch(
       fallback: OverpassCategorySearch(services: services),
     ),

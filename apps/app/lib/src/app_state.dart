@@ -345,7 +345,7 @@ class AppState extends ChangeNotifier {
   Future<void> setHiddenOnMap(Place place, bool hidden) =>
       save(place.copyWith(hiddenOnMap: hidden));
 
-  /// Der aktuelle Bestand als ein Dokument – dieselbe Form, die später der
+  /// Der aktuelle Bestand als ein Dokument – dieselbe Form, die der
   /// WebDAV-Sync verschlüsselt ablegt. Grabsteine bleiben darin, damit ein
   /// Löschen auf einem anderen Gerät ankommt.
   Future<UserDataDocument> collectUserData({
@@ -537,7 +537,7 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
-  /// 25 m und gleicher Name – die Duplikatregel aus dem Plan.
+  /// 25 m und gleicher Name – die Duplikatregel.
   Place? duplicateOf(GeoPoint point, String name) {
     final needle = normalizeSearchText(name);
     if (needle.isEmpty) return null;

@@ -1,6 +1,6 @@
-/// Kategorien f?r eigene Orte. Die Vorstufe braucht rund 80, Plan 1 ~120;
-/// deshalb ist die Liste Daten, kein Code. Die sichtbaren Namen stehen in
-/// den ?bersetzungsdateien der App, hier bleibt nur der gespeicherte Wert.
+/// Kategorien für eigene Orte. Die App braucht rund 80; deshalb ist die Liste
+/// Daten, kein Code. Die sichtbaren Namen stehen in den Übersetzungsdateien der
+/// App, hier bleibt nur der gespeicherte Wert.
 class PlaceCategory {
   const PlaceCategory(this.id, {this.group = 'sonstiges'});
 

@@ -1,8 +1,7 @@
 import '../geo.dart';
 import '../model/review.dart';
 
-/// Bewertungen lesen. Jetzt Mangrove, später zusätzlich Aggregator-Cache
-/// oder ein eigener Node – die App sieht nur diese Schnittstelle.
+/// Bewertungen lesen; die App sieht nur diese Schnittstelle.
 abstract interface class ReviewSource {
   Future<List<Review>> forSubject(String geoUri);
 
@@ -13,8 +12,8 @@ abstract interface class ReviewSource {
   DateTime? get lastFetchedAt;
 }
 
-/// Bewertungen schreiben. In der Vorstufe schreibt der lokale Adapter nur
-/// Entwürfe; der Mangrove-Adapter signiert später dasselbe Objekt.
+/// Bewertungen schreiben. Der Mangrove-Adapter signiert den Entwurf auf dem
+/// Gerät.
 abstract interface class ReviewPublisher {
   Future<void> publish(ReviewDraft draft);
 }

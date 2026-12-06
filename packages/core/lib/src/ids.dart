@@ -5,7 +5,7 @@ const _alphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 /// Erzeugt eine ULID: 48 Bit Zeit, 80 Bit Zufall, Crockford-Base32.
 ///
 /// Monoton sortierbar, kollisionsfrei genug für private Daten und ohne
-/// Abhängigkeit. Wird später durch GERS ergänzt, nicht ersetzt.
+/// Abhängigkeit. GERS steht daneben als Herkunftsangabe, nicht als Ersatz.
 String newId({DateTime? now, Random? random}) {
   var millis = (now ?? DateTime.now()).toUtc().millisecondsSinceEpoch;
   final rnd = random ?? Random.secure();

@@ -1,5 +1,5 @@
-/// Dateidialoge gibt es nur im Browser. Die App läuft heute ohnehin nur dort;
-/// für Android kommt hier später der Pfad-Freigabedialog dazu.
+/// Dateidialoge gibt es nur im Browser; der Web-Bau ist die einzige Plattform
+/// im Repo.
 const backupFilesSupported = false;
 
 bool saveBackupFile(String name, String text) =>

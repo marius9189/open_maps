@@ -13,8 +13,8 @@ import 'package:pointycastle/macs/hmac.dart';
 /// AES-256-GCM mit 96-Bit-IV und 128-Bit-Tag.
 ///
 /// Die eine Stelle für Chiffrat und Prüfsumme: die Identität (Passphrase →
-/// Schlüssel) und der Datenexport nutzen sie ebenso wie später der WebDAV-Sync
-/// (Schlüssel aus der Identität). Nur der Umschlag unterscheidet sich.
+/// Schlüssel), der Datenexport und der WebDAV-Sync. Nur der Umschlag
+/// unterscheidet sich.
 class SecretBox {
   const SecretBox._();
 

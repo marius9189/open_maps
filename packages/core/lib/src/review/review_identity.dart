@@ -17,8 +17,8 @@ import '../model/review_image.dart';
 /// P-256 mit SHA-256. Der private Teil signiert, der öffentliche steht als
 /// SPKI-PEM im `kid`-Feld des JWT.
 ///
-/// Reines Dart (pointycastle). Damit arbeitet derselbe Schlüssel im Browser,
-/// im Test und später auf Android – ohne die WebCrypto-Eigenheiten, unter
+/// Reines Dart (pointycastle). Damit arbeitet derselbe Schlüssel im Browser
+/// und im Test – ohne die WebCrypto-Eigenheiten, unter
 /// denen nicht exportierbare `CryptoKey`-Objekte in IndexedDB leiden.
 class ReviewIdentity {
   ReviewIdentity._(this._d);

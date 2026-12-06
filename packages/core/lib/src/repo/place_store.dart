@@ -1,8 +1,7 @@
 import '../model/place.dart';
 import '../model/place_list.dart';
 
-/// Lokale Ablage der eigenen Orte. In der Vorstufe lokal, später zusätzlich
-/// ein Remote-Adapter – die App kennt nur diese Schnittstelle.
+/// Lokale Ablage der eigenen Orte; die App kennt nur diese Schnittstelle.
 abstract interface class PlaceStore {
   Future<List<Place>> all({bool includeDeleted = false});
 

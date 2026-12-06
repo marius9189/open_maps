@@ -66,7 +66,7 @@ class Place {
   /// Gedacht für gemeldete Orte, die als Vorschlag auf der Karte stören.
   final bool hiddenOnMap;
 
-  /// In der Vorstufe immer `private`; die Spalte existiert für Plan 1.
+  /// Heute immer `private`; das Feld ist Teil des Datenmodells.
   final String visibility;
 
   /// Was der Nutzer selbst über den Ort weiß: Adresse, Website, Telefon und

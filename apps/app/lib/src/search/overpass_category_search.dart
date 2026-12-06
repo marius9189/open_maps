@@ -23,8 +23,6 @@ class OverpassCategorySearch implements CategorySearchProvider {
 
   // Kein Standard-Endpunkt: den öffentlichen Spiegeln wird nicht vertraut.
   // Wer die Suche nutzen will, übergibt einen geprüften Endpunkt.
-  // TODO: vertrauenswürdigen Overpass-Server/API festlegen und eintragen
-  // (siehe docs/plan-private.md, Offene Punkte).
 
   /// Ein ausgefallener Endpunkt wird eine Minute nicht mehr gefragt. Vorher
   /// galt eine einzige Störung fünf Minuten lang für alle Endpunkte – jede

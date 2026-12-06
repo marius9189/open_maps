@@ -1,13 +1,13 @@
 # Karte – private Karten-App
 
-Vorstufe zur großen Karten-App (`docs/plan-full.md`): Orte antippen, merken,
-Notizen und eigene Sterne vergeben, Bewertungen aus Mangrove lesen und – auf
-Knopfdruck – selbst welche veröffentlichen. Korrekturen und neue Orte gehen als
-Notiz an OpenStreetMap; die App führt dazu ihr eigenes Journal.
+Orte antippen, merken, Notizen und eigene Sterne vergeben, Bewertungen aus
+Mangrove lesen und – auf Knopfdruck – selbst welche veröffentlichen.
+Korrekturen und neue Orte gehen als Notiz an OpenStreetMap; die App führt dazu
+ihr eigenes Journal.
 Kein eigener Server, kein Konto bei uns; wer will, verknüpft sein
 OpenStreetMap-Konto, anonym melden geht immer.
 
-Entscheidungen und Abweichungen vom Plan: [`docs/entscheidungen.md`](docs/entscheidungen.md).
+Entscheidungen und Begründungen: [`docs/entscheidungen.md`](docs/entscheidungen.md).
 
 ## Starten
 
@@ -36,6 +36,7 @@ apps/app                     Flutter-Client (Web)
   lib/src/osm                OAuth-Anmeldung (abgeschaltet, siehe unten)
   lib/src/wiki               Wikipedia-Adapter (WikiSource)
   lib/src/reviews            Mangrove lesen, veröffentlichen, Schlüsselablage
+  lib/src/sync               WebDAV-Abgleich (nur native Bauten)
   lib/src/storage            lokale Ablage (PlaceStore), Profil, Sicherungsdatei
 packages/core                Modelle und Schnittstellen, Flutter-frei
   lib/src/model              Place, PlaceList, PoiReport, Review, ProviderProfile, Kategorien
@@ -45,7 +46,7 @@ packages/core                Modelle und Schnittstellen, Flutter-frei
 tools/serve.js               statischer Testserver
 tools/web                    Bau für die Auslieferung, Start-Cache, Prüfung
 tools/pois                   Export der vorberechneten Kategorie-Dateien
-docs                         Pläne und Entscheidungen
+docs                         Entscheidungen und Begründungen
 ```
 
 Regel: `packages/core` ist Flutter-frei und macht keine HTTP-Aufrufe; URLs
@@ -106,20 +107,38 @@ Offline und neu laden. Auf dem iPhone: „Zum Home-Bildschirm", Flugmodus, App
 vom Home-Bildschirm starten. Erwartet: die App öffnet, die Karte bleibt ohne
 Kacheln, gespeicherte Orte und Notizen sind da.
 
-**Grenzen.** Kacheln sind bewusst nicht im Cache (siehe Plan). Safari räumt
-Speicher unter Druck; eine installierte Web-App ist von der 7-Tage-Regel
-ausgenommen, nicht aber von Eviction. Deshalb bleibt Export/Import nötig (P3).
+**Grenzen.** Kacheln sind bewusst nicht im Cache. Safari räumt Speicher unter
+Druck; eine installierte Web-App ist von der 7-Tage-Regel ausgenommen, nicht
+aber von Eviction. Deshalb bleibt Export/Import nötig.
 
-## Stand
+## Umfang
 
-| Stufe | Inhalt | Stand |
-|---|---|---|
-| P0 | Karte, Profil, POIs aus dem Basemap-Style, Standort, Kartenmitte | fertig |
-| P1 | Orte anlegen/bearbeiten/löschen, Kategorien, Notizen, eigene Sterne, lokale Suche, Ordner | fertig |
-| P2 | POI-Tap mit Detail, Photon-Suche mit Pins und bleibender Trefferliste, Mangrove lesen | fertig |
-| P3 | Export/Import, PWA-Offline-Shell | Offline-Shell und Export/Import fertig |
-| P4 | Veröffentlichen: eigener ES256-Schlüssel, Signieren, Einreichen, Ändern, Löschen, Sicherungsdatei; Android-Target | Veröffentlichen fertig, Android offen |
-| P5 | POI-Meldungen als OSM-Notiz, Journal in den Einstellungen, eigene Orte ausblenden, OSM-Konto (abgeschaltet) | fertig, Anmeldung wartet auf eine registrierte Redirect-URI |
+- **Karte:** OpenFreeMap-Style mit POI-Ebene, Standort, Norden-Knopf, eigener
+  Kartenstil; Hausnummern ab Zoom 17, Bewertungspunkte ab Zoom 12/17.
+- **Orte:** anlegen, bearbeiten, löschen (Grabstein), Kategorien, Notizen,
+  eigene Sterne, Ordner, „Besucht", „Meine Bewertungen", ausblenden.
+- **Suche:** Photon mit Pins und bleibender Trefferliste, Bewertungszahlen,
+  Adressen über `/structured`; Kategoriensuche aus vorberechneten Dateien,
+  Overpass als Rückfall; Suche im sichtbaren Kartenausschnitt.
+- **Bewertungen:** Mangrove lesen; eigene Bewertung privat speichern und
+  signiert veröffentlichen, ändern, löschen; Bilder; eigene Bewertungen vom
+  Server abrufen.
+- **Daten:** Export und Import als JSON, wahlweise verschlüsselt, mit oder ohne
+  Mangrove-ID.
+- **OSM-Meldungen:** Notiz, Journal, Statusabruf; OSM-Konto optional und im
+  Web-Bau abgeschaltet.
+- **Offline:** PWA-Start-Cache; Kacheln, Suche und Bewertungen brauchen Netz.
+- **Abgleich:** WebDAV in nativen Bauten; der Web-Bau liefert Export/Import.
+
+## Abgleich über WebDAV
+
+In nativen Bauten (`syncSupported = !kIsWeb`) gleicht die App Orte, Listen,
+Meldungen und Einstellungen über ein eigenes WebDAV-Ziel ab: eine
+verschlüsselte Datei `sync.enc`, je Eintrag feldweise zusammengeführt,
+Konflikte per Dialog. Zugangsdaten bleiben auf dem Gerät, die Sync-Passphrase
+liegt nur im Arbeitsspeicher. Im Web-Bau fehlt der Abschnitt, weil CORS den
+WebDAV-Zugriff blockt; dort bleiben Export und Import der Weg. Das Repo baut
+den Web-Client.
 
 ## Abhängigkeiten von anderen Servern
 
@@ -134,7 +153,7 @@ die signierte Bewertung.
 | MapLibre GL JS | `https://unpkg.com/maplibre-gl@6.16.0/…` | Kartenbibliothek für das Web-Plugin (wird beim Start nachgeladen) | keine Karte | BSD-3; CDN von unpkg |
 | Photon | `https://photon.komoot.io/api/` | Adress- und POI-Suche, Ortsauflösung („Apotheke Linden"), Tippfehler-Varianten | Suche nicht verfügbar; lokale Orte und Kategorien bleiben | OSM-Daten, ODbL; öffentlich, ohne Key |
 | Nominatim | `https://nominatim.openstreetmap.org` | Details zum POI: Adresse, Website, Telefon, Öffnungszeiten, Betreiber, Barrierefreiheit | Info-Block bleibt leer | OSM-Daten, ODbL; eine Anfrage pro Sekunde |
-| Overpass API | kein Standard-Endpunkt (bewusst offen); siehe `docs/plan-private.md` | Kategoriensuche als Rückfall, wenn keine vorberechnete Region passt oder noch keine geladen ist | Kategoriensuche entfällt | OSM-Daten, ODbL |
+| Overpass API | kein Standard-Endpunkt (bewusst offen); eigene Endpunkte über `OVERPASS_ENDPOINTS` | Kategoriensuche als Rückfall, wenn keine vorberechnete Region passt oder noch keine geladen ist | Kategoriensuche entfällt | OSM-Daten, ODbL |
 | Wikipedia | `https://<sprache>.wikipedia.org/w/api.php`, Bilder von `upload.wikimedia.org` | Liste der drei besten Artikel (Einleitung, ein- und ausklappbar, Bild), über „Weitere Artikel" bis zehn und über „Weniger anzeigen" zurück auf drei; Geosuche mit wachsendem Umkreis (bis 10 km) plus Namenssuche für Ketten (beide in den Einstellungen schaltbar); Sprache folgt der Oberfläche (de/en) | Abschnitt entfällt | CC BY-SA |
 | Mangrove Reviews | `https://api.mangrove.reviews` | Bewertungen lesen, Kurzfassung für Pins, eigene Bewertung signiert veröffentlichen, ändern, löschen | Bewertungen fehlen; Veröffentlichen nicht möglich | je Eintrag CC BY 4.0, CC BY-SA 4.0 oder 3.0; eigene Bewertungen CC BY-SA 4.0 |
 | OpenStreetMap (Notes) | `https://api.openstreetmap.org/api/0.6/notes` | Meldungen: Korrektur an einem POI oder neuer Ort geht als Notiz raus; Stand und Kommentare werden gelesen | Meldungen bleiben als Entwurf/fehlgeschlagen liegen und lassen sich später senden | ODbL; anonym erlaubt, außer IP-Sperre und ModerationZone |

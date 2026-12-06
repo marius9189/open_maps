@@ -146,7 +146,7 @@ class Services {
       _overrides.osmHistoryBase ?? defaultOsmHistoryBase;
 
   /// Overpass-Endpunkte für den Rückfall der Kategoriensuche. Leer heißt:
-  /// kein Rückfall (bewusst so, siehe `docs/plan-private.md`).
+  /// kein Rückfall (bewusst so).
   List<String> get overpassEndpoints =>
       _overrides.overpassEndpoints ?? defaultOverpassEndpoints;
 

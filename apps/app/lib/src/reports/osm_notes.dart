@@ -24,8 +24,7 @@ class NoteStatus {
   final String? lastComment;
 }
 
-/// Der Weg, auf dem eine Meldung rausgeht. Heute eine OSM-Notiz; später kann
-/// hier der eigene Bestand stehen, ohne dass die Oberfläche sich ändert.
+/// Der Weg, auf dem eine Meldung rausgeht: eine OSM-Notiz.
 abstract class PoiReportSink {
   Future<SentNote> send(PoiReport report, {required String locale});
 

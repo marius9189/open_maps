@@ -2,8 +2,7 @@ import '../geo.dart';
 import '../ids.dart';
 import 'json_value.dart';
 
-/// Was an einem POI gemeldet wird. Die Werte sind auch die Feldnamen, die eine
-/// spätere `place_edits`-Zeile im kanonischen Bestand erwartet.
+/// Was an einem POI gemeldet wird.
 enum PoiReportKind {
   closed,
   moved,

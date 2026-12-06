@@ -2,14 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:open_maps_core/open_maps_core.dart';
-// honey: web-only — die Vorstufe läuft im Browser; für Android/iOS wird hier
-// später databaseFactoryIo eingesetzt, die Schnittstelle bleibt gleich.
+// honey: web-only — sembast_web, der Browser ist die einzige Plattform im Repo;
+// databaseFactoryIo erst, wenn ein natives Ziel dazukommt.
 import 'package:sembast_web/sembast_web.dart';
 
 import 'settings_store.dart';
 
 /// Lokale Ablage als Dokumente. Kein SQL, weil ohnehin im Speicher gefiltert
-/// wird und die Menge klein bleibt (siehe Plan, Abschnitt 7).
+/// wird und die Menge klein bleibt.
 class SembastPlaceStore implements PlaceStore, SettingsStore {
   SembastPlaceStore._(this._db);
 

@@ -355,7 +355,7 @@ class _CategoryMatch {
   final int score;
 }
 
-/// Suche. Jetzt Photon, später Meilisearch über den kanonischen Bestand.
+/// Suche; die App sieht nur diese Schnittstelle.
 abstract interface class SearchProvider {
   Future<SearchOutcome> search(
     String query, {
