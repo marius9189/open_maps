@@ -11,6 +11,7 @@ import '../reports/report_sheet.dart';
 import '../reviews/mangrove_images.dart';
 import '../reviews/mangrove_publisher.dart';
 import '../reviews/mangrove_reviews.dart';
+import '../reviews/identity_backup.dart';
 import '../reviews/passphrase_dialog.dart';
 import '../reviews/published_review_store.dart';
 import '../reviews/review_identity_store.dart';
@@ -49,6 +50,8 @@ class PublishReviewSection extends StatefulWidget {
     this.onSubjectResolved,
     this.ensurePlace,
     this.validatePlace,
+    this.preventProfiling,
+    this.reviewsPerIdentity,
     this.client,
     this.services,
     this.files = const BrowserBackupFiles(),
@@ -100,6 +103,11 @@ class PublishReviewSection extends StatefulWidget {
   /// Prüft den Ortsentwurf vor dem Signieren und gibt eine Meldung zurück,
   /// wenn zum Beispiel noch der Name fehlt.
   final String? Function()? validatePlace;
+
+  /// Für Tests und eingebettete Nutzung: übersteuert die Einstellung aus
+  /// [state]. Fehlt beides, ist die Profilbildung aus.
+  final bool? preventProfiling;
+  final int? reviewsPerIdentity;
 
   /// Nur für Tests: der HTTP-Client für das Einreichen.
   final http.Client? client;
@@ -359,38 +367,56 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
 
   /// Entsperren, wenn nötig. Gibt `false` zurück, wenn der Nutzer abbricht.
   ///
-  /// **Ein Ort für beide Wege** (veröffentlichen und löschen): vorher fehlte
+  /// **Ein Ort für alle Wege** (veröffentlichen, ändern, löschen): vorher fehlte
   /// das Entsperren beim Löschen ganz, und der Zugriff auf den gesperrten
   /// Schlüssel flog außerhalb des `try` – das Blatt tat dann stumm gar nichts.
-  Future<bool> _ensureUnlocked() async {
-    if (_identity.isUnlocked) return true;
+  ///
+  /// [fingerprint] ist die ID, die schreiben soll. Ohne Angabe ist es die
+  /// Haupt-ID. Eine alte Bewertung gehört ihrer signierenden ID, nicht der
+  /// aktuellen.
+  Future<bool> _ensureUnlocked([String? fingerprint]) async {
+    final target = fingerprint ?? _identity.activeFingerprint;
+    if (target == null) return false;
+    if (_identity.isUnlockedFor(target)) return true;
     final l10n = AppLocalizations.of(context);
-    final passphrase = await askPassphrase(
-      context,
-      title: l10n.publishKeyTitleUnlock,
-      body: l10n.keyBodyUnlock,
-      create: false,
-      label: l10n.passphraseMangrove,
-    );
-    if (passphrase == null) return false;
     try {
-      await runWithProgress(
-        context,
-        message: l10n.progressUnlocking,
-        action: () => _identity.unlock(passphrase),
-      );
+      await _identity.ensureUnlocked(target);
       return true;
-    } on VaultException catch (error) {
-      if (mounted) {
-        setState(() {
-          _error = error.wrongPassphrase
-              ? l10n.passphraseWrongMangrove
-              : error.message;
-        });
+    } on PassphraseRequired catch (required) {
+      final own = required.passphrase == IdentityPassphrase.own;
+      final passphrase = await askPassphrase(
+        context,
+        title: l10n.publishKeyTitleUnlock,
+        body: own ? l10n.passphraseOwnBody : l10n.keyBodyUnlock,
+        create: false,
+        label: own ? l10n.passphraseOwn : l10n.passphraseMangrove,
+      );
+      if (passphrase == null) return false;
+      try {
+        await runWithProgress(
+          context,
+          message: l10n.progressUnlocking,
+          action: () => _identity.unlockOne(required.fingerprint, passphrase),
+        );
+        return true;
+      } on VaultException catch (error) {
+        if (mounted) {
+          setState(() {
+            _error = error.wrongPassphrase
+                ? (own ? l10n.passphraseWrongOwn : l10n.passphraseWrongMangrove)
+                : error.message;
+          });
+        }
+        return false;
+      } catch (error) {
+        // Alles andere darf nicht stumm im Knopf verschwinden.
+        if (mounted) setState(() => _error = l10n.publishFailed('$error'));
+        return false;
       }
+    } on VaultException catch (error) {
+      if (mounted) setState(() => _error = error.message);
       return false;
     } catch (error) {
-      // Alles andere darf nicht stumm im Knopf verschwinden.
       if (mounted) setState(() => _error = l10n.publishFailed('$error'));
       return false;
     }
@@ -688,6 +714,94 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
     );
   }
 
+  /// Fragt vor einer neuen Bewertung, ob eine neue ID angelegt werden soll.
+  /// Gibt `false` zurück, wenn abgebrochen werden soll; ein „weiter mit
+  /// dieser ID" ist `true`.
+  Future<bool> _profilingGate() async {
+    final enabled = widget.preventProfiling ??
+        widget.state?.preventProfiling ??
+        false;
+    if (!enabled) return true;
+    final fingerprint = _identity.activeFingerprint;
+    if (fingerprint == null) return true;
+    final limit = widget.reviewsPerIdentity ??
+        widget.state?.reviewsPerIdentity ??
+        7;
+    final count = widget.published.countFor(fingerprint);
+    if (count < limit) return true;
+
+    final l10n = AppLocalizations.of(context);
+    final choice = await showDialog<_ProfilingChoice>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.profilingPromptTitle),
+        content: Text(l10n.profilingPromptBody(count, limit)),
+        actions: [
+          TextButton(
+            onPressed: () =>
+                Navigator.pop(context, _ProfilingChoice.keep),
+            child: Text(l10n.profilingKeep),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.pop(context, _ProfilingChoice.newIdentity),
+            child: Text(l10n.profilingNewIdentity),
+          ),
+        ],
+      ),
+    );
+    if (choice != _ProfilingChoice.newIdentity || !mounted) return true;
+
+    try {
+      await runWithProgress(
+        context,
+        message: l10n.progressCreatingKey,
+        action: () => _identity.createAdditional(),
+      );
+      return true;
+    } on VaultException {
+      // Die Master-Passphrase ist in dieser Sitzung nicht bekannt (etwa weil
+      // die Haupt-ID eine eigene Passphrase hat). Dann bekommt die neue ID
+      // eine eigene.
+      if (!mounted) return false;
+      final passphrase = await askPassphrase(
+        context,
+        title: l10n.profilingNewIdentity,
+        body: l10n.identityNewPassphraseBody(IdentityVault.minPassphraseLength),
+        create: true,
+      );
+      if (passphrase == null) return true;
+      try {
+        await runWithProgress(
+          context,
+          message: l10n.progressCreatingKey,
+          action: () => _identity.createAdditional(
+            ownPassphrase: true,
+            passphrase: passphrase,
+          ),
+        );
+        return true;
+      } on VaultException catch (error) {
+        if (mounted) setState(() => _error = error.message);
+        return false;
+      } catch (error) {
+        if (mounted) {
+          setState(
+            () => _error = AppLocalizations.of(context).publishFailed('$error'),
+          );
+        }
+        return false;
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(
+          () => _error = AppLocalizations.of(context).publishFailed('$error'),
+        );
+      }
+      return false;
+    }
+  }
+
   /// Veröffentlichen (erster Eintrag) oder ändern (bestehender).
   Future<void> _submit() async {
     final l10n = AppLocalizations.of(context);
@@ -717,10 +831,6 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
     }
 
     if (!await _preparePublishTarget()) return;
-    if (!mounted) return;
-
-    // Der Inhalt geht öffentlich: erst zustimmen, dann signieren.
-    if (!await _consent()) return;
     if (!mounted) return;
 
     Place place = widget.place;
@@ -761,17 +871,30 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
       _loadedPlaceSubject = renamed.geo.build();
     }
 
-    if (!await _ensureUnlocked()) return;
+    final record = _active;
+    if (!await _ensureUnlocked(record?.identity)) return;
     if (!mounted) return;
 
-    if (_identity.needsBackup) {
+    // Neue Bewertung: erst die Anti-Profil-Prüfung. Sie kann eine neue ID
+    // anlegen; die wird sofort entsperrt und signiert dann.
+    if (record == null) {
+      if (!await _profilingGate()) return;
+      if (!mounted) return;
+      if (!await _ensureUnlocked()) return;
+      if (!mounted) return;
+    }
+
+    // Der Inhalt geht öffentlich: erst zustimmen, dann sichern und signieren.
+    if (!await _consent(record?.identity)) return;
+    if (!mounted) return;
+
+    final signer = record?.identity ?? _identity.activeFingerprint;
+    if (_identity.needsBackupFor(signer)) {
       final weiter = widget.files.supported
-          ? await _requireBackup()
+          ? await _requireBackup(signer)
           : await _warnNoBackup();
       if (!weiter || !mounted) return;
     }
-
-    final record = _active;
 
     await _run(() async {
       // Lokale Bilder zuerst zu Mangrove; was schon dort liegt, bleibt.
@@ -791,8 +914,8 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
       // Der Zugriff auf den Schlüssel gehört **in** den Versuch: was hier
       // schiefgeht, muss als Meldung ankommen und nicht stumm bleiben.
       final publisher = MangrovePublisher(
-        identity: _identity.identity,
-        nickname: _identity.nickname,
+        identity: _identity.identityFor(record?.identity),
+        nickname: _identity.nicknameFor(record?.identity),
         clientId: MangrovePublisher.originClientId(),
         client: _client,
         services: widget.services,
@@ -853,13 +976,13 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
 
     // Auch das Löschen ist ein Schreiben mit dem Schlüssel: ohne Entsperren
     // ginge es gar nicht los (und tat es vorher stumm auch nicht).
-    if (!await _ensureUnlocked()) return;
+    if (!await _ensureUnlocked(record.identity)) return;
     if (!mounted) return;
 
     await _run(() async {
       final publisher = MangrovePublisher(
-        identity: _identity.identity,
-        nickname: _identity.nickname,
+        identity: _identity.identityFor(record.identity),
+        nickname: _identity.nicknameFor(record.identity),
         clientId: MangrovePublisher.originClientId(),
         client: _client,
         services: widget.services,
@@ -900,6 +1023,7 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
             opinion: text.isEmpty ? null : text,
             images: images,
             publishedAt: now,
+            identity: _identity.activeFingerprint,
           )
         : _record!.copyWith(
             rating: stars,
@@ -970,9 +1094,9 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
     if (mounted) setState(_load);
   }
 
-  Future<bool> _consent() async {
+  Future<bool> _consent([String? fingerprint]) async {
     final l10n = AppLocalizations.of(context);
-    final nickname = _identity.nickname;
+    final nickname = _identity.nicknameFor(fingerprint);
     final agreed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -1052,7 +1176,7 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
   /// mit Zurück schließen; weiter geht es erst nach dem Herunterladen. Ein
   /// „Abbrechen" bricht die ganze Veröffentlichung ab – es überspringt die
   /// Sicherung nicht, und beim nächsten Versuch wird sie wieder verlangt.
-  Future<bool> _requireBackup() async {
+  Future<bool> _requireBackup([String? fingerprint]) async {
     final l10n = AppLocalizations.of(context);
     var saved = false;
     String? problem;
@@ -1100,11 +1224,44 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
                   onPressed: () => Navigator.pop(context, true),
                   child: Text(l10n.continueLabel),
                 )
-              else
+              else ...[
+                OutlinedButton(
+                  onPressed: () async {
+                    try {
+                      final ok = await writeIdentitiesBackup(
+                        context,
+                        identity: _identity,
+                        files: widget.files,
+                        title: l10n.identitiesBackupTitle,
+                        body: l10n.identitiesBackupBody(
+                          IdentityVault.minPassphraseLength,
+                        ),
+                        confirmLabel: l10n.identitiesBackupAll,
+                        progressMessage: l10n.progressEncryptingExport,
+                        rejectedMessage: l10n.dataExportRejected,
+                      );
+                      if (ok) {
+                        setDialogState(() {
+                          problem = null;
+                          saved = true;
+                        });
+                      }
+                    } on UserDataException catch (error) {
+                      setDialogState(
+                        () => problem = l10n.backupFailed(error.message),
+                      );
+                    } catch (error) {
+                      setDialogState(
+                        () => problem = l10n.backupFailed('$error'),
+                      );
+                    }
+                  },
+                  child: Text(l10n.identitiesBackupAll),
+                ),
                 FilledButton(
                   onPressed: () async {
                     try {
-                      await _identity.writeBackup(widget.files);
+                      await _identity.writeBackupFor(fingerprint, widget.files);
                       setDialogState(() {
                         problem = null;
                         saved = true;
@@ -1121,6 +1278,7 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
                   },
                   child: Text(l10n.backupRequiredDownload),
                 ),
+              ],
             ],
           ),
         ),
@@ -1476,3 +1634,6 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
 
 /// Was der Nutzer im Dubletten-Dialog gewählt hat.
 enum _PlaceChoice { cancel, newPoint, adopt }
+
+/// Was der Nutzer im Anti-Profil-Dialog gewählt hat.
+enum _ProfilingChoice { keep, newIdentity }

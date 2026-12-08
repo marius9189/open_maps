@@ -1,5 +1,8 @@
 # Karte – private Karten-App
 
+**Produktion:** <https://marius9189.github.io/open_maps/>  
+**Vorschau:** <https://marius9189.github.io/open_maps/preview/>
+
 Orte antippen, merken, Notizen und eigene Sterne vergeben, Bewertungen aus
 Mangrove lesen und – auf Knopfdruck – selbst welche veröffentlichen.
 Korrekturen und neue Orte gehen als Notiz an OpenStreetMap; die App führt dazu
@@ -90,17 +93,39 @@ Start-Cache.
 erneute Übertragung.
 
 **Auf GitHub Pages.** `.github/workflows/web.yml` baut bei jedem Push auf
-`master` und liefert nach <https://marius9189.github.io/open_maps/> aus, ohne
-weiteren Handgriff. Der Workflow ruft `tools/web/build.js --base-href
-/open_maps/` auf – ohne den Schalter sucht die App ihre Dateien in der Wurzel.
-Die Adresse ist zugleich der Speicherort: ein Wechsel der URL (anderer Host,
-Vorschau) bringt leere Orte, Schlüssel und Einstellungen, vorher exportieren.
-Deployt wird nur `master`; Zwischenstände prüft man lokal oder mit
-„Run workflow" für einen Branch. Pages für ein privates Repo gäbe es nur mit
-Pro, deshalb ist das Repo öffentlich. Einmalig von Hand einschalten:
-Settings → Pages → Source „GitHub Actions" – der Workflow kann das nicht
-selbst, weil `GITHUB_TOKEN` keine Berechtigung zum Anlegen einer Pages-Site
-hat (`Resource not accessible by integration`).
+`master` die Produktion nach <https://marius9189.github.io/open_maps/> und bei
+jedem Push auf `preview` zusätzlich die Vorschau nach
+<https://marius9189.github.io/open_maps/preview/>. Beide Stände landen in einer
+Auslieferung: ein Preview-Push nimmt `master` mit, ein `master`-Push lässt die
+Vorschau stehen. Ein manueller Lauf („Run workflow") auf einem beliebigen
+Branch baut genau diesen Branch als Vorschau und `master` daneben – so lässt
+sich eine Funktion testen, bevor sie nach `preview` oder `master` wandert.
+Der Workflow ruft `tools/web/build.js --base-href …` auf – ohne den Schalter
+sucht die App ihre Dateien in der Wurzel.
+
+**Branch-Ablauf.** Feature-Branch → PR nach `preview`, dort auf der
+Vorschau-Adresse testen; danach `preview` → `master`. Den Branch einmal
+anlegen und pushen:
+
+```bash
+git switch -c preview
+git push -u origin preview
+```
+
+**Vorschau und Produktion teilen sich die Herkunft, nicht die Daten.** Der
+Preview-Bau setzt `--dart-define=OPEN_MAPS_DB=open_maps_preview.db`; die
+IndexedDB-Ablage heißt dort anders. Die Service-Worker-Caches tragen den Pfad
+im Namen (`open-maps` bzw. `open-maps-preview`). Ein Wechsel der URL bringt
+trotzdem keine Daten mit: vor einem Umzug exportieren und dort importieren.
+
+Pages für ein privates Repo gäbe es nur mit Pro, deshalb ist das Repo
+öffentlich. Einmalig von Hand einschalten: Settings → Pages → Source
+„GitHub Actions" – der Workflow kann das nicht selbst, weil `GITHUB_TOKEN`
+keine Berechtigung zum Anlegen einer Pages-Site hat (`Resource not accessible
+by integration`). Für die Vorschau zusätzlich Settings → Environments →
+`github-pages` → Deployment branches: `preview` neben `master` erlauben.
+Sonst baut der Workflow die Vorschau, der Deploy-Schritt wird aber von der
+Umgebungsregel abgelehnt.
 
 **Prüfen.** DevTools → Application → Service Workers (aktiv), dann Network →
 Offline und neu laden. Auf dem iPhone: „Zum Home-Bildschirm", Flugmodus, App
@@ -181,12 +206,14 @@ Ohne Angabe läuft alles gegen Produktion. Beim Bauen umschaltbar:
 | `OSM_PRODUCTION` | OSM auf Produktion (`true`); ohne Angabe gilt der Testserver |
 | `OVERPASS_ENDPOINTS` | Kommagetrennte Overpass-Endpunkte für den Rückfall |
 
-**OSM läuft bis auf Weiteres standardmäßig auf dem Testserver**
-(`master.apis.dev.openstreetmap.org`): Notizen, Status, Notiz- und Editor-Link
-betreffen die Testdatenbank. Produktion nur ausdrücklich mit
-`--dart-define=OSM_PRODUCTION=true` – dann müssen auch Client-ID und
-Redirect-URI zu Produktion gehören. Was gerade gilt, steht in der App unter
-Einstellungen → App → Externe Dienste.
+**OSM: Vorschau auf dem Testserver, Produktion auf Produktion.**
+Der Pages-Workflow setzt für den `master`-Bau `--dart-define=OSM_PRODUCTION=true`
+und lässt ihn beim `preview`-Bau weg; die Vorschau spricht damit
+`master.apis.dev.openstreetmap.org` an, die Produktion
+`www.openstreetmap.org`/`api.openstreetmap.org`. Lokal gilt weiterhin der
+Testserver, bis man den Schalter selbst setzt. Für die Anmeldung müssen
+Client-ID und Redirect-URI zur jeweiligen Umgebung gehören. Was gerade gilt,
+steht in der App unter Einstellungen → App → Externe Dienste.
 
 Dort lassen sich die Adressen auch **zur Laufzeit ändern**: pro Quelle
 (einschließlich Kartenstil) „Adresse ändern", die neue Adresse wird vor der

@@ -29,7 +29,10 @@ Befehle stehen im [README](../README.md).
 - **Standort ist eine eigene Ebene** (`my-position`), nicht der Puck des
   Karten-Plugins. Er bleibt sichtbar, wenn die Karte zu einem Suchtreffer
   fliegt oder das Tracking endet. Berechtigung wird erst beim Tippen auf den
-  Standort-Knopf abgefragt, danach läuft der Positionsstrom weiter.
+  Standort-Knopf abgefragt, danach läuft der Positionsstrom weiter. Der Knopf
+  springt sofort zur zuletzt bekannten Position aus diesem Strom; nur wenn noch
+  keine da ist, wartet er auf einen frischen GPS-Fix (das kostet sonst gut eine
+  Sekunde).
 - **Orte anlegen geht auch ohne POI:** Rechtsklick (Desktop) oder langes
   Drücken (Touch) auf der Karte öffnet den Editor genau an dieser Stelle.
   Die Ereignisse hängen am Dokument,
@@ -374,7 +377,7 @@ Befehle stehen im [README](../README.md).
 
 - **Der Datenexport ist ein Dokument, kein Archiv.** `UserDataDocument` bündelt
   Orte samt Grabsteinen (`deletedAt`), Listen, die `UserSettings` (Sprache,
-  Wikipedia-Schalter, Nickname) und auf Wunsch den umhüllten
+  Wikipedia-Schalter) und auf Wunsch den umhüllten
   Signaturschlüssel (Häkchen „Mangrove-ID einschließen", Standard an, wenn eine
   vorhanden ist). Der Schlüssel liegt so in der Datei, wie er in der Ablage
   liegt: bereits durch die Mangrove-Passphrase geschützt, beim verschlüsselten
@@ -410,10 +413,11 @@ Befehle stehen im [README](../README.md).
   anderen, warnt der Dialog davor und die Liste der veröffentlichten
   Bewertungen wird geleert, weil die alten Signaturen nicht mehr passen.
 
-- **Nickname ist Sache der App, nicht des Schlüssels.** Der Name gilt für alle
-  Bewertungen und liegt deshalb neben dem Schlüssel in den Einstellungen, nicht
-  im Umschlag: er wird bei jeder Veröffentlichung als `metadata.nickname`
-  mitgeschickt (höchstens 50 Zeichen, leer heißt weglassen). Ein Profil wäre
+- **Nickname ist Sache der ID, nicht der App.** Jede ID trägt ihren eigenen
+  Namen im Umschlag und ändert ihn über ihr Menü („Nickname ändern"). Er wird
+  bei jeder Veröffentlichung als `metadata.nickname` mitgeschickt (höchstens 50
+  Zeichen, leer heißt weglassen). So tragen die Bewertungen verschiedener IDs
+  nicht denselben Namen. Ein Profil wäre
   der elegantere Weg – das braucht aber eine DID als Subjekt, und die hat ein
   lokaler Schlüssel nicht; er kommt nur über den Signer. Der
   Zustimmungsdialog nennt deshalb vor jedem Einreichen den Namen, der
@@ -704,13 +708,37 @@ Befehle stehen im [README](../README.md).
   ohne zu schreiben, und die Statuszeile sagt es – niemand wird beim Tippen von
   einem Dialog unterbrochen. Fehlt die Sync-Passphrase in der Sitzung, wartet
   auch der automatische Lauf.
-- **Die Mangrove-ID reist mit, wird aber nie stillschweigend ersetzt.** Der
-  Schalter „Mangrove-ID mitsynchronisieren" ist die Vorgabe; aus heißt: weder
-  lesen noch schreiben, eine ID auf dem Server bleibt unangetastet. Lokal keine
-  ID, Server hat eine → übernehmen; umgekehrt → hochladen. Zwei verschiedene
-  IDs → Dialog mit drei Wegen: Server-ID übernehmen (mit „Erst sichern" davor und
-  Warnung), lokale ID hochladen, oder ID vom Sync ausschließen. Ein Austausch
-  bleibt sonst dem bewussten Import in den Einstellungen vorbehalten.
+- **Mangrove-IDs reisen mit und werden nur ergänzt.** Der Schalter
+  „Mangrove-ID mitsynchronisieren" ist die Vorgabe; aus heißt: weder lesen noch
+  schreiben, eine ID auf dem Server bleibt unangetastet. Sonst werden die
+  Umschläge beider Seiten vereinigt: gleiche Kennung = dieselbe ID, der lokale
+  Umschlag bleibt; neue IDs kommen hinzu. Es gibt keinen Ersetzen-Dialog mehr.
+  Die Haupt-ID bleibt eine manuelle Wahl; ohne Wahl ist es die jüngste ID.
+- **Mehrere Mangrove-IDs, eine Haupt-ID.** Neue Bewertungen signiert nur die
+  Haupt-ID. Ältere Bewertungen tragen ihre signierende ID in
+  `PublishedReview.identity` und werden mit genau dieser ID geändert oder
+  gelöscht. Bei aktivem „Profilbildung verhindern" fragt die App nach der
+  eingestellten Zahl (Vorgabe 7) vor der nächsten neuen Bewertung, ob eine neue
+  ID angelegt werden soll. Über das Menü der ID („Bewertungen anzeigen") listet
+  die App die veröffentlichten Bewertungen genau dieser ID – dieselben Einträge
+  wie in „Meine Orte", nur eingegrenzt. Wird eine ID entfernt, vergisst die App
+  ihre
+  veröffentlichten Bewertungen lokal (`PublishedReviewStore.forget`): ohne ihren
+  Schlüssel ließen sie sich hier nicht mehr ändern oder löschen, deshalb stehen
+  sie auch nicht mehr in „Meine Orte". Bei Mangrove bleiben sie; kehrt die ID
+  über eine Sicherung zurück, holt ein Abgleich sie wieder.
+- **Ein Umschlag je ID, eine Master- oder eine eigene Passphrase.** Jede ID
+  bleibt einzeln als `.mangrove-id` sicherbar; eine gemeinsame Datei enthält
+  alle Umschläge ohne Orte. „Aus Sicherung wiederherstellen" liest beide
+  Formate: die einzelne `.mangrove-id` (Passphrase der ID) und die Sammeldatei
+  (Passphrase der Datei; die Umschläge darin bleiben mit ihrer jeweiligen
+  Passphrase verschlossen und werden nur ergänzt). Neue Umschläge nutzen
+  Argon2id (`v: 2`) mit AAD
+  über KDF-Parameter, Salz und `kid`; `v: 1` (PBKDF2) bleibt lesbar. Auch der
+  verschlüsselte Datenexport nutzt Argon2id (Umschlag `v: 2`); alte
+  PBKDF2-Exporte bleiben lesbar. Eine Passphrase-Änderung versiegelt neu und
+  markiert die alte Sicherung als veraltet – sie bleibt mit der alten
+  Passphrase gültig.
 - **CORS bleibt der bekannte Haken – deshalb gibt es den Sync nur in den
   Apps.** Im Browser scheitert WebDAV an Nextcloud meist an fehlenden
   `Access-Control-Allow-Origin`-Headern für `PUT`, `MKCOL`, `Authorization` und

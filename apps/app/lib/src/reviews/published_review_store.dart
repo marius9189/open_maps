@@ -90,16 +90,40 @@ class PublishedReviewStore extends ChangeNotifier {
   /// Alle bekannten Bewertungen, nach Subjekt.
   Iterable<PublishedReview> get all => _bySubject.values;
 
+  /// Wie viele nicht gelöschte Bewertungen diese ID signiert hat.
+  int countFor(String? fingerprint) => _bySubject.values
+      .where((review) => !review.isDeleted && review.identity == fingerprint)
+      .length;
+
+  /// Einträge aus der Zeit vor den mehreren IDs gehören zur damals einzigen,
+  /// also zur ältesten ID. Einmalig nachtragen, damit die Zählung stimmt und
+  /// Bearbeiten die richtige ID wählt.
+  Future<void> adoptLegacy(String? fingerprint) async {
+    if (fingerprint == null) return;
+    var changed = false;
+    for (final entry in _bySubject.entries.toList()) {
+      if (entry.value.identity != null) continue;
+      _bySubject[entry.key] = entry.value.copyWith(identity: fingerprint);
+      changed = true;
+    }
+    if (changed) await _write();
+  }
+
   /// Abgeglichener Bestand: was bei Mangrove steht, gewinnt; eigene Zeiten
   /// bleiben erhalten, wo es dieselbe Bewertung ist (der Server kennt nur die
   /// jüngste Fassung, nicht die erste Veröffentlichung). [deletions] markiert
   /// Bewertungen, die dort gelöscht wurden – mehr ist von ihnen nicht zu
   /// erfahren, weil Mangrove sie aus den Listen nimmt.
   ///
+  /// [identity] ist die ID, deren Bewertungen gerade geholt wurden. Sie wird
+  /// an jedem Eintrag vermerkt; nur so weiß die App später, welcher Schlüssel
+  /// ihn ändern darf.
+  ///
   /// Gibt zurück, wie viele Einträge angefasst wurden.
   Future<int> syncFrom({
     required Iterable<Review> reviews,
     required Map<String, DateTime> deletions,
+    String? identity,
   }) async {
     var touched = 0;
 
@@ -114,6 +138,7 @@ class PublishedReviewStore extends ChangeNotifier {
         images: review.images,
         publishedAt: same ? existing.publishedAt : review.createdAt,
         editedAt: same ? existing.editedAt : null,
+        identity: identity ?? existing?.identity,
       );
       if (same &&
           existing.differsFrom(
@@ -135,7 +160,10 @@ class PublishedReviewStore extends ChangeNotifier {
     for (final entry in deletions.entries) {
       for (final record in _bySubject.values.toList()) {
         if (record.signature != entry.key || record.isDeleted) continue;
-        _bySubject[record.subject] = record.copyWith(deletedAt: entry.value);
+        _bySubject[record.subject] = record.copyWith(
+          deletedAt: entry.value,
+          identity: record.identity ?? identity,
+        );
         touched++;
       }
     }
@@ -151,6 +179,18 @@ class PublishedReviewStore extends ChangeNotifier {
     _bySubject.clear();
     await _settings.write(storageKey, '');
     notifyListeners();
+  }
+
+  /// Die Bewertungen vergessen, die [fingerprint] signiert hat. Nach dem
+  /// Entfernen der ID sind ihre Signaturen hier wertlos – Ändern und Löschen
+  /// würde Mangrove ablehnen –, deshalb sollen sie auch nicht mehr in „Meine
+  /// Orte" stehen. Bei Mangrove bleiben sie; kehrt die ID über eine Sicherung
+  /// zurück, holt ein Abgleich sie wieder.
+  Future<void> forget(String? fingerprint) async {
+    if (fingerprint == null) return;
+    final before = _bySubject.length;
+    _bySubject.removeWhere((_, review) => review.identity == fingerprint);
+    if (_bySubject.length != before) await _write();
   }
 
   Future<void> save(PublishedReview review) async {

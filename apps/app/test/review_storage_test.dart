@@ -95,7 +95,6 @@ void main() {
 
         final store = ReviewIdentityStore(
           settings,
-          iterations: IdentityVault.minIterations,
         );
         await store.load();
 
@@ -115,7 +114,6 @@ void main() {
 
       final store = ReviewIdentityStore(
         settings,
-        iterations: IdentityVault.minIterations,
       );
       await store.load();
 
@@ -128,7 +126,6 @@ void main() {
 
       final store = ReviewIdentityStore(
         settings,
-        iterations: IdentityVault.minIterations,
       );
       await store.load();
 
@@ -140,7 +137,6 @@ void main() {
       await store.importBackup(
         jsonEncode(vault),
         'ein sehr langes Passwort',
-        replaceExisting: true,
       );
 
       expect(store.hasUnreadableVault, isFalse);
@@ -152,7 +148,6 @@ void main() {
       final settings = _MemorySettings();
       final store = ReviewIdentityStore(
         settings,
-        iterations: IdentityVault.minIterations,
       );
       final vault = IdentityVault.seal(
         identity: ReviewIdentity.generate(),
@@ -160,10 +155,9 @@ void main() {
         iterations: IdentityVault.minIterations,
       );
 
-      await store.installVault(
+      await store.installVaults([
         Map<String, dynamic>.from(vault),
-        replaceExisting: false,
-      );
+      ]);
 
       expect(store.hasIdentity, isTrue);
       expect(store.isUnlocked, isFalse);
@@ -173,11 +167,10 @@ void main() {
       );
     });
 
-    test('verweigert das Ersetzen eines Schlüssels ohne Zustimmung', () async {
+    test('ergänzt IDs, statt eine vorhandene zu ersetzen', () async {
       final settings = _MemorySettings();
       final store = ReviewIdentityStore(
         settings,
-        iterations: IdentityVault.minIterations,
       );
       final first = IdentityVault.seal(
         identity: ReviewIdentity.generate(),
@@ -189,16 +182,15 @@ void main() {
         passphrase: 'ein sehr langes Passwort',
         iterations: IdentityVault.minIterations,
       );
-      await store.installVault(first, replaceExisting: true);
+      await store.installVaults([first]);
 
-      await expectLater(
-        store.installVault(second, replaceExisting: false),
-        throwsA(isA<VaultException>()),
-      );
-      expect(
-        store.fingerprint,
-        ReviewIdentity.fingerprintOfPem(first['kid'] as String),
-      );
+      final added = await store.installVaults([second]);
+
+      expect(added, 1);
+      expect(store.identities, hasLength(2));
+      // Dieselbe ID noch einmal ändert nichts.
+      expect(await store.installVaults([first]), 0);
+      expect(store.identities, hasLength(2));
     });
   });
 }

@@ -15,6 +15,7 @@ import 'package:open_maps/src/reviews/review_identity_store.dart';
 import 'package:open_maps/src/settings/settings_sheet.dart';
 import 'package:open_maps/src/storage/backup_files.dart';
 import 'package:open_maps/src/storage/settings_store.dart';
+import 'package:open_maps/src/storage/user_data_crypto.dart';
 import 'package:open_maps/src/widgets/stars.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 
@@ -105,9 +106,9 @@ Map<String, dynamic> _payloadOf(String jwt) {
 
 /// Ein Schlüssel, der schon angelegt und gesichert ist.
 Future<ReviewIdentityStore> _readyIdentity() async {
-  final store = ReviewIdentityStore(_MemorySettings(), iterations: IdentityVault.minIterations);
+  final store = ReviewIdentityStore(_MemorySettings());
   await store.create('ein-langes-geheimnis');
-  await store.markBackedUp();
+  await store.markAllBackedUp();
   return store;
 }
 
@@ -206,7 +207,7 @@ void main() {
   group('ReviewIdentityStore', () {
     test('legt einen Schlüssel an, sperrt und entsperrt ihn wieder', () async {
       final settings = _MemorySettings();
-      final store = ReviewIdentityStore(settings, iterations: IdentityVault.minIterations);
+      final store = ReviewIdentityStore(settings);
 
       await store.create('ein-langes-geheimnis');
       expect(store.hasIdentity, isTrue);
@@ -220,7 +221,7 @@ void main() {
     });
 
     test('verweigert die falsche Passphrase', () async {
-      final store = ReviewIdentityStore(_MemorySettings(), iterations: IdentityVault.minIterations);
+      final store = ReviewIdentityStore(_MemorySettings());
       await store.create('ein-langes-geheimnis');
       store.lock();
 
@@ -229,7 +230,7 @@ void main() {
     });
 
     test('verlangt eine Sicherung, bis eine geschrieben wurde', () async {
-      final store = ReviewIdentityStore(_MemorySettings(), iterations: IdentityVault.minIterations);
+      final store = ReviewIdentityStore(_MemorySettings());
       expect(store.needsBackup, isFalse,
           reason: 'ohne Schlüssel nichts zu sichern');
 
@@ -241,38 +242,40 @@ void main() {
     });
 
     test('gilt nach dem Einlesen einer Sicherung als gesichert', () async {
-      final source = ReviewIdentityStore(_MemorySettings(), iterations: IdentityVault.minIterations);
+      final source = ReviewIdentityStore(_MemorySettings());
       await source.create('ein-langes-geheimnis');
 
-      final target = ReviewIdentityStore(_MemorySettings(), iterations: IdentityVault.minIterations);
+      final target = ReviewIdentityStore(_MemorySettings());
       await target.importBackup(
         source.exportBackup()!,
         'ein-langes-geheimnis',
-        replaceExisting: true,
       );
       expect(target.needsBackup, isFalse);
     });
 
-    test('merkt sich den Nickname für die ganze App', () async {
+    test('merkt sich den Nickname je ID', () async {
       final settings = _MemorySettings();
-      final store = ReviewIdentityStore(settings, iterations: IdentityVault.minIterations);
-      expect(store.nickname, isNull);
+      final store = ReviewIdentityStore(settings);
+      await store.create('ein-langes-geheimnis');
+      final kid = store.fingerprint!;
+      expect(store.nicknameFor(kid), isNull);
 
-      await store.setNickname('  Ada  ');
-      expect(store.nickname, 'Ada');
+      await store.setNicknameFor(kid, '  Ada  ');
+      expect(store.nicknameFor(kid), 'Ada');
 
-      final again = ReviewIdentityStore(settings, iterations: IdentityVault.minIterations);
+      final again = ReviewIdentityStore(settings);
       await again.load();
-      expect(again.nickname, 'Ada', reason: 'gilt nach dem Neustart weiter');
+      expect(again.nicknameFor(kid), 'Ada',
+          reason: 'gilt nach dem Neustart weiter');
 
-      await again.setNickname('   ');
-      expect(again.nickname, isNull, reason: 'leer heißt kein Name');
+      await again.setNicknameFor(kid, '   ');
+      expect(again.nicknameFor(kid), isNull, reason: 'leer heißt kein Name');
     });
 
     test('setzt die Sicherungsmarke nur, wenn der Browser den Download annimmt',
         () async {
       final store = ReviewIdentityStore(_MemorySettings(),
-          iterations: IdentityVault.minIterations);
+          );
       await store.create('ein-langes-geheimnis');
       expect(store.needsBackup, isTrue);
 
@@ -284,39 +287,180 @@ void main() {
       expect(store.needsBackup, isTrue, reason: 'ohne Download keine Marke');
     });
 
-    test('ersetzt einen vorhandenen Schlüssel nur auf ausdrückliche Zustimmung',
+    test('ergänzt eine fremde Sicherung, statt den Schlüssel zu ersetzen',
         () async {
       final settings = _MemorySettings();
       final store = ReviewIdentityStore(settings,
-          iterations: IdentityVault.minIterations + 1);
+          );
       await store.create('ein-langes-geheimnis');
       final vorher = store.fingerprint;
 
       final other = ReviewIdentityStore(_MemorySettings(),
-          iterations: IdentityVault.minIterations);
+          );
       await other.create('ein-langes-geheimnis');
       final fremd = other.exportBackup()!;
 
+      await store.importBackup(fremd, 'ein-langes-geheimnis');
+
+      expect(store.identities, hasLength(2));
+      expect(store.fingerprints, contains(vorher));
+      expect(store.fingerprints, contains(other.fingerprint));
+      expect(store.fingerprint, other.fingerprint,
+          reason: 'die jüngere ID wird zur Haupt-ID');
+      expect(store.needsBackup, isFalse);
+
+      final abgelegt = jsonDecode(
+        settings.values[ReviewIdentityStore.storageKey]!,
+      ) as Map;
+      final rows = abgelegt['identities'] as List;
+      expect(rows, hasLength(2));
+      final imported = (rows.last as Map)['vault'] as Map;
+      expect(imported['kid'], jsonDecode(fremd)['kid']);
+      expect(imported['v'], 2);
+      expect(imported['createdAt'], jsonDecode(fremd)['createdAt']);
+    });
+
+    test('ändert die Master-Passphrase für alle Master-IDs', () async {
+      final store = ReviewIdentityStore(
+        _MemorySettings(),
+        
+      );
+      await store.create('ein-langes-geheimnis');
+      await store.createAdditional();
+      await store.markAllBackedUp();
+      final ids = store.identities.map((i) => i.fingerprint).toList();
+
+      await store.changeMasterPassphrase(
+        'ein-langes-geheimnis',
+        'ein-noch-laengeres-geheimnis',
+      );
+      store.lock();
       await expectLater(
-        () => store.importBackup(fremd, 'ein-langes-geheimnis',
-            replaceExisting: false),
+        store.unlock('ein-langes-geheimnis'),
         throwsA(isA<VaultException>()),
       );
-      expect(store.fingerprint, vorher, reason: 'ohne Zustimmung bleibt alles');
+      await store.unlock('ein-noch-laengeres-geheimnis');
+      for (final fingerprint in ids) {
+        await store.ensureUnlocked(fingerprint);
+        expect(store.isUnlockedFor(fingerprint), isTrue);
+      }
+      expect(store.identities.every((i) => i.backupStale), isTrue);
+    });
 
-      await store.importBackup(fremd, 'ein-langes-geheimnis',
-          replaceExisting: true);
-      expect(store.fingerprint, other.fingerprint);
+    test('entsperrt und versiegelt auch über ein Isolate', () async {
+      final store = ReviewIdentityStore(
+        _MemorySettings(),
+        
+        argonMemoryKiB: IdentityVault.minArgonMemoryKiB,
+        argonIterations: 1,
+        useIsolate: true,
+      );
+      await store.create('ein-langes-geheimnis');
+      store.lock();
 
-      // Neu umgeschlossen: fremde Runden werden nicht mitgeschleppt.
-      final abgelegt = jsonDecode(settings.values['mangrove.identity']!) as Map;
-      expect(abgelegt['iter'], IdentityVault.minIterations + 1);
-      expect(abgelegt['createdAt'], jsonDecode(fremd)['createdAt']);
-      expect(store.needsBackup, isFalse);
+      await expectLater(
+        store.unlock('falsch-aber-lang-genug'),
+        throwsA(
+          isA<VaultException>().having(
+            (e) => e.wrongPassphrase,
+            'wrongPassphrase',
+            isTrue,
+          ),
+        ),
+      );
+      await store.unlock('ein-langes-geheimnis');
+      expect(store.isUnlocked, isTrue);
+    });
+
+    test('bewahrt die Passphrase-Art im Export und Import', () async {
+      final source = ReviewIdentityStore(
+        _MemorySettings(),
+        
+      );
+      await source.create('ein-langes-geheimnis');
+      final ownFingerprint = await source.createAdditional(
+        ownPassphrase: true,
+        passphrase: 'eine-eigene-passphrase',
+      );
+      final exported = source.exportVaults();
+      expect(
+        exported.any((vault) => vault['passphraseKind'] == 'own'),
+        isTrue,
+      );
+
+      final target = ReviewIdentityStore(
+        _MemorySettings(),
+        
+      );
+      await target.installVaults(exported);
+      final own = target.identities
+          .firstWhere((info) => info.fingerprint == ownFingerprint);
+      expect(own.passphrase, IdentityPassphrase.own);
+    });
+
+    test('fragt bei einer falsch gemerkten Passphrase erneut', () async {
+      final store = ReviewIdentityStore(
+        _MemorySettings(),
+        
+      );
+      await store.create('ein-langes-geheimnis');
+      final first = store.fingerprint!;
+      final secondVault = IdentityVault.sealV2(
+        identity: ReviewIdentity.generate(),
+        passphrase: 'eine-andere-passphrase',
+        memoryKiB: IdentityVault.minArgonMemoryKiB,
+        iterations: 1,
+      );
+      secondVault[ReviewIdentityStore.passphraseKindKey] = 'master';
+      await store.installVaults([secondVault]);
+      final second = ReviewIdentity.fingerprintOfPem(
+        secondVault['kid']! as String,
+      );
+      store.lock();
+
+      // Die zweite ID setzt die falsche Master-Passphrase in den Cache.
+      await store.unlockOne(second, 'eine-andere-passphrase');
+      await expectLater(
+        store.ensureUnlocked(first),
+        throwsA(isA<PassphraseRequired>()),
+        reason: 'statt einer endgültigen VaultException muss der Dialog kommen',
+      );
+    });
+
+    test('unlesbare Einträge blockieren das Überschreiben', () async {
+      final settings = _MemorySettings();
+      settings.values[ReviewIdentityStore.storageKey] = jsonEncode({
+        'active': null,
+        'activePinned': false,
+        'identities': [
+          {
+            'vault': {'v': 2, 'kid': 'x'},
+            'passphrase': 'master',
+          },
+        ],
+      });
+      final store = ReviewIdentityStore(
+        settings,
+        
+      );
+      await store.load();
+
+      expect(store.hasUnreadableVault, isTrue);
+      expect(store.hasIdentity, isFalse);
+      expect(settings.values[ReviewIdentityStore.brokenKey], isNotNull);
+      await expectLater(
+        store.create('ein-langes-geheimnis'),
+        throwsA(isA<VaultException>()),
+      );
+      expect(
+        settings.values[ReviewIdentityStore.storageKey],
+        contains('"v":2'),
+        reason: 'die Rohdaten bleiben stehen',
+      );
     });
 
     test('legt keinen zweiten Schlüssel an', () async {
-      final store = ReviewIdentityStore(_MemorySettings(), iterations: IdentityVault.minIterations);
+      final store = ReviewIdentityStore(_MemorySettings());
       await store.create('ein-langes-geheimnis');
       final fingerprint = store.fingerprint;
 
@@ -327,10 +471,10 @@ void main() {
 
     test('findet den Schlüssel nach einem Neustart wieder', () async {
       final settings = _MemorySettings();
-      final first = ReviewIdentityStore(settings, iterations: IdentityVault.minIterations);
+      final first = ReviewIdentityStore(settings);
       await first.create('ein-langes-geheimnis');
 
-      final second = ReviewIdentityStore(settings, iterations: IdentityVault.minIterations);
+      final second = ReviewIdentityStore(settings);
       await second.load();
       expect(second.hasIdentity, isTrue);
       expect(second.isUnlocked, isFalse);
@@ -338,12 +482,11 @@ void main() {
     });
 
     test('weist fremden Text als Sicherung zurück', () async {
-      final store = ReviewIdentityStore(_MemorySettings(), iterations: IdentityVault.minIterations);
+      final store = ReviewIdentityStore(_MemorySettings());
       expect(
         () => store.importBackup(
           '{"v":1}',
           'ein-langes-geheimnis',
-          replaceExisting: true,
         ),
         throwsA(isA<VaultException>()),
       );
@@ -360,6 +503,8 @@ void main() {
       int? stars,
       String note = 'Guter Kaffee',
       List<ReviewImage> images = const [],
+      bool? preventProfiling,
+      int? reviewsPerIdentity,
     }) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -374,6 +519,8 @@ void main() {
                 identity: identity,
                 published:
                     published ?? PublishedReviewStore(_MemorySettings()),
+                preventProfiling: preventProfiling,
+                reviewsPerIdentity: reviewsPerIdentity,
                 client: client,
                 files: files,
               ),
@@ -400,7 +547,7 @@ void main() {
 
     testWidgets('weist ohne Schlüssel den Weg in die Einstellungen',
         (tester) async {
-      final identity = ReviewIdentityStore(_MemorySettings(), iterations: IdentityVault.minIterations);
+      final identity = ReviewIdentityStore(_MemorySettings());
       var calls = 0;
       await pump(
         tester,
@@ -573,7 +720,7 @@ void main() {
     testWidgets('nennt den Nickname im Zustimmungsdialog und schickt ihn mit',
         (tester) async {
       final identity = await _readyIdentity();
-      await identity.setNickname('Ada');
+      await identity.setNicknameFor(identity.fingerprint, 'Ada');
       String? submitted;
       await pump(
         tester,
@@ -954,13 +1101,16 @@ void main() {
         find.widgetWithText(FilledButton, 'Änderungen veröffentlichen'),
       );
       await tester.pumpAndSettle();
-      await tester.tap(
-        find.widgetWithText(FilledButton, 'Einverstanden, veröffentlichen'),
-      );
-      await tester.pumpAndSettle();
 
+      // Erst entsperren, dann einwilligen: die ID steht vor der Einwilligung
+      // fest.
       expect(find.text('Schlüssel entsperren'), findsOneWidget);
       expect(sent, hasLength(1));
+      await tester.tap(find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(TextButton, 'Abbrechen'),
+      ));
+      await tester.pumpAndSettle();
     });
 
     testWidgets('die private Notiz überschreibt den öffentlichen Text nicht',
@@ -1011,9 +1161,9 @@ void main() {
 
     testWidgets('fragt vor dem Signieren nach der Passphrase', (tester) async {
       final identity = _MemorySettings();
-      final store = ReviewIdentityStore(identity, iterations: IdentityVault.minIterations);
+      final store = ReviewIdentityStore(identity);
       await store.create('ein-langes-geheimnis');
-      await store.markBackedUp();
+      await store.markAllBackedUp();
       store.lock();
 
       var calls = 0;
@@ -1027,7 +1177,10 @@ void main() {
         }),
       );
 
-      await consent(tester);
+      await tapPublish(tester);
+      await tester.pumpAndSettle();
+
+      // Erst entsperren, dann einwilligen.
       expect(find.text('Schlüssel entsperren'), findsOneWidget);
       expect(calls, 0);
 
@@ -1044,13 +1197,73 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Einverstanden, veröffentlichen'),
+      );
+      await tester.pumpAndSettle();
       expect(calls, 1);
       expect(store.isUnlocked, isTrue);
     });
 
+    testWidgets('fragt nach der eingestellten Zahl nach einer neuen ID',
+        (tester) async {
+      final identity = await _readyIdentity();
+      final published = PublishedReviewStore(_MemorySettings());
+      for (var i = 0; i < 2; i++) {
+        await published.save(
+          PublishedReview(
+            subject: 'geo:48.0,11.0?q=Ort$i',
+            signature: 'sig$i',
+            rating: 4,
+            publishedAt: DateTime.utc(2026, 1, 1),
+            identity: identity.fingerprint,
+          ),
+        );
+      }
+      final files = _FakeBackupFiles();
+      String? submitted;
+      final client = MockClient((request) async {
+        submitted = request.body;
+        return http.Response('Review is in the database.', 200);
+      });
+
+      await pump(
+        tester,
+        identity: identity,
+        published: published,
+        client: client,
+        files: files,
+        stars: 4,
+        preventProfiling: true,
+        reviewsPerIdentity: 2,
+      );
+
+      await tapPublish(tester);
+      expect(find.text('Neue ID anlegen?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Neue ID anlegen'));
+      await tester.pumpAndSettle();
+
+      // Einwilligung zuerst, dann die Sicherung der neuen ID.
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Einverstanden, veröffentlichen'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Signaturschlüssel sichern'), findsOneWidget);
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Sicherung herunterladen'),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Weiter'));
+      await tester.pumpAndSettle();
+
+      expect(identity.identities, hasLength(2));
+      expect(files.savedName, endsWith('.mangrove-id'));
+      expect(submitted, isNotNull);
+    });
+
     testWidgets('zwingt zur Sicherung, wenn noch keine geschrieben wurde',
         (tester) async {
-      final store = ReviewIdentityStore(_MemorySettings(), iterations: IdentityVault.minIterations);
+      final store = ReviewIdentityStore(_MemorySettings());
       await store.create('ein-langes-geheimnis');
 
       var calls = 0;
@@ -1087,7 +1300,7 @@ void main() {
 
     testWidgets('veröffentlicht nicht, wenn die Sicherung abgebrochen wird',
         (tester) async {
-      final store = ReviewIdentityStore(_MemorySettings(), iterations: IdentityVault.minIterations);
+      final store = ReviewIdentityStore(_MemorySettings());
       await store.create('ein-langes-geheimnis');
 
       var calls = 0;
@@ -1189,6 +1402,26 @@ void main() {
       expect(record.rating, 3);
       expect(record.deletedAt, isNull);
     });
+
+    test('vergisst die Bewertungen einer entfernten ID', () async {
+      final store = PublishedReviewStore(_MemorySettings());
+      await store.syncFrom(
+        reviews: [_review(subject, 'sig1', 4, 'gut')],
+        deletions: const {},
+        identity: 'aa',
+      );
+      await store.syncFrom(
+        reviews: [_review('geo:1,1?q=B', 'sig2', 3, 'ok')],
+        deletions: const {},
+        identity: 'bb',
+      );
+
+      await store.forget('aa');
+
+      expect(store.all.map((review) => review.identity), ['bb']);
+      expect(store.countFor('aa'), 0);
+      expect(store.countFor('bb'), 1);
+    });
   });
 
   group('Einstellungen', () {
@@ -1262,7 +1495,7 @@ void main() {
     }
 
     testWidgets('legt einen Schlüssel an und sichert ihn', (tester) async {
-      final store = ReviewIdentityStore(_MemorySettings(), iterations: IdentityVault.minIterations);
+      final store = ReviewIdentityStore(_MemorySettings());
       final files = _FakeBackupFiles();
       await pumpSheet(tester, identity: store, files: files);
       await openSection(tester, 'Mangrove-Bewertungen');
@@ -1277,9 +1510,9 @@ void main() {
       expect(store.isUnlocked, isTrue);
       expect(find.text('Schlüssel angelegt.'), findsOneWidget);
       expect(
-        find.textContaining(store.fingerprint!),
+        find.text('Ohne Nickname'),
         findsOneWidget,
-        reason: 'die Kennung steht im Zustand',
+        reason: 'die neue ID steht in der Liste',
       );
 
       await tester.tap(find.widgetWithText(FilledButton, 'Jetzt sichern'));
@@ -1287,17 +1520,17 @@ void main() {
 
       expect(files.savedName, endsWith('.mangrove-id'));
       final blob = jsonDecode(files.savedText!) as Map;
-      expect(blob['v'], 1);
+      expect(blob['v'], 2);
       expect(blob['kid'], store.kid);
       expect(store.needsBackup, isFalse);
     });
 
     testWidgets('stellt einen Schlüssel aus einer Sicherung wieder her',
         (tester) async {
-      final source = ReviewIdentityStore(_MemorySettings(), iterations: IdentityVault.minIterations);
+      final source = ReviewIdentityStore(_MemorySettings());
       await source.create('ein-langes-geheimnis');
 
-      final target = ReviewIdentityStore(_MemorySettings(), iterations: IdentityVault.minIterations);
+      final target = ReviewIdentityStore(_MemorySettings());
       final files = _FakeBackupFiles()..toPick = source.exportBackup();
       await pumpSheet(tester, identity: target, files: files);
       await openSection(tester, 'Mangrove-Bewertungen');
@@ -1314,6 +1547,42 @@ void main() {
       expect(find.text('Schlüssel wiederhergestellt.'), findsOneWidget);
     });
 
+    testWidgets('stellt mehrere IDs aus einer Sammelsicherung wieder her',
+        (tester) async {
+      final first = ReviewIdentityStore(_MemorySettings());
+      await first.create('ein-langes-geheimnis');
+      final second = ReviewIdentityStore(_MemorySettings());
+      await second.create('ein-langes-geheimnis');
+      final backup = await encodeUserData(
+        UserDataDocument(
+          exportedAt: DateTime.utc(2026, 1, 1),
+          includeSettings: false,
+          identities: [...first.exportVaults(), ...second.exportVaults()],
+        ),
+        passphrase: 'sammel-geheimnis',
+        useIsolate: false,
+      );
+
+      final target = ReviewIdentityStore(_MemorySettings());
+      final files = _FakeBackupFiles()..toPick = backup;
+      await pumpSheet(tester, identity: target, files: files);
+      await openSection(tester, 'Mangrove-Bewertungen');
+
+      await tester.tap(
+        find.widgetWithText(OutlinedButton, 'Aus Sicherung wiederherstellen'),
+      );
+      await tester.pumpAndSettle();
+      // Die Sammeldatei fragt nach ihrer eigenen Passphrase, nicht nach der
+      // der Mangrove-ID.
+      await enterPassphrase(tester, 'sammel-geheimnis');
+
+      expect(
+        target.fingerprints,
+        containsAll([first.fingerprint, second.fingerprint]),
+      );
+      expect(find.text('2 IDs wiederhergestellt.'), findsOneWidget);
+    });
+
     testWidgets('sperrt den Schlüssel wieder', (tester) async {
       final store = await _readyIdentity();
       await pumpSheet(tester, identity: store);
@@ -1326,16 +1595,38 @@ void main() {
       expect(find.text('Schlüssel gesperrt.'), findsOneWidget);
     });
 
-    testWidgets('speichert einen Nickname für die ganze App', (tester) async {
-      final store = ReviewIdentityStore(_MemorySettings(), iterations: IdentityVault.minIterations);
+    testWidgets('erklärt die Profilbildung über den Info-Knopf',
+        (tester) async {
+      final store = await _readyIdentity();
       await pumpSheet(tester, identity: store);
       await openSection(tester, 'Mangrove-Bewertungen');
+
+      await tester.tap(find.byTooltip('Was bewirkt das?'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Profilbildung verhindern'), findsWidgets);
+      expect(find.textContaining('Gleicher Nickname'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(TextButton, 'Schließen'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Gleicher Nickname'), findsNothing);
+    });
+
+    testWidgets('setzt den Nickname einer ID über das Menü', (tester) async {
+      final store = await _readyIdentity();
+      await pumpSheet(tester, identity: store);
+      await openSection(tester, 'Mangrove-Bewertungen');
+
+      await tester.tap(find.byTooltip('Aktionen'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Nickname ändern'));
+      await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextField), 'Ada');
       await tester.tap(find.widgetWithText(FilledButton, 'Speichern'));
       await tester.pumpAndSettle();
 
-      expect(store.nickname, 'Ada');
+      expect(store.nicknameFor(store.fingerprint), 'Ada');
       expect(find.text('Nickname gespeichert.'), findsOneWidget);
       expect(
         find.textContaining('Mangrove'),
@@ -1344,24 +1635,30 @@ void main() {
       );
     });
 
-    testWidgets('lässt den Nickname wieder leeren', (tester) async {
-      final store = ReviewIdentityStore(_MemorySettings(), iterations: IdentityVault.minIterations);
-      await store.setNickname('Ada');
+    testWidgets('lässt den Nickname einer ID wieder leeren', (tester) async {
+      final store = await _readyIdentity();
+      await store.setNicknameFor(store.fingerprint, 'Ada');
       await pumpSheet(tester, identity: store);
       await openSection(tester, 'Mangrove-Bewertungen');
+      expect(find.text('Ada'), findsOneWidget, reason: 'steht am Eintrag');
+
+      await tester.tap(find.byTooltip('Aktionen'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Nickname ändern'));
+      await tester.pumpAndSettle();
       expect(find.widgetWithText(TextField, 'Ada'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), '');
       await tester.tap(find.widgetWithText(FilledButton, 'Speichern'));
       await tester.pumpAndSettle();
 
-      expect(store.nickname, isNull);
+      expect(store.nicknameFor(store.fingerprint), isNull);
     });
 
     testWidgets('weist eine zu kurze Passphrase im Dialog zurück',
         (tester) async {
       final store = ReviewIdentityStore(_MemorySettings(),
-          iterations: IdentityVault.minIterations);
+          );
       await pumpSheet(tester, identity: store);
       await openSection(tester, 'Mangrove-Bewertungen');
 
@@ -1376,10 +1673,14 @@ void main() {
       expect(store.hasIdentity, isFalse);
     });
 
-    testWidgets('warnt vor dem Ersetzen und sichert auf Wunsch zuerst',
+    testWidgets('ergänzt eine Sicherung, statt die vorhandene ID zu ersetzen',
         (tester) async {
       final store = await _readyIdentity();
-      final files = _FakeBackupFiles()..pending = Completer<String?>();
+      final vorher = store.fingerprint;
+      final other = ReviewIdentityStore(_MemorySettings(),
+          );
+      await other.create('ein-langes-geheimnis');
+      final files = _FakeBackupFiles()..toPick = other.exportBackup();
       await pumpSheet(tester, identity: store, files: files);
       await openSection(tester, 'Mangrove-Bewertungen');
 
@@ -1387,41 +1688,100 @@ void main() {
         find.widgetWithText(OutlinedButton, 'Aus Sicherung wiederherstellen'),
       );
       await tester.pumpAndSettle();
+      await enterPassphrase(tester, 'ein-langes-geheimnis');
 
-      expect(find.text('Vorhandenen Schlüssel ersetzen?'), findsOneWidget);
-      await tester.tap(find.widgetWithText(TextButton, 'Erst sichern'));
-      // Nicht pumpAndSettle: während der Auswahl läuft ein Fortschrittsring,
-      // der nie zur Ruhe kommt.
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
-
-      expect(files.savedName, endsWith('.mangrove-id'));
-      expect(find.text('Sicherung als Datei gespeichert.'), findsOneWidget);
-      expect(
-        find.text('Datei auswählen …'),
-        findsOneWidget,
-        reason: 'nach dem Sichern geht es zur Auswahl weiter',
-      );
+      expect(store.identities, hasLength(2));
+      expect(store.fingerprints, contains(vorher));
+      expect(store.fingerprints, contains(other.fingerprint));
     });
 
-    testWidgets('ersetzt den Schlüssel nicht ohne Zustimmung', (tester) async {
+    testWidgets('nennt den Bestätigungsknopf der ID-Sicherung nach der Handlung',
+        (tester) async {
       final store = await _readyIdentity();
-      final vorher = store.fingerprint;
-      final files = _FakeBackupFiles()..toPick = 'egal';
+      final files = _FakeBackupFiles();
       await pumpSheet(tester, identity: store, files: files);
       await openSection(tester, 'Mangrove-Bewertungen');
 
-      await tester.tap(
-        find.widgetWithText(OutlinedButton, 'Aus Sicherung wiederherstellen'),
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Alle IDs sichern'));
+      await tester.pumpAndSettle();
+
+      // Hier entsteht kein Schlüssel, sondern eine Sicherungsdatei – der Knopf
+      // darf deshalb nicht „Schlüssel anlegen" heißen.
+      expect(
+        find.widgetWithText(FilledButton, 'Alle IDs sichern'),
+        findsOneWidget,
       );
-      await tester.pumpAndSettle();
-      expect(find.text('Vorhandenen Schlüssel ersetzen?'), findsOneWidget);
+      expect(
+        find.widgetWithText(FilledButton, 'Schlüssel anlegen'),
+        findsNothing,
+      );
 
-      await tester.tap(find.widgetWithText(TextButton, 'Abbrechen'));
+      await enterPassphrase(tester, 'ein-langes-geheimnis');
+      expect(files.savedName, startsWith('mangrove-ids-'));
+    });
+
+    testWidgets('entfernt beim ID-Entfernen auch ihre veröffentlichten Bewertungen',
+        (tester) async {
+      final store = await _readyIdentity();
+      final published = PublishedReviewStore(_MemorySettings());
+      await published.syncFrom(
+        reviews: [_review('geo:52.37,9.73?q=Caf%C3%A9', 'sig1', 4, 'gut')],
+        deletions: const {},
+        identity: store.fingerprint,
+      );
+      await pumpSheet(
+        tester,
+        identity: store,
+        published: published,
+      );
+      await openSection(tester, 'Mangrove-Bewertungen');
+      expect(published.all, hasLength(1));
+
+      await tester.tap(find.byTooltip('Aktionen'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('ID entfernen').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'ID entfernen'));
       await tester.pumpAndSettle();
 
-      expect(store.fingerprint, vorher);
-      expect(files.savedName, isNull, reason: 'weder gesichert noch gelesen');
+      expect(store.hasIdentity, isFalse);
+      expect(published.all, isEmpty);
+    });
+
+    testWidgets('zeigt die Bewertungen einer ID über das Menü',
+        (tester) async {
+      final store = await _readyIdentity();
+      final other = ReviewIdentityStore(_MemorySettings());
+      await other.create('ein-langes-geheimnis');
+      final published = PublishedReviewStore(_MemorySettings());
+      await published.syncFrom(
+        reviews: [
+          _review('geo:52.37,9.73?q=Caf%C3%A9', 'sig1', 4, 'gut'),
+          _review('geo:52.38,9.74?q=B%C3%A4ckerei', 'sig2', 3, 'ok'),
+        ],
+        deletions: const {},
+        identity: store.fingerprint,
+      );
+      await published.syncFrom(
+        reviews: [_review('geo:1,1?q=Fremdort', 'sig3', 5, 'super')],
+        deletions: const {},
+        identity: other.fingerprint,
+      );
+      await pumpSheet(tester, identity: store, published: published);
+      await openSection(tester, 'Mangrove-Bewertungen');
+
+      await tester.tap(find.byTooltip('Aktionen'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bewertungen anzeigen'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Café'), findsOneWidget);
+      expect(find.text('Bäckerei'), findsOneWidget);
+      expect(
+        find.text('Fremdort'),
+        findsNothing,
+        reason: 'die Bewertungen der anderen ID gehören nicht dazu',
+      );
     });
 
     testWidgets('bricht eine offene Dateiauswahl ab', (tester) async {
@@ -1433,11 +1793,6 @@ void main() {
       await tester.tap(
         find.widgetWithText(OutlinedButton, 'Aus Sicherung wiederherstellen'),
       );
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(
-        FilledButton,
-        'Ersetzen und fortfahren',
-      ));
       // Erst den Dialog schließen lassen (hier darf nicht gesettlet werden, der
       // Fortschrittsring der Auswahl läuft weiter).
       await tester.pump();
@@ -1472,7 +1827,7 @@ void main() {
 
       final settings = _MemorySettings();
       final store = ReviewIdentityStore(settings,
-          iterations: IdentityVault.minIterations);
+          );
       await pumpSheet(tester, identity: store);
       await openSection(tester, 'Mangrove-Bewertungen');
 
@@ -1491,7 +1846,7 @@ void main() {
       expect(store.hasIdentity, isTrue);
       // Und wirklich mit der eingefügten Passphrase umschlossen:
       final nochmal = ReviewIdentityStore(settings,
-          iterations: IdentityVault.minIterations);
+          );
       await nochmal.load();
       await nochmal.unlock(ausZwischenablage);
       expect(nochmal.fingerprint, store.fingerprint);
@@ -1509,7 +1864,7 @@ void main() {
       });
 
       final store = ReviewIdentityStore(_MemorySettings(),
-          iterations: IdentityVault.minIterations);
+          );
       await pumpSheet(tester, identity: store);
       await openSection(tester, 'Mangrove-Bewertungen');
 
@@ -1544,7 +1899,7 @@ void main() {
       });
 
       final store = ReviewIdentityStore(_MemorySettings(),
-          iterations: IdentityVault.minIterations);
+          );
       await pumpSheet(tester, identity: store);
       await openSection(tester, 'Mangrove-Bewertungen');
 

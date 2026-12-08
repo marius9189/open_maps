@@ -13,8 +13,18 @@ import 'settings_store.dart';
 class SembastPlaceStore implements PlaceStore, SettingsStore {
   SembastPlaceStore._(this._db);
 
-  static Future<SembastPlaceStore> open([String name = 'open_maps.db']) async {
-    final db = await databaseFactoryWeb.openDatabase(name);
+  /// Name der IndexedDB-Ablage. Für die Vorschau setzt der Bau
+  /// `--dart-define=OPEN_MAPS_DB=open_maps_preview.db`, damit Test- und
+  /// Produktionsdaten im selben Browser getrennt bleiben.
+  static const defaultDatabaseName = String.fromEnvironment(
+    'OPEN_MAPS_DB',
+    defaultValue: 'open_maps.db',
+  );
+
+  static Future<SembastPlaceStore> open([String? name]) async {
+    final db = await databaseFactoryWeb.openDatabase(
+      name ?? defaultDatabaseName,
+    );
     final store = SembastPlaceStore._(db);
     await store._emit();
     return store;

@@ -1862,35 +1862,11 @@ abstract class AppLocalizations {
   /// **'Zurück'**
   String get settingsBack;
 
-  /// No description provided for @keySection.
-  ///
-  /// In de, this message translates to:
-  /// **'Signaturschlüssel'**
-  String get keySection;
-
-  /// No description provided for @keyExplain.
-  ///
-  /// In de, this message translates to:
-  /// **'Mit dem Schlüssel werden deine Bewertungen signiert, wenn du sie bei Mangrove veröffentlichst. Er bleibt auf diesem Gerät; Mangrove bekommt nur den öffentlichen Teil.'**
-  String get keyExplain;
-
   /// No description provided for @keyNone.
   ///
   /// In de, this message translates to:
   /// **'Kein Signaturschlüssel hinterlegt.'**
   String get keyNone;
-
-  /// No description provided for @keyNeedsBackup.
-  ///
-  /// In de, this message translates to:
-  /// **'Kennung {fingerprint} – noch nicht gesichert. Die Sicherung wird vor dem ersten Veröffentlichen verlangt.'**
-  String keyNeedsBackup(String fingerprint);
-
-  /// No description provided for @keyStored.
-  ///
-  /// In de, this message translates to:
-  /// **'Kennung {fingerprint} – gesichert.'**
-  String keyStored(String fingerprint);
 
   /// No description provided for @keyCreate.
   ///
@@ -1957,30 +1933,6 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Import wird entschlüsselt …'**
   String get progressDecryptingImport;
-
-  /// No description provided for @keyReplaceTitle.
-  ///
-  /// In de, this message translates to:
-  /// **'Vorhandenen Schlüssel ersetzen?'**
-  String get keyReplaceTitle;
-
-  /// No description provided for @keyReplaceBody.
-  ///
-  /// In de, this message translates to:
-  /// **'Es liegt schon ein Schlüssel da (Kennung {fingerprint}). Eine Sicherung ersetzt ihn. Bewertungen, die mit dem alten Schlüssel signiert wurden, lassen sich danach nicht mehr ändern oder löschen - auch nicht mit der neuen Sicherung. Die Liste der veröffentlichten Bewertungen hier wird dabei geleert. Wenn du den vorhandenen behalten willst, sichere ihn zuerst.'**
-  String keyReplaceBody(String fingerprint);
-
-  /// No description provided for @keyReplaceBackupFirst.
-  ///
-  /// In de, this message translates to:
-  /// **'Erst sichern'**
-  String get keyReplaceBackupFirst;
-
-  /// No description provided for @keyReplaceConfirm.
-  ///
-  /// In de, this message translates to:
-  /// **'Ersetzen und fortfahren'**
-  String get keyReplaceConfirm;
 
   /// No description provided for @backupPicking.
   ///
@@ -2153,7 +2105,7 @@ abstract class AppLocalizations {
   /// No description provided for @dataImportOverwriteWarning.
   ///
   /// In de, this message translates to:
-  /// **'{overwritten} Einträge überschreiben den vorhandenen Stand. Wenn du den jetzigen Stand behalten willst, exportiere ihn vorher.'**
+  /// **'{overwritten} Einträge aus der Datei sind neuer und ersetzen die Fassung auf diesem Gerät. Wenn du den jetzigen Stand behalten willst, exportiere ihn vorher.'**
   String dataImportOverwriteWarning(int overwritten);
 
   /// No description provided for @dataImportSettingsChange.
@@ -2165,62 +2117,32 @@ abstract class AppLocalizations {
   /// No description provided for @dataImportIncludeIdentity.
   ///
   /// In de, this message translates to:
-  /// **'Signaturschlüssel aus der Datei übernehmen'**
+  /// **'Mangrove-IDs aus der Datei übernehmen'**
   String get dataImportIncludeIdentity;
 
   /// No description provided for @dataImportIdentityNeedsPassphrase.
   ///
   /// In de, this message translates to:
-  /// **'Zum Übernehmen fragt die App jetzt die Passphrase der Mangrove-ID ab – nicht die Export-Passphrase – und ruft damit deine eigenen Bewertungen ab.'**
+  /// **'Ihre Passphrasen werden erst beim Benutzen abgefragt.'**
   String get dataImportIdentityNeedsPassphrase;
 
   /// No description provided for @dataImportWithoutIdentity.
   ///
   /// In de, this message translates to:
-  /// **'Der Signaturschlüssel aus der Datei wird nicht übernommen; ein vorhandener auf diesem Gerät bleibt unverändert.'**
+  /// **'Die IDs aus der Datei werden nicht übernommen; vorhandene auf diesem Gerät bleiben unverändert.'**
   String get dataImportWithoutIdentity;
 
   /// No description provided for @dataImportIdentityIncluded.
   ///
   /// In de, this message translates to:
-  /// **'Der Signaturschlüssel aus der Datei wird übernommen. Dafür wird jetzt die Passphrase deiner Mangrove-ID abgefragt, der Schlüssel geprüft und entsperrt; danach werden deine eigenen Bewertungen abgerufen. Das ist nicht die Export-Passphrase.'**
+  /// **'Neue IDs kommen hinzu. Vorhandene bleiben unverändert.'**
   String get dataImportIdentityIncluded;
-
-  /// No description provided for @dataImportUnlockTitle.
-  ///
-  /// In de, this message translates to:
-  /// **'Mangrove-ID entsperren'**
-  String get dataImportUnlockTitle;
-
-  /// No description provided for @dataImportUnlockBody.
-  ///
-  /// In de, this message translates to:
-  /// **'Der Signaturschlüssel wird übernommen. Gib jetzt die Passphrase deiner Mangrove-ID ein, nicht die Export-Passphrase. Damit wird der Schlüssel geprüft und entsperrt; danach werden deine eigenen Bewertungen abgerufen.'**
-  String get dataImportUnlockBody;
-
-  /// No description provided for @dataImportAbortedTitle.
-  ///
-  /// In de, this message translates to:
-  /// **'Import abgebrochen'**
-  String get dataImportAbortedTitle;
-
-  /// No description provided for @dataImportAbortedBody.
-  ///
-  /// In de, this message translates to:
-  /// **'Der Import wurde abgebrochen. Es wurden keine Nutzerdaten übernommen. Du kannst es erneut versuchen oder die Nutzerdaten ohne Mangrove-ID importieren.'**
-  String get dataImportAbortedBody;
 
   /// No description provided for @progressFetchingReviews.
   ///
   /// In de, this message translates to:
   /// **'Eigene Bewertungen werden abgerufen …'**
   String get progressFetchingReviews;
-
-  /// No description provided for @dataImportIdentityReplaced.
-  ///
-  /// In de, this message translates to:
-  /// **'Achtung: Ein vorhandener Signaturschlüssel wird ersetzt. Bewertungen, die mit dem alten Schlüssel signiert wurden, lassen sich danach nicht mehr ändern oder löschen. Die Liste der veröffentlichten Bewertungen wird geleert.'**
-  String get dataImportIdentityReplaced;
 
   /// No description provided for @dataImportExportFirstHint.
   ///
@@ -2237,13 +2159,13 @@ abstract class AppLocalizations {
   /// No description provided for @dataImportConfirm.
   ///
   /// In de, this message translates to:
-  /// **'Importieren und überschreiben'**
+  /// **'Importieren'**
   String get dataImportConfirm;
 
   /// No description provided for @dataImportKeyInstalled.
   ///
   /// In de, this message translates to:
-  /// **'Signaturschlüssel übernommen.'**
+  /// **'Mangrove-IDs aus der Datei übernommen.'**
   String get dataImportKeyInstalled;
 
   /// No description provided for @dataImportDone.
@@ -2303,7 +2225,7 @@ abstract class AppLocalizations {
   /// No description provided for @nicknameExplain.
   ///
   /// In de, this message translates to:
-  /// **'Der Nickname wird beim Veröffentlichen als Name an die Bewertungen auf Mangrove mitgeschickt und steht dort öffentlich neben deinen Sternen. Er gilt für alle Bewertungen dieser App. Ohne Nickname erscheint die Bewertung als anonym.'**
+  /// **'Der Nickname erscheint beim Veröffentlichen öffentlich als Name neben deinen Sternen auf Mangrove. Er gehört zu dieser ID; ohne Nickname erscheint ihre Bewertung anonym.'**
   String get nicknameExplain;
 
   /// No description provided for @nicknameLabel.
@@ -3566,78 +3488,6 @@ abstract class AppLocalizations {
   /// **'—'**
   String get syncConflictNothing;
 
-  /// No description provided for @syncBackupFailed.
-  ///
-  /// In de, this message translates to:
-  /// **'Sicherung nicht geschrieben.'**
-  String get syncBackupFailed;
-
-  /// No description provided for @syncIdentityTitle.
-  ///
-  /// In de, this message translates to:
-  /// **'Zwei verschiedene Mangrove-IDs'**
-  String get syncIdentityTitle;
-
-  /// No description provided for @syncIdentityBody.
-  ///
-  /// In de, this message translates to:
-  /// **'Dieses Gerät: {local}\nIm Sync: {remote}\nEine ID lässt sich nicht zusammenführen. Wähle, welche gilt.'**
-  String syncIdentityBody(String local, String remote);
-
-  /// No description provided for @syncIdentityBackup.
-  ///
-  /// In de, this message translates to:
-  /// **'Erst sichern'**
-  String get syncIdentityBackup;
-
-  /// No description provided for @syncIdentityBackedUp.
-  ///
-  /// In de, this message translates to:
-  /// **'Sicherung geschrieben.'**
-  String get syncIdentityBackedUp;
-
-  /// No description provided for @syncIdentityWarning.
-  ///
-  /// In de, this message translates to:
-  /// **'Der lokale Schlüssel wird ersetzt. Ohne Sicherung ist er unwiederbringlich verloren.'**
-  String get syncIdentityWarning;
-
-  /// No description provided for @syncIdentityUseRemote.
-  ///
-  /// In de, this message translates to:
-  /// **'ID aus dem Sync übernehmen'**
-  String get syncIdentityUseRemote;
-
-  /// No description provided for @syncIdentityUseRemoteHint.
-  ///
-  /// In de, this message translates to:
-  /// **'Ersetzt den lokalen Schlüssel. Bewertungen, die mit dem alten Schlüssel signiert wurden, lassen sich hier dann nicht mehr ändern; sie bleiben bei Mangrove lesbar.'**
-  String get syncIdentityUseRemoteHint;
-
-  /// No description provided for @syncIdentityUseLocal.
-  ///
-  /// In de, this message translates to:
-  /// **'Lokale ID behalten und hochladen'**
-  String get syncIdentityUseLocal;
-
-  /// No description provided for @syncIdentityUseLocalHint.
-  ///
-  /// In de, this message translates to:
-  /// **'Überschreibt die ID im Sync. Andere Geräte fragen beim nächsten Abgleich erneut.'**
-  String get syncIdentityUseLocalHint;
-
-  /// No description provided for @syncIdentityExclude.
-  ///
-  /// In de, this message translates to:
-  /// **'ID nicht mitsynchronisieren'**
-  String get syncIdentityExclude;
-
-  /// No description provided for @syncIdentityExcludeHint.
-  ///
-  /// In de, this message translates to:
-  /// **'Orte, Listen und Einstellungen werden weiter abgeglichen; die ID bleibt auf diesem Gerät.'**
-  String get syncIdentityExcludeHint;
-
   /// No description provided for @syncForgetTitle.
   ///
   /// In de, this message translates to:
@@ -3733,6 +3583,390 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Reihenfolge'**
   String get syncFieldSort;
+
+  /// No description provided for @preventProfiling.
+  ///
+  /// In de, this message translates to:
+  /// **'Profilbildung verhindern'**
+  String get preventProfiling;
+
+  /// No description provided for @preventProfilingExplain.
+  ///
+  /// In de, this message translates to:
+  /// **'Fragt nach der eingestellten Zahl Bewertungen je ID, ob eine neue ID angelegt werden soll.'**
+  String get preventProfilingExplain;
+
+  /// No description provided for @preventProfilingInfoTooltip.
+  ///
+  /// In de, this message translates to:
+  /// **'Was bewirkt das?'**
+  String get preventProfilingInfoTooltip;
+
+  /// No description provided for @preventProfilingInfoTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Profilbildung verhindern'**
+  String get preventProfilingInfoTitle;
+
+  /// No description provided for @preventProfilingInfoBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Nach der eingestellten Zahl veröffentlichter Bewertungen fragt die App vor der nächsten Bewertung, ob eine neue ID angelegt werden soll. Standard sind 7 Bewertungen je ID, gefragt wird also vor der 8.\n\nSo kann Mangrove die Bewertungen nicht ohne Weiteres einem einzigen Profil zuordnen. Eine Garantie ist das nicht: Gleicher Nickname, gleiche Bilder, exakte Zeitpunkte, Orte und Netzwerkadressen können IDs weiterhin verknüpfen. Deshalb bekommt jede ID am besten einen eigenen Nickname.\n\nJede ID braucht eine Sicherung. Wird eine ID entfernt, lassen sich ihre Bewertungen hier nicht mehr ändern oder löschen.'**
+  String get preventProfilingInfoBody;
+
+  /// No description provided for @reviewsPerIdentity.
+  ///
+  /// In de, this message translates to:
+  /// **'Bewertungen pro ID'**
+  String get reviewsPerIdentity;
+
+  /// No description provided for @reviewsPerIdentityExplain.
+  ///
+  /// In de, this message translates to:
+  /// **'Nach so vielen veröffentlichten Bewertungen fragt die App vor der nächsten, ob eine neue ID angelegt werden soll.'**
+  String get reviewsPerIdentityExplain;
+
+  /// No description provided for @reviewsPerIdentityInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte eine Zahl zwischen 2 und 100 eingeben.'**
+  String get reviewsPerIdentityInvalid;
+
+  /// No description provided for @reviewsPerIdentitySaved.
+  ///
+  /// In de, this message translates to:
+  /// **'Gespeichert: {count} Bewertungen je ID.'**
+  String reviewsPerIdentitySaved(int count);
+
+  /// No description provided for @identitiesSection.
+  ///
+  /// In de, this message translates to:
+  /// **'Identitäten'**
+  String get identitiesSection;
+
+  /// No description provided for @identitiesExplain.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Haupt-ID signiert neue Bewertungen; ältere Bewertungen bleiben über ihre eigene ID änderbar. Signiert wird auf diesem Gerät – Mangrove bekommt nur den öffentlichen Teil.'**
+  String get identitiesExplain;
+
+  /// No description provided for @identityNew.
+  ///
+  /// In de, this message translates to:
+  /// **'Neue ID'**
+  String get identityNew;
+
+  /// No description provided for @identityNewExplain.
+  ///
+  /// In de, this message translates to:
+  /// **'Die neue ID wird zur Haupt-ID und signiert die nächsten Bewertungen.'**
+  String get identityNewExplain;
+
+  /// No description provided for @identityOwnPassphrase.
+  ///
+  /// In de, this message translates to:
+  /// **'Eigene Passphrase für diese ID'**
+  String get identityOwnPassphrase;
+
+  /// No description provided for @identityOwnPassphraseExplain.
+  ///
+  /// In de, this message translates to:
+  /// **'Sonst gilt die Master-Passphrase. Eine eigene Passphrase schützt diese ID zusätzlich, muss aber gemerkt werden.'**
+  String get identityOwnPassphraseExplain;
+
+  /// No description provided for @identityCreate.
+  ///
+  /// In de, this message translates to:
+  /// **'Anlegen'**
+  String get identityCreate;
+
+  /// No description provided for @identityCreated.
+  ///
+  /// In de, this message translates to:
+  /// **'Neue ID angelegt.'**
+  String get identityCreated;
+
+  /// No description provided for @identityOwnPassphraseShort.
+  ///
+  /// In de, this message translates to:
+  /// **'eigene Passphrase'**
+  String get identityOwnPassphraseShort;
+
+  /// No description provided for @identityMasterPassphraseShort.
+  ///
+  /// In de, this message translates to:
+  /// **'Master-Passphrase'**
+  String get identityMasterPassphraseShort;
+
+  /// No description provided for @identityNeedsBackup.
+  ///
+  /// In de, this message translates to:
+  /// **'noch nicht gesichert'**
+  String get identityNeedsBackup;
+
+  /// No description provided for @identityBackupStale.
+  ///
+  /// In de, this message translates to:
+  /// **'Sicherung mit alter Passphrase'**
+  String get identityBackupStale;
+
+  /// No description provided for @identityUnnamed.
+  ///
+  /// In de, this message translates to:
+  /// **'Ohne Nickname'**
+  String get identityUnnamed;
+
+  /// No description provided for @identityReviewCount.
+  ///
+  /// In de, this message translates to:
+  /// **'{count} Bewertungen'**
+  String identityReviewCount(int count);
+
+  /// No description provided for @identityActions.
+  ///
+  /// In de, this message translates to:
+  /// **'Aktionen'**
+  String get identityActions;
+
+  /// No description provided for @identityShowReviews.
+  ///
+  /// In de, this message translates to:
+  /// **'Bewertungen anzeigen'**
+  String get identityShowReviews;
+
+  /// No description provided for @identityNickname.
+  ///
+  /// In de, this message translates to:
+  /// **'Nickname ändern'**
+  String get identityNickname;
+
+  /// No description provided for @identityReviewsTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Bewertungen von {name}'**
+  String identityReviewsTitle(String name);
+
+  /// No description provided for @identityReviewsEmpty.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese ID hat noch keine veröffentlichte Bewertung.'**
+  String get identityReviewsEmpty;
+
+  /// No description provided for @identityMakeActive.
+  ///
+  /// In de, this message translates to:
+  /// **'Als Haupt-ID verwenden'**
+  String get identityMakeActive;
+
+  /// No description provided for @identityActivated.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} ist jetzt die Haupt-ID.'**
+  String identityActivated(String name);
+
+  /// No description provided for @identityPassphrase.
+  ///
+  /// In de, this message translates to:
+  /// **'Passphrase'**
+  String get identityPassphrase;
+
+  /// No description provided for @identityChangeOwn.
+  ///
+  /// In de, this message translates to:
+  /// **'Eigene Passphrase ändern'**
+  String get identityChangeOwn;
+
+  /// No description provided for @identitySetOwn.
+  ///
+  /// In de, this message translates to:
+  /// **'Eigene Passphrase setzen'**
+  String get identitySetOwn;
+
+  /// No description provided for @identityUseMaster.
+  ///
+  /// In de, this message translates to:
+  /// **'Master-Passphrase verwenden'**
+  String get identityUseMaster;
+
+  /// No description provided for @identityRemove.
+  ///
+  /// In de, this message translates to:
+  /// **'ID entfernen'**
+  String get identityRemove;
+
+  /// No description provided for @identityRemoveTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'ID entfernen?'**
+  String get identityRemoveTitle;
+
+  /// No description provided for @identityRemoveBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Die ID wird von diesem Gerät entfernt. Eine Sicherung bleibt gültig.'**
+  String get identityRemoveBody;
+
+  /// No description provided for @identityRemoveWithReviews.
+  ///
+  /// In de, this message translates to:
+  /// **'Die ID hat {count} veröffentlichte Bewertungen. Nach dem Entfernen lassen sie sich hier nicht mehr ändern oder löschen.'**
+  String identityRemoveWithReviews(int count);
+
+  /// No description provided for @identityRemoved.
+  ///
+  /// In de, this message translates to:
+  /// **'ID entfernt.'**
+  String get identityRemoved;
+
+  /// No description provided for @identityNewPassphraseBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Die neue ID braucht eine Passphrase mit mindestens {min} Zeichen.'**
+  String identityNewPassphraseBody(int min);
+
+  /// No description provided for @identitiesBackupTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle IDs sichern'**
+  String get identitiesBackupTitle;
+
+  /// No description provided for @identitiesBackupBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Datei enthält alle IDs, aber keine Orte. Sie wird mit einer Passphrase von mindestens {min} Zeichen verschlüsselt.'**
+  String identitiesBackupBody(int min);
+
+  /// No description provided for @identitiesBackupAll.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle IDs sichern'**
+  String get identitiesBackupAll;
+
+  /// No description provided for @identitiesRestoreBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese Datei ist die Sammelsicherung „Alle IDs sichern“. Sie ist mit ihrer eigenen Passphrase verschlüsselt – nicht mit der Passphrase deiner Mangrove-ID.'**
+  String get identitiesRestoreBody;
+
+  /// No description provided for @identitiesRestored.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{1 ID wiederhergestellt.} other{{count} IDs wiederhergestellt.}}'**
+  String identitiesRestored(int count);
+
+  /// No description provided for @passphraseChangeTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Passphrase ändern'**
+  String get passphraseChangeTitle;
+
+  /// No description provided for @passphraseChangeCurrentBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Gib zuerst die bisherige Passphrase ein.'**
+  String get passphraseChangeCurrentBody;
+
+  /// No description provided for @passphraseChangeNewBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Die neue Passphrase muss mindestens {min} Zeichen haben.'**
+  String passphraseChangeNewBody(int min);
+
+  /// No description provided for @passphraseNew.
+  ///
+  /// In de, this message translates to:
+  /// **'Neue Passphrase'**
+  String get passphraseNew;
+
+  /// No description provided for @passphraseChangeMaster.
+  ///
+  /// In de, this message translates to:
+  /// **'Master-Passphrase ändern'**
+  String get passphraseChangeMaster;
+
+  /// No description provided for @passphraseChangedTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Passphrase geändert'**
+  String get passphraseChangedTitle;
+
+  /// No description provided for @passphraseChangedBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Die ID ist dieselbe. Alte Sicherungen bleiben gültig, öffnen aber nur mit der alten Passphrase. Wenn die alte Passphrase abhandengekommen ist, hilft nur eine neue ID. Lade jetzt eine neue Sicherung herunter.'**
+  String get passphraseChangedBody;
+
+  /// No description provided for @passphraseChangedLater.
+  ///
+  /// In de, this message translates to:
+  /// **'Später'**
+  String get passphraseChangedLater;
+
+  /// No description provided for @passphraseChangedBackup.
+  ///
+  /// In de, this message translates to:
+  /// **'Neues Backup'**
+  String get passphraseChangedBackup;
+
+  /// No description provided for @progressReencrypting.
+  ///
+  /// In de, this message translates to:
+  /// **'Umschläge werden neu versiegelt …'**
+  String get progressReencrypting;
+
+  /// No description provided for @passphraseOwnBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese ID hat eine eigene Passphrase.'**
+  String get passphraseOwnBody;
+
+  /// No description provided for @passphraseOwn.
+  ///
+  /// In de, this message translates to:
+  /// **'Eigene Passphrase'**
+  String get passphraseOwn;
+
+  /// No description provided for @passphraseWrongOwn.
+  ///
+  /// In de, this message translates to:
+  /// **'Die eigene Passphrase stimmt nicht.'**
+  String get passphraseWrongOwn;
+
+  /// No description provided for @profilingPromptTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Neue ID anlegen?'**
+  String get profilingPromptTitle;
+
+  /// No description provided for @profilingPromptBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese ID hat {count} veröffentlichte Bewertungen (eingestellt: {limit} je ID). Eine neue ID verhindert, dass Mangrove alle Bewertungen einem Profil zuordnet.'**
+  String profilingPromptBody(int count, int limit);
+
+  /// No description provided for @profilingKeep.
+  ///
+  /// In de, this message translates to:
+  /// **'Weiter mit dieser ID'**
+  String get profilingKeep;
+
+  /// No description provided for @profilingNewIdentity.
+  ///
+  /// In de, this message translates to:
+  /// **'Neue ID anlegen'**
+  String get profilingNewIdentity;
+
+  /// No description provided for @dataImportIdentitiesSkipped.
+  ///
+  /// In de, this message translates to:
+  /// **'{count} IDs in der Datei waren beschädigt oder über der Grenze und wurden übersprungen.'**
+  String dataImportIdentitiesSkipped(int count);
+
+  /// No description provided for @keyUnreadable.
+  ///
+  /// In de, this message translates to:
+  /// **'Die gespeicherte Schlüsseldatei ist unlesbar. Stelle sie aus einer Sicherung wieder her.'**
+  String get keyUnreadable;
 }
 
 class _AppLocalizationsDelegate

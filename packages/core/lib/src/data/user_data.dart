@@ -7,6 +7,7 @@ import '../model/place.dart';
 import '../model/place_list.dart';
 import '../model/poi_report.dart';
 import '../review/identity_vault.dart';
+import '../review/review_identity.dart';
 
 /// Was der Export mitnimmt, ohne an eine Datei gebunden zu sein.
 ///
@@ -21,17 +22,23 @@ import '../review/identity_vault.dart';
 /// über `kid` abgeglichen. Zugangsmittel (Mangrove-Passphrase, OSM-Token)
 /// stehen grundsätzlich nicht im Dokument.
 class UserDataDocument {
-  const UserDataDocument({
+  UserDataDocument({
     required this.exportedAt,
     this.places = const [],
     this.lists = const [],
     this.reports = const [],
     this.settings = const UserSettings(),
-    this.identity,
-  });
+    this.includeSettings = true,
+    List<Map<String, dynamic>>? identities,
+    this.rejectedIdentities = 0,
+  }) : identities = identities ?? const [];
 
   static const format = 'open-maps-data';
   static const version = 1;
+
+  /// Obergrenze für IDs in einer Importdatei. Schützt vor einer Datei, die
+  /// absichtlich oder durch einen Fehler sehr viele Einträge enthält.
+  static const maxIdentities = 100;
 
   final DateTime exportedAt;
   final List<Place> places;
@@ -42,10 +49,19 @@ class UserDataDocument {
   final List<PoiReport> reports;
   final UserSettings settings;
 
-  /// Der umhüllte Signaturschlüssel, so wie er in der Ablage liegt. Er ist
-  /// bereits durch die Mangrove-Passphrase geschützt; die Export-Passphrase
-  /// kommt als zweite Schicht darum. `null`, wenn das Gerät keinen hat.
-  final Map<String, dynamic>? identity;
+  /// Ob [settings] in der Datei stehen. Ein reiner Identitäten-Export lässt
+  /// sie weg, damit ein Import keine Einstellungen zurücksetzt.
+  final bool includeSettings;
+
+  /// Die umhüllten Signaturschlüssel, so wie sie in der Ablage liegen. Sie
+  /// sind bereits durch ihre Passphrase geschützt; die Export-Passphrase
+  /// kommt als zweite Schicht darum. Leer, wenn das Gerät keine hat.
+  final List<Map<String, dynamic>> identities;
+
+  /// Wie viele Identitäts-Einträge beim Einlesen übersprungen wurden:
+  /// beschädigt, unvollständig oder über [maxIdentities] hinaus. Die
+  /// Import-Vorschau kann das nennen.
+  final int rejectedIdentities;
 
   Map<String, dynamic> toJson() => {
         'format': format,
@@ -54,8 +70,11 @@ class UserDataDocument {
         'places': [for (final place in places) place.toJson()],
         'lists': [for (final list in lists) list.toJson()],
         'reports': [for (final report in reports) report.toJson()],
-        'settings': settings.toJson(),
-        if (identity != null) 'identity': identity,
+        if (includeSettings) 'settings': settings.toJson(),
+        'identities': identities,
+        // Ältere Fassungen dieser App lesen nur `identity`. Der erste
+        // Umschlag bleibt deshalb zusätzlich stehen.
+        if (identities.isNotEmpty) 'identity': identities.first,
       };
 
   /// `null`, wenn das kein Datenbestand dieser App ist. Einzelne unlesbare
@@ -80,10 +99,36 @@ class UserDataDocument {
       if (report != null) reports.add(report);
     }
 
-    final rawIdentity = mapValue(json['identity']);
-    final identity = rawIdentity != null && IdentityVault.isVault(rawIdentity)
-        ? rawIdentity.cast<String, dynamic>()
-        : null;
+    final identities = <Map<String, dynamic>>[];
+    final seen = <String>{};
+    var rejected = 0;
+    void addVault(Object? row) {
+      final raw = mapValue(row);
+      if (raw == null || !IdentityVault.isWellFormed(raw)) {
+        rejected++;
+        return;
+      }
+      if (identities.length >= maxIdentities) {
+        rejected++;
+        return;
+      }
+      final vault = raw.cast<String, dynamic>();
+      final kid = IdentityVault.kidOf(vault);
+      final fingerprint = kid == null ? null : _fingerprint(kid);
+      if (fingerprint == null) {
+        rejected++;
+        return;
+      }
+      // Dieselbe ID nur einmal; der erste Eintrag gewinnt.
+      if (!seen.add(fingerprint)) return;
+      identities.add(vault);
+    }
+
+    for (final row in listValue(json['identities']) ?? const []) {
+      addVault(row);
+    }
+    // Alte Dateien tragen genau einen Umschlag unter `identity`.
+    if (identities.isEmpty) addVault(json['identity']);
 
     return UserDataDocument(
       exportedAt:
@@ -94,8 +139,20 @@ class UserDataDocument {
       reports: reports,
       settings:
           UserSettings.tryFromJson(json['settings']) ?? const UserSettings(),
-      identity: identity,
+      includeSettings: json['settings'] is Map,
+      identities: identities,
+      rejectedIdentities: rejected,
     );
+  }
+
+  static String? _fingerprint(String kid) {
+    try {
+      return ReviewIdentity.fingerprintOfPem(kid);
+    } on FormatException {
+      return null;
+    } on ArgumentError {
+      return null;
+    }
   }
 }
 
@@ -106,10 +163,11 @@ class UserSettings {
     this.locale,
     this.wikiNearby = true,
     this.wikiNameSearch = true,
-    this.nickname,
     this.osmAskBeforeAnonymous = true,
     this.osmUsername,
     this.showReviewPoints = true,
+    this.preventProfiling = false,
+    this.reviewsPerIdentity = 7,
     this.serviceOverrides,
   });
 
@@ -117,7 +175,6 @@ class UserSettings {
   final String? locale;
   final bool wikiNearby;
   final bool wikiNameSearch;
-  final String? nickname;
 
   /// Ob vor einer anonymen Meldung an OSM gefragt wird, ob man sich vorher
   /// anmelden möchte. „Nie mehr fragen" setzt das hier auf `false`; der
@@ -134,6 +191,13 @@ class UserSettings {
   /// sie wandert trotzdem mit, damit ein zweites Gerät gleich aussieht.
   final bool showReviewPoints;
 
+  /// Ob die App nach der eingestellten Zahl Bewertungen je ID eine neue ID
+  /// vorschlägt, damit Mangrove kein Profil über alle Bewertungen bilden kann.
+  final bool preventProfiling;
+
+  /// Wie viele Bewertungen eine ID ansammeln darf, bevor gefragt wird.
+  final int reviewsPerIdentity;
+
   /// Selbst eingestellte Adressen der fremden Dienste und des Kartenstils –
   /// nur die Abweichungen von der Vorgabe des Baus. Der Kern kennt die
   /// Schlüssel nicht, er reicht sie als Daten durch; geprüft und angewendet
@@ -144,10 +208,11 @@ class UserSettings {
         if (locale != null) 'locale': locale,
         'wikiNearby': wikiNearby,
         'wikiNameSearch': wikiNameSearch,
-        if (nickname != null) 'nickname': nickname,
         'osmAskBeforeAnonymous': osmAskBeforeAnonymous,
         if (osmUsername != null) 'osmUsername': osmUsername,
         'showReviewPoints': showReviewPoints,
+        'preventProfiling': preventProfiling,
+        'reviewsPerIdentity': reviewsPerIdentity,
         if (serviceOverrides != null && serviceOverrides!.isNotEmpty)
           'services': serviceOverrides,
       };
@@ -159,11 +224,13 @@ class UserSettings {
       locale: locale == null || locale.isEmpty ? null : locale,
       wikiNearby: boolValue(json['wikiNearby']) ?? true,
       wikiNameSearch: boolValue(json['wikiNameSearch']) ?? true,
-      nickname: stringValue(json['nickname']),
       osmAskBeforeAnonymous:
           boolValue(json['osmAskBeforeAnonymous']) ?? true,
       osmUsername: stringValue(json['osmUsername']),
       showReviewPoints: boolValue(json['showReviewPoints']) ?? true,
+      preventProfiling: boolValue(json['preventProfiling']) ?? false,
+      reviewsPerIdentity:
+          (intValue(json['reviewsPerIdentity']) ?? 7).clamp(2, 100),
       serviceOverrides: mapValue(json['services'])?.cast<String, dynamic>(),
     );
   }
@@ -181,13 +248,20 @@ class UserDataFile {
   static const format = 'open-maps-data-file';
   static const version = 1;
 
-  /// [passphrase] `null` schreibt offenes JSON. Sonst wie bei der
-  /// Schlüsselsicherung: PBKDF2-HMAC-SHA256, AES-256-GCM, frische Salz- und
-  /// IV-Werte pro Datei.
+  /// Argon2id-Umschläge tragen diese Fassung. `decode` liest beide.
+  static const argonVersion = 2;
+
+  /// [passphrase] `null` schreibt offenes JSON. Sonst Argon2id + AES-256-GCM
+  /// mit frischem Salz und IV. [useArgon2] `false` schreibt das alte
+  /// PBKDF2-Verfahren – nur für Tests und das Lesen alter Dateien.
   static String encode(
     UserDataDocument document, {
     String? passphrase,
     int iterations = PassphraseCipher.defaultIterations,
+    bool useArgon2 = true,
+    int argonMemoryKiB = PassphraseCipher.argonMemoryKiB,
+    int argonIterations = PassphraseCipher.argonIterations,
+    int argonLanes = PassphraseCipher.argonLanes,
   }) {
     if (passphrase == null) {
       return const JsonEncoder.withIndent('  ').convert({
@@ -204,6 +278,30 @@ class UserDataFile {
         '${PassphraseCipher.minPassphraseLength} Zeichen haben.',
       );
     }
+    final salt = PassphraseCipher.randomBytes(16);
+    if (useArgon2) {
+      _checkArgon2(argonMemoryKiB, argonIterations, argonLanes);
+      final key = PassphraseCipher.deriveKeyArgon2(
+        passphrase,
+        salt,
+        memoryKiB: argonMemoryKiB,
+        iterations: argonIterations,
+        lanes: argonLanes,
+      );
+      return _encodeEncrypted(
+        document,
+        key: key,
+        kdf: 'argon2id',
+        envelopeVersion: argonVersion,
+        extra: {
+          'mem': argonMemoryKiB,
+          'iter': argonIterations,
+          'lanes': argonLanes,
+          'salt': base64.encode(salt),
+        },
+      );
+    }
+
     if (iterations < PassphraseCipher.minIterations ||
         iterations > PassphraseCipher.maxIterations) {
       throw UserDataException(
@@ -212,8 +310,6 @@ class UserDataFile {
         '${PassphraseCipher.maxIterations}.',
       );
     }
-
-    final salt = PassphraseCipher.randomBytes(16);
     final key = PassphraseCipher.deriveKey(passphrase, salt, iterations);
     return _encodeEncrypted(
       document,
@@ -238,6 +334,7 @@ class UserDataFile {
     UserDataDocument document, {
     required Uint8List key,
     required String kdf,
+    int envelopeVersion = version,
     Map<String, Object> extra = const {},
   }) {
     final iv = PassphraseCipher.randomBytes(SecretBox.ivLength);
@@ -246,7 +343,7 @@ class UserDataFile {
 
     return const JsonEncoder.withIndent('  ').convert({
       'format': format,
-      'version': version,
+      'version': envelopeVersion,
       'encrypted': true,
       'kdf': kdf,
       ...extra,
@@ -266,7 +363,9 @@ class UserDataFile {
   /// kann. [passphrase] ist nur bei verschlüsselten Dateien nötig.
   static UserDataDocument decode(String text, {String? passphrase}) {
     final json = _parse(text);
-    if (json['format'] != format || json['version'] != version) {
+    final envelopeVersion = json['version'];
+    if (json['format'] != format ||
+        (envelopeVersion != 1 && envelopeVersion != argonVersion)) {
       throw UserDataException(
         'Das ist keine Datenexport-Datei dieser App.',
       );
@@ -292,28 +391,81 @@ class UserDataFile {
         'Die Datei ist verschlüsselt. Dafür wird die Passphrase gebraucht.',
       );
     }
-    final iterations = json['iterations'];
-    if (iterations is! int) {
-      throw UserDataException('Der Umschlag nennt keine Rundenzahl.');
-    }
-    if (iterations < PassphraseCipher.minIterations ||
-        iterations > PassphraseCipher.maxIterations) {
+
+    final kdf = json['kdf'];
+    final Uint8List key;
+    if (kdf == 'argon2id') {
+      final memoryKiB = json['mem'];
+      final iterations = json['iter'];
+      final lanes = json['lanes'];
+      if (memoryKiB is! int || iterations is! int || lanes is! int) {
+        throw UserDataException(
+            'Der Umschlag nennt keine gültigen Argon2-Parameter.');
+      }
+      _checkArgon2(memoryKiB, iterations, lanes);
+      final salt = _decode(json['salt']);
+      if (salt == null || salt.length != 16) {
+        throw UserDataException('Der Umschlag ist beschädigt.');
+      }
+      key = PassphraseCipher.deriveKeyArgon2(
+        passphrase,
+        salt,
+        memoryKiB: memoryKiB,
+        iterations: iterations,
+        lanes: lanes,
+      );
+    } else if (kdf == 'raw') {
       throw UserDataException(
-        'Der Umschlag verlangt $iterations Runden; erlaubt sind '
-        '${PassphraseCipher.minIterations} bis '
-        '${PassphraseCipher.maxIterations}.',
+        'Die Datei ist mit einem Sync-Schlüssel verschlüsselt.',
+      );
+    } else {
+      final iterations = json['iterations'];
+      if (iterations is! int) {
+        throw UserDataException('Der Umschlag nennt keine Rundenzahl.');
+      }
+      if (iterations < PassphraseCipher.minIterations ||
+          iterations > PassphraseCipher.maxIterations) {
+        throw UserDataException(
+          'Der Umschlag verlangt $iterations Runden; erlaubt sind '
+          '${PassphraseCipher.minIterations} bis '
+          '${PassphraseCipher.maxIterations}.',
+        );
+      }
+      final salt = _decode(json['salt']);
+      if (salt == null) {
+        throw UserDataException('Der Umschlag ist unvollständig.');
+      }
+      if (salt.length != 16) {
+        throw UserDataException('Der Umschlag ist beschädigt.');
+      }
+      key = PassphraseCipher.deriveKey(passphrase, salt, iterations);
+    }
+    return _open(json, key);
+  }
+
+  static void _checkArgon2(int memoryKiB, int iterations, int lanes) {
+    if (memoryKiB < PassphraseCipher.minArgonMemoryKiB ||
+        memoryKiB > PassphraseCipher.maxArgonMemoryKiB) {
+      throw UserDataException(
+        'Ungültiger Argon2-Speicher $memoryKiB KiB: erlaubt sind '
+        '${PassphraseCipher.minArgonMemoryKiB} bis '
+        '${PassphraseCipher.maxArgonMemoryKiB}.',
       );
     }
-    final salt = _decode(json['salt']);
-    if (salt == null) {
-      throw UserDataException('Der Umschlag ist unvollständig.');
+    if (iterations < PassphraseCipher.minArgonIterations ||
+        iterations > PassphraseCipher.maxArgonIterations) {
+      throw UserDataException(
+        'Ungültige Argon2-Rundenzahl $iterations: erlaubt sind '
+        '${PassphraseCipher.minArgonIterations} bis '
+        '${PassphraseCipher.maxArgonIterations}.',
+      );
     }
-    if (salt.length != 16) {
-      throw UserDataException('Der Umschlag ist beschädigt.');
+    if (lanes < 1 || lanes > PassphraseCipher.maxArgonLanes) {
+      throw UserDataException(
+        'Ungültige Argon2-Parallelität $lanes: erlaubt sind 1 bis '
+        '${PassphraseCipher.maxArgonLanes}.',
+      );
     }
-
-    final key = PassphraseCipher.deriveKey(passphrase, salt, iterations);
-    return _open(json, key);
   }
 
   /// Öffnet einen mit [encodeWithKey] versiegelten Umschlag. Für den Sync,
@@ -321,7 +473,9 @@ class UserDataFile {
   static UserDataDocument decodeWithKey(String text, Uint8List key) {
     _checkKey(key);
     final json = _parse(text);
-    if (json['format'] != format || json['version'] != version) {
+    final envelopeVersion = json['version'];
+    if (json['format'] != format ||
+        (envelopeVersion != 1 && envelopeVersion != argonVersion)) {
       throw UserDataException('Das ist keine Datenexport-Datei dieser App.');
     }
     if (json['encrypted'] != true) {

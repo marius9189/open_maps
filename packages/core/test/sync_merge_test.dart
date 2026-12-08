@@ -248,26 +248,32 @@ void main() {
     test('erster Lauf übernimmt die Einstellungen des Sync-Ziels', () {
       final local = _doc(settings: const UserSettings(locale: 'en'));
       final remote = _doc(
-        settings: const UserSettings(locale: 'de', nickname: 'Ada'),
+        settings: const UserSettings(locale: 'de', wikiNearby: false),
       );
 
       final merged = SyncMerge.run(local: local, remote: remote);
 
       expect(merged.settings.locale, 'de');
-      expect(merged.settings.nickname, 'Ada');
+      expect(merged.settings.wikiNearby, isFalse);
     });
 
     test('mischt je Schlüssel und meldet echte Doppeländerungen', () {
       final agreed = _doc(
-        settings: const UserSettings(locale: 'de', nickname: 'Ada'),
+        settings: const UserSettings(locale: 'de', osmUsername: 'Ada'),
       );
       final local = _doc(
-        settings:
-            const UserSettings(locale: 'de', nickname: 'Grace', wikiNearby: false),
+        settings: const UserSettings(
+          locale: 'de',
+          osmUsername: 'Grace',
+          wikiNearby: false,
+        ),
       );
       final remote = _doc(
-        settings:
-            const UserSettings(locale: 'en', nickname: 'Ada', wikiNearby: true),
+        settings: const UserSettings(
+          locale: 'en',
+          osmUsername: 'Ada',
+          wikiNearby: true,
+        ),
       );
 
       final merged = SyncMerge.run(
@@ -277,19 +283,19 @@ void main() {
       );
 
       expect(merged.settings.locale, 'en');
-      expect(merged.settings.nickname, 'Grace');
+      expect(merged.settings.osmUsername, 'Grace');
       expect(merged.settings.wikiNearby, isFalse);
       expect(merged.settingsConflicts, isEmpty);
 
       final both = SyncMerge.run(
         local: local,
         remote: _doc(
-          settings: const UserSettings(locale: 'de', nickname: 'Linus'),
+          settings: const UserSettings(locale: 'de', osmUsername: 'Linus'),
         ),
         base: SyncBase.of(agreed),
       );
-      expect(both.settings.nickname, 'Grace');
-      expect(both.settingsConflicts, contains('nickname'));
+      expect(both.settings.osmUsername, 'Grace');
+      expect(both.settingsConflicts, contains('osmUsername'));
     });
   });
 

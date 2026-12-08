@@ -18,6 +18,7 @@ class PublishedReview {
     required this.publishedAt,
     this.editedAt,
     this.deletedAt,
+    this.identity,
   });
 
   /// Geo-URI, unter der die Bewertung steht.
@@ -37,6 +38,11 @@ class PublishedReview {
   final DateTime publishedAt;
   final DateTime? editedAt;
   final DateTime? deletedAt;
+
+  /// Fingerprint der ID, die diese Bewertung signiert hat. `null` bei
+  /// Einträgen aus der Zeit vor den mehreren IDs; sie gehören zur damals
+  /// einzigen ID und werden beim ersten Abgleich nachgetragen.
+  final String? identity;
 
   bool get isDeleted => deletedAt != null;
 
@@ -65,6 +71,7 @@ class PublishedReview {
     List<ReviewImage>? images,
     DateTime? editedAt,
     DateTime? deletedAt,
+    Object? identity = _unset,
   }) =>
       PublishedReview(
         subject: subject,
@@ -75,6 +82,7 @@ class PublishedReview {
         publishedAt: publishedAt,
         editedAt: editedAt ?? this.editedAt,
         deletedAt: deletedAt ?? this.deletedAt,
+        identity: identity == _unset ? this.identity : identity as String?,
       );
 
   Map<String, dynamic> toJson() => {
@@ -87,6 +95,7 @@ class PublishedReview {
         'publishedAt': publishedAt.toIso8601String(),
         if (editedAt != null) 'editedAt': editedAt!.toIso8601String(),
         if (deletedAt != null) 'deletedAt': deletedAt!.toIso8601String(),
+        if (identity != null) 'identity': identity,
       };
 
   static PublishedReview? tryFromJson(Object? json) {
@@ -106,6 +115,7 @@ class PublishedReview {
       publishedAt: _date(json['publishedAt']) ?? epoch,
       editedAt: _date(json['editedAt']),
       deletedAt: _date(json['deletedAt']),
+      identity: stringValue(json['identity']),
     );
   }
 }

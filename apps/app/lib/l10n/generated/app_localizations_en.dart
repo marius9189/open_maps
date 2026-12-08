@@ -1002,24 +1002,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsBack => 'Back';
 
   @override
-  String get keySection => 'Signing key';
-
-  @override
-  String get keyExplain =>
-      'The key signs your reviews when you publish them to Mangrove. It stays on this device; Mangrove only receives the public part.';
-
-  @override
   String get keyNone => 'No signing key stored.';
-
-  @override
-  String keyNeedsBackup(String fingerprint) {
-    return 'Fingerprint $fingerprint – not backed up yet. The backup is required before the first publish.';
-  }
-
-  @override
-  String keyStored(String fingerprint) {
-    return 'Fingerprint $fingerprint – backed up.';
-  }
 
   @override
   String get keyCreate => 'Create key';
@@ -1053,20 +1036,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get progressDecryptingImport => 'Decrypting import …';
-
-  @override
-  String get keyReplaceTitle => 'Replace the existing key?';
-
-  @override
-  String keyReplaceBody(String fingerprint) {
-    return 'A key is already stored (fingerprint $fingerprint). A backup replaces it. Reviews signed with the old key can no longer be edited or deleted afterwards - not even with the new backup. The list of published reviews here is cleared as well. Back up the existing key first if you want to keep it.';
-  }
-
-  @override
-  String get keyReplaceBackupFirst => 'Back up first';
-
-  @override
-  String get keyReplaceConfirm => 'Replace and continue';
 
   @override
   String get backupPicking => 'Choose a file …';
@@ -1179,7 +1148,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String dataImportOverwriteWarning(int overwritten) {
-    return '$overwritten entries overwrite the existing state. If you want to keep the current state, export it first.';
+    return '$overwritten entries from the file are newer and replace the version on this device. If you want to keep the current state, export it first.';
   }
 
   @override
@@ -1188,40 +1157,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dataImportIncludeIdentity =>
-      'Take over the signing key from the file';
+      'Take over the Mangrove IDs from the file';
 
   @override
   String get dataImportIdentityNeedsPassphrase =>
-      'To take it over, the app now asks for the Mangrove ID passphrase – not the export passphrase – and uses it to fetch your own reviews.';
+      'Their passphrases are only requested when they are used.';
 
   @override
   String get dataImportWithoutIdentity =>
-      'The signing key from the file is not taken over; an existing one on this device stays unchanged.';
+      'The IDs from the file are not taken over; existing ones on this device stay unchanged.';
 
   @override
   String get dataImportIdentityIncluded =>
-      'The signing key from the file is taken over. The app now asks for your Mangrove ID passphrase, checks and unlocks the key, and then fetches your own reviews. This is not the export passphrase.';
-
-  @override
-  String get dataImportUnlockTitle => 'Unlock Mangrove ID';
-
-  @override
-  String get dataImportUnlockBody =>
-      'The signing key will be taken over. Now enter the passphrase of your Mangrove ID, not the export passphrase. This checks and unlocks the key, then fetches your own reviews.';
-
-  @override
-  String get dataImportAbortedTitle => 'Import cancelled';
-
-  @override
-  String get dataImportAbortedBody =>
-      'The import was cancelled. No user data was taken over. You can try again or import the user data without the Mangrove ID.';
+      'New IDs are added. Existing ones stay unchanged.';
 
   @override
   String get progressFetchingReviews => 'Fetching your reviews …';
-
-  @override
-  String get dataImportIdentityReplaced =>
-      'Warning: An existing signing key is replaced. Reviews signed with the old key can then no longer be edited or deleted. The list of published reviews is cleared.';
 
   @override
   String get dataImportExportFirstHint =>
@@ -1231,10 +1182,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dataImportExportFirst => 'Export first';
 
   @override
-  String get dataImportConfirm => 'Import and overwrite';
+  String get dataImportConfirm => 'Import';
 
   @override
-  String get dataImportKeyInstalled => 'Signing key taken over.';
+  String get dataImportKeyInstalled => 'Mangrove IDs from the file added.';
 
   @override
   String dataImportDone(int saved, int kept) {
@@ -1272,7 +1223,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nicknameExplain =>
-      'The nickname is sent along as the name on your reviews when they are published to Mangrove, where it stands publicly next to your stars. It applies to every review from this app. Without a nickname the review appears as anonymous.';
+      'The nickname appears publicly as the name next to your stars at Mangrove. It belongs to this ID; without a nickname its reviews appear as anonymous.';
 
   @override
   String get nicknameLabel => 'Nickname';
@@ -2020,48 +1971,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncConflictNothing => '—';
 
   @override
-  String get syncBackupFailed => 'Backup was not written.';
-
-  @override
-  String get syncIdentityTitle => 'Two different Mangrove IDs';
-
-  @override
-  String syncIdentityBody(String local, String remote) {
-    return 'This device: $local\nIn sync: $remote\nIDs cannot be merged. Choose which one applies.';
-  }
-
-  @override
-  String get syncIdentityBackup => 'Back up first';
-
-  @override
-  String get syncIdentityBackedUp => 'Backup written.';
-
-  @override
-  String get syncIdentityWarning =>
-      'The local key is replaced. Without a backup it is lost for good.';
-
-  @override
-  String get syncIdentityUseRemote => 'Take the ID from sync';
-
-  @override
-  String get syncIdentityUseRemoteHint =>
-      'Replaces the local key. Reviews signed with the old key can no longer be changed here; they stay readable at Mangrove.';
-
-  @override
-  String get syncIdentityUseLocal => 'Keep the local ID and upload it';
-
-  @override
-  String get syncIdentityUseLocalHint =>
-      'Overwrites the ID in sync. Other devices will ask again on their next run.';
-
-  @override
-  String get syncIdentityExclude => 'Do not sync the ID';
-
-  @override
-  String get syncIdentityExcludeHint =>
-      'Places, lists and settings keep syncing; the ID stays on this device.';
-
-  @override
   String get syncForgetTitle => 'Delete credentials?';
 
   @override
@@ -2109,4 +2018,236 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncFieldSort => 'Order';
+
+  @override
+  String get preventProfiling => 'Prevent profiling';
+
+  @override
+  String get preventProfilingExplain =>
+      'Asks after the configured number of reviews per ID whether a new ID should be created.';
+
+  @override
+  String get preventProfilingInfoTooltip => 'What does this do?';
+
+  @override
+  String get preventProfilingInfoTitle => 'Prevent profiling';
+
+  @override
+  String get preventProfilingInfoBody =>
+      'After the configured number of published reviews, the app asks before the next review whether a new ID should be created. The default is 7 reviews per ID, so it asks before the 8th.\n\nThis makes it harder for Mangrove to attribute all reviews to a single profile. It is not a guarantee: the same nickname, the same images, exact timestamps, places and network addresses can still link IDs. Each ID should therefore have its own nickname.\n\nEvery ID needs a backup. If an ID is removed, its reviews can no longer be edited or deleted here.';
+
+  @override
+  String get reviewsPerIdentity => 'Reviews per ID';
+
+  @override
+  String get reviewsPerIdentityExplain =>
+      'After this many published reviews, the app asks before the next one whether a new ID should be created.';
+
+  @override
+  String get reviewsPerIdentityInvalid =>
+      'Please enter a number between 2 and 100.';
+
+  @override
+  String reviewsPerIdentitySaved(int count) {
+    return 'Saved: $count reviews per ID.';
+  }
+
+  @override
+  String get identitiesSection => 'Identities';
+
+  @override
+  String get identitiesExplain =>
+      'The main ID signs new reviews; older reviews stay editable through their own ID. Signing happens on this device – Mangrove only receives the public part.';
+
+  @override
+  String get identityNew => 'New ID';
+
+  @override
+  String get identityNewExplain =>
+      'The new ID becomes the main ID and signs the next reviews.';
+
+  @override
+  String get identityOwnPassphrase => 'Own passphrase for this ID';
+
+  @override
+  String get identityOwnPassphraseExplain =>
+      'Otherwise the master passphrase applies. An own passphrase protects this ID separately but has to be remembered.';
+
+  @override
+  String get identityCreate => 'Create';
+
+  @override
+  String get identityCreated => 'New ID created.';
+
+  @override
+  String get identityOwnPassphraseShort => 'own passphrase';
+
+  @override
+  String get identityMasterPassphraseShort => 'master passphrase';
+
+  @override
+  String get identityNeedsBackup => 'not backed up yet';
+
+  @override
+  String get identityBackupStale => 'backup with old passphrase';
+
+  @override
+  String get identityUnnamed => 'No nickname';
+
+  @override
+  String identityReviewCount(int count) {
+    return '$count reviews';
+  }
+
+  @override
+  String get identityActions => 'Actions';
+
+  @override
+  String get identityShowReviews => 'Show reviews';
+
+  @override
+  String get identityNickname => 'Change nickname';
+
+  @override
+  String identityReviewsTitle(String name) {
+    return 'Reviews by $name';
+  }
+
+  @override
+  String get identityReviewsEmpty => 'This ID has no published reviews yet.';
+
+  @override
+  String get identityMakeActive => 'Use as main ID';
+
+  @override
+  String identityActivated(String name) {
+    return '$name is now the main ID.';
+  }
+
+  @override
+  String get identityPassphrase => 'Passphrase';
+
+  @override
+  String get identityChangeOwn => 'Change own passphrase';
+
+  @override
+  String get identitySetOwn => 'Set own passphrase';
+
+  @override
+  String get identityUseMaster => 'Use master passphrase';
+
+  @override
+  String get identityRemove => 'Remove ID';
+
+  @override
+  String get identityRemoveTitle => 'Remove ID?';
+
+  @override
+  String get identityRemoveBody =>
+      'The ID is removed from this device. A backup remains valid.';
+
+  @override
+  String identityRemoveWithReviews(int count) {
+    return 'This ID has $count published reviews. After removal they can no longer be edited or deleted here.';
+  }
+
+  @override
+  String get identityRemoved => 'ID removed.';
+
+  @override
+  String identityNewPassphraseBody(int min) {
+    return 'The new ID needs a passphrase of at least $min characters.';
+  }
+
+  @override
+  String get identitiesBackupTitle => 'Back up all IDs';
+
+  @override
+  String identitiesBackupBody(int min) {
+    return 'The file contains all IDs but no places. It is encrypted with a passphrase of at least $min characters.';
+  }
+
+  @override
+  String get identitiesBackupAll => 'Back up all IDs';
+
+  @override
+  String get identitiesRestoreBody =>
+      'This is the “Back up all IDs” file. It is encrypted with its own passphrase – not with the passphrase of your Mangrove ID.';
+
+  @override
+  String identitiesRestored(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count IDs restored.',
+      one: '1 ID restored.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get passphraseChangeTitle => 'Change passphrase';
+
+  @override
+  String get passphraseChangeCurrentBody =>
+      'Enter the current passphrase first.';
+
+  @override
+  String passphraseChangeNewBody(int min) {
+    return 'The new passphrase must be at least $min characters long.';
+  }
+
+  @override
+  String get passphraseNew => 'New passphrase';
+
+  @override
+  String get passphraseChangeMaster => 'Change master passphrase';
+
+  @override
+  String get passphraseChangedTitle => 'Passphrase changed';
+
+  @override
+  String get passphraseChangedBody =>
+      'The ID is the same. Old backups remain valid but only open with the old passphrase. If the old passphrase was compromised, only a new ID helps. Download a new backup now.';
+
+  @override
+  String get passphraseChangedLater => 'Later';
+
+  @override
+  String get passphraseChangedBackup => 'New backup';
+
+  @override
+  String get progressReencrypting => 'Re-sealing envelopes …';
+
+  @override
+  String get passphraseOwnBody => 'This ID has its own passphrase.';
+
+  @override
+  String get passphraseOwn => 'Own passphrase';
+
+  @override
+  String get passphraseWrongOwn => 'The own passphrase is not correct.';
+
+  @override
+  String get profilingPromptTitle => 'Create a new ID?';
+
+  @override
+  String profilingPromptBody(int count, int limit) {
+    return 'This ID has $count published reviews (configured: $limit per ID). A new ID prevents Mangrove from attributing all reviews to one profile.';
+  }
+
+  @override
+  String get profilingKeep => 'Continue with this ID';
+
+  @override
+  String get profilingNewIdentity => 'Create new ID';
+
+  @override
+  String dataImportIdentitiesSkipped(int count) {
+    return '$count IDs in the file were damaged or over the limit and were skipped.';
+  }
+
+  @override
+  String get keyUnreadable =>
+      'The stored key file is unreadable. Restore it from a backup.';
 }

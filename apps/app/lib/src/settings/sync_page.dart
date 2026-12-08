@@ -3,8 +3,6 @@ import 'package:open_maps_core/open_maps_core.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../reviews/passphrase_dialog.dart';
-import '../reviews/review_identity_store.dart';
-import '../storage/backup_files.dart';
 import '../sync/sync_config.dart';
 import '../sync/sync_controller.dart';
 import 'sync_dialogs.dart';
@@ -18,13 +16,9 @@ class SyncPage extends StatefulWidget {
   const SyncPage({
     super.key,
     required this.sync,
-    required this.identity,
-    required this.files,
   });
 
   final SyncController sync;
-  final ReviewIdentityStore identity;
-  final BackupFiles files;
 
   @override
   State<SyncPage> createState() => _SyncPageState();
@@ -202,20 +196,9 @@ class _SyncPageState extends State<SyncPage> {
     try {
       final outcome = await _sync.run(
         conflictCopySuffix: l10n.syncCopySuffix,
-        resolve: (conflicts, identity) => showSyncConflictDialog(
+        resolve: (conflicts) => showSyncConflictDialog(
           context,
           conflicts: conflicts,
-          identity: identity,
-          backup: widget.identity.hasIdentity
-              ? () async {
-                  try {
-                    await widget.identity.writeBackup(widget.files);
-                    return true;
-                  } catch (_) {
-                    return false;
-                  }
-                }
-              : null,
         ),
       );
       if (!mounted) return;

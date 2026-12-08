@@ -19,6 +19,7 @@ const workerSource = fs.readFileSync(
 );
 
 const SCOPE = 'https://app.test/';
+const SHELL = 'karte-preview-root-shell-';
 
 class MemoryCache {
   constructor(network) {
@@ -204,9 +205,9 @@ test('install legt den Start-Cache an und lässt Schweres aus', async () => {
 
   assert.equal(worker.registration.unregistered, false);
   const names = await worker.caches.keys();
-  const shell = names.filter((name) => name.startsWith('karte-shell-'));
+  const shell = names.filter((name) => name.startsWith(SHELL));
   assert.equal(shell.length, 1);
-  assert.match(shell[0], /^karte-shell-[0-9a-f]{16}$/);
+  assert.match(shell[0], /^karte-preview-root-shell-[0-9a-f]{16}$/);
 
   const cache = await worker.caches.open(shell[0]);
   const cached = [...cache.entries.keys()].map((url) => url.slice(SCOPE.length));
@@ -286,7 +287,7 @@ test('fremde Herkunft bleibt beim Browser', async () => {
   });
   assert.equal(await response.text(), 'not found');
   const names = await worker.caches.keys();
-  assert.equal(names.filter((n) => n.startsWith('karte-shell-')).length, 1);
+  assert.equal(names.filter((n) => n.startsWith(SHELL)).length, 1);
 });
 
 test('neue Fassung: neuer Cache, alte Fassung bleibt als Rückfall liegen', async () => {
@@ -297,7 +298,7 @@ test('neue Fassung: neuer Cache, alte Fassung bleibt als Rückfall liegen', asyn
   let now = 0;
   const worker = load({ files: first, now: () => now });
   await install(worker);
-  const before = (await worker.caches.keys()).filter((n) => n.startsWith('karte-shell-'));
+  const before = (await worker.caches.keys()).filter((n) => n.startsWith(SHELL));
 
   const nextEntries = ENTRIES.map((entry) =>
     entry.url === 'main.dart.0123abcd.js'
@@ -318,7 +319,7 @@ test('neue Fassung: neuer Cache, alte Fassung bleibt als Rückfall liegen', asyn
   });
   assert.equal(response.status, 200);
 
-  const after = (await worker.caches.keys()).filter((n) => n.startsWith('karte-shell-'));
+  const after = (await worker.caches.keys()).filter((n) => n.startsWith(SHELL));
   assert.equal(after.length, 2, 'laufende und vorige Fassung, nicht mehr');
   assert.notDeepEqual(after.sort(), before.sort());
 

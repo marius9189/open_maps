@@ -203,6 +203,100 @@ void main() {
           identity.publicKeyPem);
     });
 
+    test('v2 nutzt Argon2id und bindet die Parameter an das Chiffrat', () {
+      final identity = ReviewIdentity.generate();
+      final blob = IdentityVault.sealV2(
+        identity: identity,
+        passphrase: 'ein-langes-geheimnis',
+        memoryKiB: IdentityVault.minArgonMemoryKiB,
+        iterations: 1,
+        nickname: 'Ada',
+      );
+
+      expect(blob['v'], 2);
+      expect(blob['kdf'], 'argon2id');
+      expect(IdentityVault.nicknameOf(blob), 'Ada');
+      expect(IdentityVault.isVault(blob), isTrue);
+      expect(IdentityVault.open(blob, 'ein-langes-geheimnis').publicKeyPem,
+          identity.publicKeyPem);
+
+      // Ein verändertes Argon2-Parameterfeld ist nicht mehr durch die AAD
+      // gedeckt und muss auffallen.
+      final broken = <String, dynamic>{
+        ...blob,
+        'mem': (blob['mem'] as int) + 1,
+      };
+      expect(
+        () => IdentityVault.open(broken, 'ein-langes-geheimnis'),
+        throwsA(isA<VaultException>()),
+      );
+    });
+
+    test('v2 verweigert unsinnige Argon2-Parameter', () {
+      for (final bad in <Map<String, int>>[
+        {'memoryKiB': IdentityVault.minArgonMemoryKiB - 1},
+        {'iterations': 0},
+        {'lanes': 0},
+        {'lanes': IdentityVault.maxArgonLanes + 1},
+      ]) {
+        expect(
+          () => IdentityVault.sealV2(
+            identity: ReviewIdentity.generate(),
+            passphrase: 'ein-langes-geheimnis',
+            memoryKiB: bad['memoryKiB'] ?? IdentityVault.minArgonMemoryKiB,
+            iterations: bad['iterations'] ?? 1,
+            lanes: bad['lanes'] ?? 1,
+          ),
+          throwsA(isA<VaultException>()),
+        );
+      }
+    });
+
+    test('merkt sich Sicherungsstand und veraltete Sicherung', () {
+      final blob = IdentityVault.sealV2(
+        identity: ReviewIdentity.generate(),
+        passphrase: 'ein-langes-geheimnis',
+        memoryKiB: IdentityVault.minArgonMemoryKiB,
+        iterations: 1,
+      );
+      expect(IdentityVault.backedUpAtOf(blob), isNull);
+      expect(IdentityVault.backupStaleOf(blob), isFalse);
+
+      blob['backedUpAt'] = '2026-12-08T10:00:00.000Z';
+      blob['backupStale'] = true;
+      expect(IdentityVault.backedUpAtOf(blob), DateTime.utc(2026, 12, 8, 10));
+      expect(IdentityVault.backupStaleOf(blob), isTrue);
+      // Metadaten außerhalb der AAD ändern das Öffnen nicht.
+      expect(IdentityVault.open(blob, 'ein-langes-geheimnis').fingerprint,
+          isNotEmpty);
+    });
+
+    test('isWellFormed prüft die Pflichtfelder', () {
+      final v2 = IdentityVault.sealV2(
+        identity: ReviewIdentity.generate(),
+        passphrase: 'ein-langes-geheimnis',
+        memoryKiB: IdentityVault.minArgonMemoryKiB,
+        iterations: 1,
+      );
+      expect(IdentityVault.isWellFormed(v2), isTrue);
+      expect(
+        IdentityVault.isWellFormed(
+          <String, dynamic>{...v2}..remove('key'),
+        ),
+        isFalse,
+      );
+      expect(
+        IdentityVault.isWellFormed(<String, dynamic>{'v': 2, 'kid': 'x'}),
+        isFalse,
+      );
+      final v1 = IdentityVault.seal(
+        identity: ReviewIdentity.generate(),
+        passphrase: 'ein-langes-geheimnis',
+        iterations: IdentityVault.minIterations,
+      );
+      expect(IdentityVault.isWellFormed(v1), isTrue);
+    });
+
     test('verweigert die falsche Passphrase', () {
       final blob = IdentityVault.seal(
         identity: ReviewIdentity.generate(),

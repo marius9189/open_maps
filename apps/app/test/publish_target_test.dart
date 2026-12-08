@@ -143,10 +143,9 @@ Map<String, dynamic> _payloadOf(String jwt) {
 Future<ReviewIdentityStore> _identity() async {
   final store = ReviewIdentityStore(
     _MemorySettings(),
-    iterations: IdentityVault.minIterations,
   );
   await store.create('ein-langes-geheimnis');
-  await store.markBackedUp();
+  await store.markAllBackedUp();
   return store;
 }
 

@@ -7,8 +7,6 @@ import '../model/json_value.dart';
 import '../model/place.dart';
 import '../model/place_list.dart';
 import '../model/poi_report.dart';
-import '../review/identity_vault.dart';
-import '../review/review_identity.dart';
 import 'user_data.dart';
 
 /// Der letzte gemeinsame Stand eines Geräts mit dem Sync-Ziel – als
@@ -24,14 +22,12 @@ class SyncBase {
     this.lists = const {},
     this.reports = const {},
     this.settings = const {},
-    this.identityFingerprint,
   });
 
   final Map<String, Map<String, String>> places;
   final Map<String, Map<String, String>> lists;
   final Map<String, String> reports;
   final Map<String, String> settings;
-  final String? identityFingerprint;
 
   static const format = 'open-maps-sync-base';
   static const version = 1;
@@ -49,7 +45,6 @@ class SyncBase {
           report.id: _hash(report.toJson()),
       },
       settings: _fieldHashes(document.settings.toJson()),
-      identityFingerprint: _fingerprintOf(document.identity),
     );
   }
 
@@ -60,7 +55,6 @@ class SyncBase {
         'lists': lists,
         'reports': reports,
         'settings': settings,
-        if (identityFingerprint != null) 'identity': identityFingerprint,
       };
 
   /// `null`, wenn der Text kein Sync-Stand dieser App ist. Ein beschädigter
@@ -74,20 +68,7 @@ class SyncBase {
       lists: _hashMap(json['lists']),
       reports: _flatHashMap(json['reports']),
       settings: _flatHashMap(json['settings']),
-      identityFingerprint: stringValue(json['identity']),
     );
-  }
-
-  static String? _fingerprintOf(Map<String, dynamic>? vault) {
-    final kid = vault == null ? null : IdentityVault.kidOf(vault);
-    if (kid == null) return null;
-    try {
-      return ReviewIdentity.fingerprintOfPem(kid);
-    } on FormatException {
-      return null;
-    } on ArgumentError {
-      return null;
-    }
   }
 }
 

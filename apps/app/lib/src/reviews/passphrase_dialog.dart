@@ -6,12 +6,17 @@ import '../../l10n/generated/app_localizations.dart';
 
 /// Fragt die Passphrase des Signaturschlüssels ab. Beim Anlegen zweimal, sonst
 /// einmal. Gibt `null` zurück, wenn abgebrochen wurde.
+///
+/// `confirmLabel` überschreibt den Bestätigungsknopf. Nötig, wenn derselbe
+/// Ablauf keine Schlüssel-Passphrase anlegt, sondern eine Datei verschlüsselt
+/// (Sicherung, Export) – sonst stünde dort „Schlüssel anlegen".
 Future<String?> askPassphrase(
   BuildContext context, {
   required String title,
   required String body,
   required bool create,
   String? label,
+  String? confirmLabel,
 }) {
   return showDialog<String>(
     context: context,
@@ -20,6 +25,7 @@ Future<String?> askPassphrase(
       body: body,
       create: create,
       label: label,
+      confirmLabel: confirmLabel,
     ),
   );
 }
@@ -33,12 +39,14 @@ class _PassphraseDialog extends StatefulWidget {
     required this.body,
     required this.create,
     this.label,
+    this.confirmLabel,
   });
 
   final String title;
   final String body;
   final bool create;
   final String? label;
+  final String? confirmLabel;
 
   @override
   State<_PassphraseDialog> createState() => _PassphraseDialogState();
@@ -192,7 +200,10 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
         ),
         FilledButton(
           onPressed: _submit,
-          child: Text(widget.create ? l10n.keyCreate : l10n.unlock),
+          child: Text(
+            widget.confirmLabel ??
+                (widget.create ? l10n.keyCreate : l10n.unlock),
+          ),
         ),
       ],
     );

@@ -288,7 +288,7 @@ void main() {
 
     // Mit Entscheidung: die Server-Fassung gilt.
     final outcome = await second.sync.run(
-      resolve: (conflicts, identity) async => SyncAnswers(
+      resolve: (conflicts) async => SyncAnswers(
         fields: {conflicts.single.key: SyncChoice.remote},
       ),
     );
@@ -333,7 +333,7 @@ void main() {
     );
 
     harness.sync.onAppChanged();
-    // Der Lauf rechnet mit PBKDF2; das dauert länger als der Zeitgeber.
+    // Der Lauf rechnet mit der KDF; das dauert länger als der Zeitgeber.
     for (var i = 0;
         i < 200 &&
             harness.sync.lastOutcome == null &&
@@ -397,7 +397,10 @@ void main() {
       iterations: IdentityVault.minIterations,
     );
     server.text = UserDataFile.encode(
-      UserDataDocument(exportedAt: DateTime.utc(2026, 1, 2), identity: identity),
+      UserDataDocument(
+        exportedAt: DateTime.utc(2026, 1, 2),
+        identities: [identity],
+      ),
       passphrase: _passphrase,
     );
     server.etag = 'e-neu';
@@ -408,7 +411,7 @@ void main() {
     await harness.sync.run();
 
     final pushed = _decode(server.text)!;
-    expect(pushed.identity, isNotNull,
+    expect(pushed.identities, isNotEmpty,
         reason: 'die fremde ID bleibt unangetastet im Dokument');
     expect(harness.state.identity, isNull);
   });

@@ -1,8 +1,13 @@
 name: web
 
+# Produktion liegt unter /open_maps/, die Vorschau unter /open_maps/preview/.
+# Ein Push auf master baut master; ein Push auf preview baut den preview-Branch
+# und master daneben. Ein manueller Lauf auf einem beliebigen Branch baut genau
+# diesen Branch als Vorschau – so lässt sich eine Funktion testen, bevor sie
+# nach preview oder master wandert.
 on:
   push:
-    branches: [master]
+    branches: [master, preview]
   workflow_dispatch:
 
 permissions:
@@ -19,17 +24,88 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: trigger
+          fetch-depth: 1
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           flutter-version: 3.50.1
           cache: true
-      # Derselbe Bau wie lokal, nur mit dem Unterpfad der Pages-Adresse.
-      - run: node tools/web/build.js --base-href /open_maps/
+
+      - name: preview-Branch prüfen
+        id: preview_branch
+        if: github.ref_name == 'master'
+        shell: bash
+        run: |
+          if git -C trigger ls-remote --exit-code --heads origin preview >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: master-Quelle bereitstellen
+        if: github.ref_name != 'master'
+        uses: actions/checkout@v4
+        with:
+          ref: master
+          path: master-src
+          fetch-depth: 1
+
+      - name: preview-Quelle bereitstellen
+        if: github.ref_name == 'master' && steps.preview_branch.outputs.exists == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: preview
+          path: preview-src
+          fetch-depth: 1
+
+      - name: master bauen
+        shell: bash
+        run: |
+          if [ "$GITHUB_REF_NAME" = "master" ]; then
+            node trigger/tools/web/build.js \
+              --base-href /open_maps/ \
+              --dart-define=OSM_PRODUCTION=true \
+              -o "$GITHUB_WORKSPACE/site-master"
+          else
+            node master-src/tools/web/build.js \
+              --base-href /open_maps/ \
+              --dart-define=OSM_PRODUCTION=true \
+              -o "$GITHUB_WORKSPACE/site-master"
+          fi
+
+      - name: Vorschau bauen
+        if: github.ref_name != 'master' || steps.preview_branch.outputs.exists == 'true'
+        shell: bash
+        run: |
+          if [ "$GITHUB_REF_NAME" = "master" ]; then
+            node preview-src/tools/web/build.js \
+              --base-href /open_maps/preview/ \
+              --dart-define=OPEN_MAPS_DB=open_maps_preview.db \
+              -o "$GITHUB_WORKSPACE/site-preview"
+          else
+            node trigger/tools/web/build.js \
+              --base-href /open_maps/preview/ \
+              --dart-define=OPEN_MAPS_DB=open_maps_preview.db \
+              -o "$GITHUB_WORKSPACE/site-preview"
+          fi
+
+      - name: beide Stände zu einer Auslieferung zusammensetzen
+        shell: bash
+        run: |
+          mkdir -p site
+          cp -R site-master/. site/
+          if [ -d site-preview ]; then
+            mkdir -p site/preview
+            cp -R site-preview/. site/preview/
+          fi
+
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: apps/app/build/web
+          path: site
 
   deploy:
     needs: build
