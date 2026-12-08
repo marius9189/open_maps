@@ -723,11 +723,17 @@ Befehle stehen im [README](../README.md).
   ID angelegt werden soll. Über das Menü der ID („Bewertungen anzeigen") listet
   die App die veröffentlichten Bewertungen genau dieser ID – dieselben Einträge
   wie in „Meine Orte", nur eingegrenzt. Wird eine ID entfernt, vergisst die App
-  ihre
-  veröffentlichten Bewertungen lokal (`PublishedReviewStore.forget`): ohne ihren
-  Schlüssel ließen sie sich hier nicht mehr ändern oder löschen, deshalb stehen
-  sie auch nicht mehr in „Meine Orte". Bei Mangrove bleiben sie; kehrt die ID
-  über eine Sicherung zurück, holt ein Abgleich sie wieder.
+  ihre veröffentlichten Bewertungen lokal (`PublishedReviewStore.forget`): ohne
+  ihren Schlüssel ließen sie sich hier nicht mehr ändern oder löschen, deshalb
+  stehen sie auch nicht mehr in „Meine Orte". Bei Mangrove bleiben sie; kehrt
+  die ID über eine Sicherung zurück, holt ein Abgleich sie wieder.
+- **Sicherung ist Sache der einzelnen ID.** „Jetzt sichern" in den Einstellungen
+  sichert die Haupt-ID, jede weitere ID über „Jetzt sichern" in ihrem Menü –
+  ein eigener Knopf „Alle IDs sichern" ist deshalb aus der Knopfreihe
+  verschwunden. Die Sammeldatei (alle Umschläge, ohne Orte) entsteht nur noch,
+  wo die App sie anbietet: im Sicherungsdialog vor dem ersten Veröffentlichen
+  (dort als Alternative zur Einzeldatei) und als Vorschlag nach dem Ändern der
+  Master-Passphrase, weil die dann alle betrifft.
 - **Ein Umschlag je ID, eine Master- oder eine eigene Passphrase.** Jede ID
   bleibt einzeln als `.mangrove-id` sicherbar; eine gemeinsame Datei enthält
   alle Umschläge ohne Orte. „Aus Sicherung wiederherstellen" liest beide
