@@ -1199,37 +1199,83 @@ class _MapPageState extends State<MapPage> {
     final controller = _controller;
     if (controller == null) return;
 
-    // Der laufende Standort-Stream kennt die Position meist schon. Dann sofort
-    // dorthin springen, statt auf einen frischen GPS-Fix zu warten – das kostet
-    // sonst gut eine Sekunde. Nur ohne bekannte Position wird gefragt.
+    // Sofort springen, wo wir schon etwas wissen: aus dem laufenden Strom,
+    // sonst aus der zuletzt gemerkten Position des Systems. Erst der echte Fix
+    // verfeinert danach – auf ihn zu warten kostet gut eine Sekunde.
     var position = _position;
-    if (position == null) {
-      try {
-        position = await _tracker.current();
-      } catch (_) {
-        if (!mounted) return;
-        setState(() => _locationDenied = true);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppLocalizations.of(context).locationUnavailable),
-          ),
-        );
-        return;
-      }
-      if (!mounted) return;
+    position ??= await _tracker.lastKnown();
+    if (!mounted) return;
+
+    if (position != null) {
+      _locationDenied = false;
       _position = position;
+      _syncPosition();
+      // Stream anwerfen und Fix nachziehen, aber den Kartenflug nicht darauf
+      // warten lassen.
+      unawaited(_startLocation(askPermission: true));
+      unawaited(_refineLocation(controller, from: position));
+      await controller.easeCamera(
+        CameraUpdate.newLatLngZoom(
+          LatLng(position.lat, position.lon),
+          16,
+        ),
+        duration: const Duration(milliseconds: 600),
+      );
+      return;
     }
 
+    // Gar nichts bekannt: hier bleibt nur der frische Fix.
+    try {
+      final fresh = await _tracker.current();
+      if (!mounted) return;
+      _position = fresh;
+      _locationDenied = false;
+      _syncPosition();
+      unawaited(_startLocation(askPermission: true));
+      await controller.easeCamera(
+        CameraUpdate.newLatLngZoom(
+          LatLng(fresh.lat, fresh.lon),
+          16,
+        ),
+        duration: const Duration(milliseconds: 600),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _locationDenied = true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).locationUnavailable),
+        ),
+      );
+    }
+  }
+
+  /// Verfeinert den Sprung auf eine gemerkte oder alte Position: den echten
+  /// Fix holen, den Punkt nachziehen und die Karte nachführen – aber nur,
+  /// solange der Nutzer inzwischen nicht selbst weggeschoben hat.
+  Future<void> _refineLocation(
+    MapLibreMapController controller, {
+    required GeoPoint from,
+  }) async {
+    final GeoPoint fresh;
+    try {
+      fresh = await _tracker.current();
+    } catch (_) {
+      // Der grobe Sprung steht schon; für den Feinschliff kein Fehlerdialog.
+      return;
+    }
+    if (!mounted) return;
+    _position = fresh;
     _locationDenied = false;
     _syncPosition();
-    // Den Stream anwerfen, aber den Kartenflug nicht darauf warten lassen.
-    unawaited(_startLocation(askPermission: true));
+
+    final target = controller.cameraPosition?.target;
+    if (target == null) return;
+    final moved = distanceMeters(from, GeoPoint(target.latitude, target.longitude));
+    if (moved > 300) return;
     await controller.easeCamera(
-      CameraUpdate.newLatLngZoom(
-        LatLng(position.lat, position.lon),
-        16,
-      ),
-      duration: const Duration(milliseconds: 600),
+      CameraUpdate.newLatLng(LatLng(fresh.lat, fresh.lon)),
+      duration: const Duration(milliseconds: 400),
     );
   }
 
