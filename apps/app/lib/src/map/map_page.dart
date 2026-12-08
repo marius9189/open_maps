@@ -16,6 +16,7 @@ import '../osm/osm_history.dart';
 import 'map_pointer.dart';
 import 'review_points.dart';
 import '../places/detail_sheets.dart';
+import '../places/folder_points.dart';
 import '../places/place_editor.dart';
 import '../places/places_list_sheet.dart';
 import '../reviews/mangrove_reviews.dart';
@@ -166,6 +167,7 @@ class _MapPageState extends State<MapPage> {
   int _reviewGeneration = 0;
   String? _reviewBoundsKey;
   bool _reviewPointsEnabled = true;
+  bool _publishedPointsEnabled = false;
 
   late final OsmHistorySource _history =
       OsmHistorySource(services: _state.services);
@@ -191,6 +193,8 @@ class _MapPageState extends State<MapPage> {
     _appliedStyle = _state.profile.style;
     _state.addListener(_onStateChanged);
     _reviewPointsEnabled = _state.showReviewPoints;
+    _publishedPointsEnabled =
+        _state.isFolderPointsEnabled(publishedFolderKey);
     openDetailPoint.addListener(_syncDetailPoint);
     detailPanelHovered.addListener(_onDetailPanelHovered);
     detailPanelHeight.addListener(_onDetailPanelHeight);
@@ -350,12 +354,20 @@ class _MapPageState extends State<MapPage> {
     // Ein eigener Ort, der gerade gespeichert wurde, steht auch in der
     // Trefferliste; ohne das behielte er dort sein altes Aussehen.
     _syncResults();
-    if (_state.showReviewPoints != _reviewPointsEnabled) {
+    if (_state.showReviewPoints != _reviewPointsEnabled ||
+        _state.isFolderPointsEnabled(publishedFolderKey) !=
+            _publishedPointsEnabled) {
+      final wasVisible = _reviewPointsEnabled || _publishedPointsEnabled;
       _reviewPointsEnabled = _state.showReviewPoints;
-      if (_reviewPointsEnabled) {
-        _scheduleReviewPoints();
-      } else {
+      _publishedPointsEnabled =
+          _state.isFolderPointsEnabled(publishedFolderKey);
+      final nowVisible = _reviewPointsEnabled || _publishedPointsEnabled;
+      if (!nowVisible) {
         unawaited(_clearReviewPoints());
+      } else if (!wasVisible || _reviewPoints.isEmpty) {
+        _scheduleReviewPoints(force: true);
+      } else {
+        unawaited(_syncReviewPoints());
       }
     }
   }
@@ -444,12 +456,16 @@ class _MapPageState extends State<MapPage> {
         CircleLayerProperties(
           circleRadius: ['interpolate', ['linear'], ['zoom'], 10, 5, 16, 8],
           circleColor: [
-            'case',
-            ['>', ['get', 'proposed'], 0],
-            '#0f766e',
-            ['>', ['get', 'rating'], 0],
-            '#f59e0b',
-            '#ffffff',
+            'coalesce',
+            ['get', 'folderColor'],
+            [
+              'case',
+              ['>', ['get', 'proposed'], 0],
+              '#0f766e',
+              ['>', ['get', 'rating'], 0],
+              '#f59e0b',
+              '#ffffff',
+            ],
           ],
           circleStrokeColor: '#111827',
           circleStrokeWidth: 1.6,
@@ -578,7 +594,7 @@ class _MapPageState extends State<MapPage> {
             'case',
             ['==', ['get', 'closed'], 1],
             'rgba(0,0,0,0)',
-            '#0f766e',
+            ['coalesce', ['get', 'folderColor'], '#0f766e'],
           ],
           circleStrokeColor: [
             'case',
@@ -708,28 +724,43 @@ class _MapPageState extends State<MapPage> {
     }
   }
 
-  Future<void> _syncPlaces() => _setSource(
-        _placesSource,
-        _state.active
-            .where((place) => !place.hiddenOnMap)
-            .map((place) => <String, dynamic>{
-                  'type': 'Feature',
-                  'id': place.id,
-                  'geometry': {
-                    'type': 'Point',
-                    'coordinates': [place.lon, place.lat],
-                  },
-                  'properties': {
-                    'id': place.id,
-                    'name': place.name,
-                    'rating': place.myRating ?? 0,
-                    'proposed':
-                        _state.reportFor(placeId: place.id) != null ? 1 : 0,
-                  },
-                })
-            .toList(),
-        what: 'Orte',
+  Future<void> _syncPlaces() {
+    final enabled = _state.enabledFolderKeys;
+    final features = <Map<String, dynamic>>[];
+    for (final place in _state.active) {
+      final folder = folderKeyForPlace(
+        place,
+        enabled,
+        isPublished: _state.isPublished(place),
       );
+      if (place.hiddenOnMap && folder == null) continue;
+      features.add(<String, dynamic>{
+        'type': 'Feature',
+        'id': place.id,
+        'geometry': {
+          'type': 'Point',
+          'coordinates': [place.lon, place.lat],
+        },
+        'properties': {
+          'id': place.id,
+          'name': place.name,
+          'rating': place.myRating ?? 0,
+          'proposed': _state.reportFor(placeId: place.id) != null ? 1 : 0,
+          if (folder != null)
+            'folderColor': folderColorHex(folder, sort: _listSort(folder)),
+        },
+      });
+    }
+    return _setSource(_placesSource, features, what: 'Orte');
+  }
+
+  /// Der Sortierwert einer eigenen Liste; automatische Ordner haben keinen.
+  int _listSort(String key) {
+    for (final list in _state.lists) {
+      if (list.id == key) return list.sort;
+    }
+    return 1;
+  }
 
   Future<void> _syncResults() {
     final features = <Map<String, dynamic>>[];
@@ -798,7 +829,8 @@ class _MapPageState extends State<MapPage> {
     final controller = _controller;
     if (!_styleReady || controller == null) return;
 
-    if (!_state.showReviewPoints) {
+    if (!_state.showReviewPoints &&
+        !_state.isFolderPointsEnabled(publishedFolderKey)) {
       await _clearReviewPoints();
       return;
     }
@@ -839,30 +871,53 @@ class _MapPageState extends State<MapPage> {
     }
   }
 
-  Future<void> _syncReviewPoints() => _setSource(
-        _reviewsSource,
-        [
-          for (final review in _reviewPoints)
-            <String, dynamic>{
-              'type': 'Feature',
-              'geometry': {
-                'type': 'Point',
-                'coordinates': [review.point.lon, review.point.lat],
-              },
-              'properties': {
-                'name': review.name,
-                'lat': review.point.lat,
-                'lon': review.point.lon,
-                'count': review.count,
-                'closed': _reviewHistory[_reviewKey(review)]?.isClosed == true
-                    ? 1
-                    : 0,
-                'matched': _isMatchedToPoi(review) ? 1 : 0,
-              },
-            },
-        ],
-        what: 'Bewertungspunkte',
-      );
+  Future<void> _syncReviewPoints() {
+    final showAll = _state.showReviewPoints;
+    final publishedOn = _state.isFolderPointsEnabled(publishedFolderKey);
+    final features = <Map<String, dynamic>>[];
+    for (final review in _reviewPoints) {
+      final published = _isOwnPublishedReview(review);
+      // Ist die globale Ebene aus, zeigt der Schalter „Veröffentlicht" nur
+      // die eigenen veröffentlichten Bewertungen.
+      if (!showAll && !published) continue;
+      features.add(<String, dynamic>{
+        'type': 'Feature',
+        'geometry': {
+          'type': 'Point',
+          'coordinates': [review.point.lon, review.point.lat],
+        },
+        'properties': {
+          'name': review.name,
+          'lat': review.point.lat,
+          'lon': review.point.lon,
+          'count': review.count,
+          'closed': _reviewHistory[_reviewKey(review)]?.isClosed == true
+              ? 1
+              : 0,
+          'matched': _isMatchedToPoi(review) ? 1 : 0,
+          if (published && publishedOn)
+            'folderColor': folderColorHex(publishedFolderKey),
+        },
+      });
+    }
+    return _setSource(_reviewsSource, features, what: 'Bewertungspunkte');
+  }
+
+  /// Ob dieser Punkt zu einer in dieser App veröffentlichten Bewertung
+  /// gehört. Vergleich wie beim Zusammenfassen: Name plus Nähe.
+  bool _isOwnPublishedReview(MapReviewPoint point) {
+    final name = normalizeSearchText(point.name);
+    if (name.isEmpty) return false;
+    for (final review in _state.publishedReviews) {
+      final geo = GeoUri.tryParse(review.subject);
+      if (geo == null) continue;
+      if (normalizeSearchText(geo.query ?? '') != name) continue;
+      if (distanceMeters(GeoPoint(geo.lat, geo.lon), point.point) < 50) {
+        return true;
+      }
+    }
+    return false;
+  }
 
   String _reviewKey(MapReviewPoint point) =>
       '${normalizeSearchText(point.name)}:'
@@ -885,7 +940,11 @@ class _MapPageState extends State<MapPage> {
   /// Nur ab einer Zoomstufe, in der die POI-Layer wirklich gezeichnet sind;
   /// die Antworten werden je Name und Ort gemerkt.
   Future<void> _resolveReviewHistory() async {
-    if (_resolvingHistory || !_state.showReviewPoints) return;
+    if (_resolvingHistory ||
+        (!_state.showReviewPoints &&
+            !_state.isFolderPointsEnabled(publishedFolderKey))) {
+      return;
+    }
     final controller = _controller;
     if (!_styleReady ||
         controller == null ||
@@ -1536,7 +1595,11 @@ class _MapPageState extends State<MapPage> {
           categoryLabel: (id) => categoryName(l10n, id),
         )
         .where((place) =>
-            !place.hiddenOnMap &&
+            placeShownOnMap(
+              place,
+              _state.enabledFolderKeys,
+              isPublished: _state.isPublished(place),
+            ) &&
             (within == null ||
                 within.contains(GeoPoint(place.lat, place.lon))))
         .take(5)
@@ -1569,10 +1632,20 @@ class _MapPageState extends State<MapPage> {
     GeoPoint center,
     GeoBounds? within,
   ) {
-    if (!_state.showReviewPoints || _reviewPoints.isEmpty) return const [];
+    if ((!_state.showReviewPoints &&
+            !_state.isFolderPointsEnabled(publishedFolderKey)) ||
+        _reviewPoints.isEmpty) {
+      return const [];
+    }
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toString();
-    return matchingReviewPoints(_reviewPoints, query, within: within)
+    var points = matchingReviewPoints(_reviewPoints, query, within: within);
+    // Ist die globale Ebene aus, zeigt der Schalter „Veröffentlicht" nur die
+    // eigenen veröffentlichten Bewertungen – auch in der Suche.
+    if (!_state.showReviewPoints) {
+      points = points.where(_isOwnPublishedReview).toList();
+    }
+    return points
         .map(
           (point) {
             final closedAt = _reviewHistory[_reviewKey(point)]?.closedAt;

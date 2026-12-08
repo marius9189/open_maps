@@ -9,6 +9,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../widgets/smooth_size.dart';
 import '../widgets/stars.dart';
 import 'detail_sheets.dart';
+import 'folder_points.dart';
 
 /// Eigene Orte, nach Ordnern sortiert. „Besucht" und „Meine Bewertungen"
 /// sind automatisch gefüllt und lassen sich nicht manuell bestücken.
@@ -61,6 +62,34 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
 
   bool get _canMove =>
       _view == _FolderView.saved || _view == _FolderView.list;
+
+  /// Der Ordnerschlüssel der offenen Ansicht; `null` in der Übersicht.
+  String? get _folderKey => switch (_view) {
+        _FolderView.root => null,
+        _FolderView.saved => savedFolderKey,
+        _FolderView.visited => visitedFolderKey,
+        _FolderView.publishedReviews => publishedFolderKey,
+        _FolderView.privateRatings => privateFolderKey,
+        _FolderView.list => _listId,
+      };
+
+  int _listSort(String key) {
+    for (final list in widget.state.lists) {
+      if (list.id == key) return list.sort;
+    }
+    return 1;
+  }
+
+  Widget _pointsToggle(String key) {
+    final shown = widget.state.isFolderPointsEnabled(key);
+    final l10n = AppLocalizations.of(context);
+    return IconButton(
+      tooltip: shown ? l10n.hidePointsOnMap : l10n.showPointsOnMap,
+      onPressed: () => widget.state.setFolderPoints(key, !shown),
+      icon: Icon(shown ? Icons.visibility : Icons.visibility_off_outlined),
+      color: Color(folderColorValue(key, sort: _listSort(key))),
+    );
+  }
 
   String _title(AppLocalizations l10n) {
     switch (_view) {
@@ -253,6 +282,7 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
             icon: Icons.bookmark_outline,
             title: l10n.savedFolder,
             count: state.saved.length,
+            folderKey: savedFolderKey,
             onTap: () => _open(_FolderView.saved),
           ),
           _folderTile(
@@ -260,6 +290,7 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
             icon: Icons.check_circle_outline,
             title: l10n.visited,
             count: state.visited.length,
+            folderKey: visitedFolderKey,
             onTap: () => _open(_FolderView.visited),
           ),
           _folderTile(
@@ -267,6 +298,7 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
             icon: Icons.cloud_upload_outlined,
             title: l10n.publishedFolder,
             count: state.publishedReviews.length,
+            folderKey: publishedFolderKey,
             onTap: () => _open(_FolderView.publishedReviews),
           ),
           _folderTile(
@@ -274,6 +306,7 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
             icon: Icons.star_outline,
             title: l10n.privateFolder,
             count: state.privateRatingPlaces.length,
+            folderKey: privateFolderKey,
             onTap: () => _open(_FolderView.privateRatings),
           ),
           if (state.lists.isNotEmpty) const Divider(height: 16),
@@ -283,6 +316,8 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
               icon: Icons.folder_outlined,
               title: list.name,
               count: state.inList(list.id).length,
+              folderKey: list.id,
+              sort: list.sort,
               onTap: () => _open(_FolderView.list, listId: list.id),
             ),
           const Divider(height: 16),
@@ -302,13 +337,24 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
     required IconData icon,
     required String title,
     required int count,
+    required String folderKey,
+    int sort = 1,
     required VoidCallback onTap,
   }) {
     return ListTile(
-      leading: Icon(icon),
+      leading: Icon(
+        icon,
+        color: Color(folderColorValue(folderKey, sort: sort)),
+      ),
       title: Text(title),
       subtitle: Text(AppLocalizations.of(context).placeCount(count)),
-      trailing: const Icon(Icons.chevron_right),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _pointsToggle(folderKey),
+          const Icon(Icons.chevron_right),
+        ],
+      ),
       onTap: onTap,
     );
   }
@@ -345,6 +391,7 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
                   ),
                 ),
                 const SizedBox(width: 8),
+                if (_folderKey case final key?) _pointsToggle(key),
                 Text(
                   '$count',
                   style: theme.textTheme.bodyMedium?.copyWith(

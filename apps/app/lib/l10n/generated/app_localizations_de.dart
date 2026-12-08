@@ -2262,4 +2262,11 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get keyUnreadable =>
       'Die gespeicherte Schlüsseldatei ist unlesbar. Stelle sie aus einer Sicherung wieder her.';
+
+  @override
+  String get showPointsOnMap => 'Punkte dieses Ordners auf der Karte anzeigen';
+
+  @override
+  String get hidePointsOnMap =>
+      'Punkte dieses Ordners auf der Karte ausblenden';
 }

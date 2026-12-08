@@ -24,6 +24,15 @@ Befehle stehen im [README](../README.md).
   und „Meine Bewertungen" sind automatische, unabhängige Ansichten über
   `visited` bzw. `myRating` – ohne eigene Zuordnung und ohne manuelles
   Verschieben. Ordner sind `PlaceList`-Dokumente im lokalen Speicher.
+- **Ordner-Punkte lassen sich auf der Karte hervorheben.** Jeder Ordner in
+  „Meine Orte" – auch die automatischen – hat einen Sichtbarkeitsknopf. Ist er
+  an, erscheinen alle seine Punkte in der Ordnerfarbe, auch einzeln
+  ausgeblendete; `hiddenOnMap` selbst bleibt unverändert. Überschneiden sich
+  Ordner, gewinnt die festere Zuordnung: eigener Ordner, Gespeichert, Private
+  Bewertungen, Veröffentlicht, Besucht. Farben: automatische Ordner fest,
+  eigene Listen nach `PlaceList.sort` aus einer Palette. Die Auswahl liegt als
+  `folderPoints` in den Einstellungen und wandert durch Export und Import;
+  „Veröffentlicht" nutzt die Mangrove-Ebene (ab Zoom 17, mit Netz).
 - **Quellen-Identität:** ULID pro Ort, `sourceRef` nur als Herkunft
   (`osm:node/123`). Duplikatprüfung: 25 m + gleicher Name.
 - **Standort ist eine eigene Ebene** (`my-position`), nicht der Puck des

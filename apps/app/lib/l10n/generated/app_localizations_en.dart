@@ -2250,4 +2250,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get keyUnreadable =>
       'The stored key file is unreadable. Restore it from a backup.';
+
+  @override
+  String get showPointsOnMap => 'Show this folder\'s points on the map';
+
+  @override
+  String get hidePointsOnMap => 'Hide this folder\'s points on the map';
 }

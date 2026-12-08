@@ -168,6 +168,7 @@ class UserSettings {
     this.showReviewPoints = true,
     this.preventProfiling = false,
     this.reviewsPerIdentity = 7,
+    this.folderPoints = const {},
     this.serviceOverrides,
   });
 
@@ -198,6 +199,13 @@ class UserSettings {
   /// Wie viele Bewertungen eine ID ansammeln darf, bevor gefragt wird.
   final int reviewsPerIdentity;
 
+  /// Ordner, deren Punkte auf der Karte hervorgehoben werden, nach Schlüssel
+  /// (`saved`, `visited`, `published`, `private` oder die Listen-ID). Nur
+  /// eingeschaltete Ordner stehen hier; Anzeige-Einstellung wie
+  /// [showReviewPoints], wandert aber mit, damit ein zweites Gerät gleich
+  /// aussieht.
+  final Map<String, bool> folderPoints;
+
   /// Selbst eingestellte Adressen der fremden Dienste und des Kartenstils –
   /// nur die Abweichungen von der Vorgabe des Baus. Der Kern kennt die
   /// Schlüssel nicht, er reicht sie als Daten durch; geprüft und angewendet
@@ -213,6 +221,7 @@ class UserSettings {
         'showReviewPoints': showReviewPoints,
         'preventProfiling': preventProfiling,
         'reviewsPerIdentity': reviewsPerIdentity,
+        if (folderPoints.isNotEmpty) 'folderPoints': folderPoints,
         if (serviceOverrides != null && serviceOverrides!.isNotEmpty)
           'services': serviceOverrides,
       };
@@ -220,6 +229,15 @@ class UserSettings {
   static UserSettings? tryFromJson(Object? json) {
     if (json is! Map) return null;
     final locale = stringValue(json['locale']);
+    final folderPoints = <String, bool>{};
+    final storedFolders = mapValue(json['folderPoints']);
+    if (storedFolders != null) {
+      for (final entry in storedFolders.entries) {
+        if (entry.key is String && entry.value == true) {
+          folderPoints[entry.key as String] = true;
+        }
+      }
+    }
     return UserSettings(
       locale: locale == null || locale.isEmpty ? null : locale,
       wikiNearby: boolValue(json['wikiNearby']) ?? true,
@@ -231,6 +249,7 @@ class UserSettings {
       preventProfiling: boolValue(json['preventProfiling']) ?? false,
       reviewsPerIdentity:
           (intValue(json['reviewsPerIdentity']) ?? 7).clamp(2, 100),
+      folderPoints: folderPoints,
       serviceOverrides: mapValue(json['services'])?.cast<String, dynamic>(),
     );
   }

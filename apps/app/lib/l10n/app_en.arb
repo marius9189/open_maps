@@ -1126,5 +1126,7 @@
       }
     }
   },
-  "keyUnreadable": "The stored key file is unreadable. Restore it from a backup."
+  "keyUnreadable": "The stored key file is unreadable. Restore it from a backup.",
+  "showPointsOnMap": "Show this folder's points on the map",
+  "hidePointsOnMap": "Hide this folder's points on the map"
 }

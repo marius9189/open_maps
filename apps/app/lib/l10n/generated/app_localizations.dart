@@ -3967,6 +3967,18 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Die gespeicherte Schlüsseldatei ist unlesbar. Stelle sie aus einer Sicherung wieder her.'**
   String get keyUnreadable;
+
+  /// No description provided for @showPointsOnMap.
+  ///
+  /// In de, this message translates to:
+  /// **'Punkte dieses Ordners auf der Karte anzeigen'**
+  String get showPointsOnMap;
+
+  /// No description provided for @hidePointsOnMap.
+  ///
+  /// In de, this message translates to:
+  /// **'Punkte dieses Ordners auf der Karte ausblenden'**
+  String get hidePointsOnMap;
 }
 
 class _AppLocalizationsDelegate

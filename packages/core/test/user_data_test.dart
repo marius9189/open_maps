@@ -83,6 +83,7 @@ void main() {
           osmAskBeforeAnonymous: false,
           osmUsername: 'ada_maps',
           showReviewPoints: false,
+          folderPoints: const {'visited': true, 'list-1': true},
           serviceOverrides: const {
             'photon': 'https://photon.example',
             'overpass': ['https://overpass.example/api'],
@@ -111,6 +112,7 @@ void main() {
       expect(restored.reports.single.state, PoiReportState.sent);
       expect(restored.reports.single.osmRef, 'osm:node/1');
       expect(restored.settings.showReviewPoints, isFalse);
+      expect(restored.settings.folderPoints, {'visited': true, 'list-1': true});
       expect(restored.reports.single.placeId, 'p1');
       expect(restored.reports.single.newValue, 'Mo–Fr 7–18');
       expect(restored.reports.single.attributes?['addr'], 'Lister Meile 12');
@@ -185,6 +187,21 @@ void main() {
         UserSettings.tryFromJson({'reviewsPerIdentity': 999})!
             .reviewsPerIdentity,
         100,
+      );
+    });
+
+    test('nimmt eingeschaltete Ordner mit und verwirft Unbekanntes', () {
+      const settings = UserSettings(
+        folderPoints: const {'saved': true, 'list-1': true},
+      );
+      final restored = UserSettings.tryFromJson(settings.toJson());
+      expect(restored!.folderPoints, {'saved': true, 'list-1': true});
+      expect(UserSettings.tryFromJson({})!.folderPoints, isEmpty);
+      expect(
+        UserSettings.tryFromJson({
+          'folderPoints': {'saved': 'ja', 'visited': true, 3: true},
+        })!.folderPoints,
+        {'visited': true},
       );
     });
 

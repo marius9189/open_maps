@@ -1230,5 +1230,7 @@
       }
     }
   },
-  "keyUnreadable": "Die gespeicherte Schlüsseldatei ist unlesbar. Stelle sie aus einer Sicherung wieder her."
+  "keyUnreadable": "Die gespeicherte Schlüsseldatei ist unlesbar. Stelle sie aus einer Sicherung wieder her.",
+  "showPointsOnMap": "Punkte dieses Ordners auf der Karte anzeigen",
+  "hidePointsOnMap": "Punkte dieses Ordners auf der Karte ausblenden"
 }

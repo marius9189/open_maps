@@ -96,6 +96,10 @@ class AppState extends ChangeNotifier {
   /// POI (mehr) kennt. Abschaltbar, weil es die Karte füllen kann.
   bool showReviewPoints = true;
 
+  /// Ordner aus „Meine Orte", deren Punkte auf der Karte hervorgehoben werden.
+  /// Nur eingeschaltete Ordner stehen hier; fehlende sind aus.
+  Map<String, bool> folderPoints = const {};
+
   /// Ob vor einer anonymen Meldung an OSM nach einer Anmeldung gefragt wird.
   /// „Nie mehr fragen" setzt das auf `false`; der Schalter in den Einstellungen
   /// holt es zurück.
@@ -115,6 +119,7 @@ class AppState extends ChangeNotifier {
   static const _wikiKey = 'wikiNearby';
   static const _wikiNameKey = 'wikiNameSearch';
   static const _reviewPointsKey = 'map.reviewPoints';
+  static const _folderPointsKey = 'map.folderPoints';
   static const _osmAskKey = 'osm.ask';
   static const _osmUsernameKey = 'osm.username';
   static const _preventProfilingKey = 'reviews.preventProfiling';
@@ -131,6 +136,7 @@ class AppState extends ChangeNotifier {
     wikiNearby = await settings?.read(_wikiKey) != 'false';
     wikiNameSearch = await settings?.read(_wikiNameKey) != 'false';
     showReviewPoints = await settings?.read(_reviewPointsKey) != 'false';
+    folderPoints = _readFolderPoints(await settings?.read(_folderPointsKey));
     osmAskBeforeAnonymous = await settings?.read(_osmAskKey) != 'false';
     preventProfiling =
         await settings?.read(_preventProfilingKey) == 'true';
@@ -223,6 +229,48 @@ class AppState extends ChangeNotifier {
   Future<void> setShowReviewPoints(bool next) async {
     showReviewPoints = next;
     await settings?.write(_reviewPointsKey, next ? 'true' : 'false');
+    notifyListeners();
+  }
+
+  /// Punkte eines Ordners auf der Karte ein- oder ausblenden.
+  Future<void> setFolderPoints(String key, bool next) async {
+    final updated = Map<String, bool>.of(folderPoints);
+    if (next) {
+      updated[key] = true;
+    } else {
+      updated.remove(key);
+    }
+    folderPoints = updated;
+    await settings?.write(_folderPointsKey, jsonEncode(updated));
+    notifyListeners();
+  }
+
+  bool isFolderPointsEnabled(String key) => folderPoints[key] == true;
+
+  /// Die eingeschalteten Ordner für Karte und Suche.
+  Set<String> get enabledFolderKeys => folderPoints.keys.toSet();
+
+  /// Liest die gespeicherte Auswahl; defekte oder fremde Werte fallen weg.
+  static Map<String, bool> _readFolderPoints(String? raw) {
+    if (raw == null || raw.isEmpty) return const {};
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return const {};
+      return {
+        for (final entry in decoded.entries)
+          if (entry.key is String && entry.value == true)
+            entry.key as String: true,
+      };
+    } on FormatException {
+      return const {};
+    }
+  }
+
+  /// Übernimmt die Auswahl aus einem Import – auch das Ausschalten von
+  /// Ordnern, die lokal an waren.
+  Future<void> _replaceFolderPoints(Map<String, bool> next) async {
+    folderPoints = Map<String, bool>.of(next);
+    await settings?.write(_folderPointsKey, jsonEncode(folderPoints));
     notifyListeners();
   }
 
@@ -395,6 +443,7 @@ class AppState extends ChangeNotifier {
         showReviewPoints: showReviewPoints,
         preventProfiling: preventProfiling,
         reviewsPerIdentity: reviewsPerIdentity,
+        folderPoints: Map<String, bool>.of(folderPoints),
         serviceOverrides: services.overrides.toJson(),
       ),
       identities:
@@ -446,6 +495,10 @@ class AppState extends ChangeNotifier {
             settings.osmAskBeforeAnonymous != osmAskBeforeAnonymous ||
             settings.osmUsername != (osm?.username ?? osmUsername) ||
             settings.showReviewPoints != showReviewPoints ||
+            settings.folderPoints.length != folderPoints.length ||
+            settings.folderPoints.entries.any(
+                  (entry) => folderPoints[entry.key] != entry.value,
+                ) ||
             settings.preventProfiling != preventProfiling ||
             settings.reviewsPerIdentity != reviewsPerIdentity ||
             servicesChange);
@@ -489,6 +542,7 @@ class AppState extends ChangeNotifier {
       await setWikiNameSearch(settings.wikiNameSearch);
       await setOsmAskBeforeAnonymous(settings.osmAskBeforeAnonymous);
       await setShowReviewPoints(settings.showReviewPoints);
+      await _replaceFolderPoints(settings.folderPoints);
       await setPreventProfiling(settings.preventProfiling);
       await setReviewsPerIdentity(settings.reviewsPerIdentity);
       // Adressen aus der Datei: syntaktisch geprüft, aber bewusst nicht
