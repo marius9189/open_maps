@@ -10,6 +10,10 @@ abstract interface class LocationTracker {
   /// Einmalige Position; fragt beim ersten Mal die Berechtigung ab.
   Future<GeoPoint> current();
 
+  /// Zuletzt vom System gemerkte Position, ohne auf einen GPS-Fix zu warten.
+  /// `null`, wenn keine vorliegt. Darf keine Berechtigung erfragen.
+  Future<GeoPoint?> lastKnown();
+
   /// Laufende Position, sobald die Berechtigung steht.
   Stream<GeoPoint> watch();
 }
@@ -29,6 +33,19 @@ class GeolocatorLocationTracker implements LocationTracker {
       locationSettings: _settings,
     );
     return GeoPoint(position.latitude, position.longitude);
+  }
+
+  @override
+  Future<GeoPoint?> lastKnown() async {
+    // Kein `_ensurePermission`: ohne Berechtigung gibt es schlicht nichts,
+    // und ein Dialog soll hier nicht aufpoppen, bevor der Nutzer das will.
+    try {
+      final position = await Geolocator.getLastKnownPosition();
+      if (position == null) return null;
+      return GeoPoint(position.latitude, position.longitude);
+    } catch (_) {
+      return null;
+    }
   }
 
   @override

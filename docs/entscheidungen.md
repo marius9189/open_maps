@@ -30,9 +30,10 @@ Befehle stehen im [README](../README.md).
   Karten-Plugins. Er bleibt sichtbar, wenn die Karte zu einem Suchtreffer
   fliegt oder das Tracking endet. Berechtigung wird erst beim Tippen auf den
   Standort-Knopf abgefragt, danach läuft der Positionsstrom weiter. Der Knopf
-  springt sofort zur zuletzt bekannten Position aus diesem Strom; nur wenn noch
-  keine da ist, wartet er auf einen frischen GPS-Fix (das kostet sonst gut eine
-  Sekunde).
+  springt sofort zur zuletzt bekannten Position – aus dem laufenden Strom oder
+  aus der zuletzt gemerkten des Systems – und zieht den echten Fix danach nach
+  (höchstens einmal, und nicht, wenn der Nutzer inzwischen selbst weggeschoben
+  hat). Nur wenn gar nichts bekannt ist, wartet er auf einen frischen Fix.
 - **Orte anlegen geht auch ohne POI:** Rechtsklick (Desktop) oder langes
   Drücken (Touch) auf der Karte öffnet den Editor genau an dieser Stelle.
   Die Ereignisse hängen am Dokument,
