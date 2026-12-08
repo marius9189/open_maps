@@ -65,9 +65,15 @@ jobs:
         shell: bash
         run: |
           if [ "$GITHUB_REF_NAME" = "master" ]; then
-            node trigger/tools/web/build.js --base-href /open_maps/ -o "$GITHUB_WORKSPACE/site-master"
+            node trigger/tools/web/build.js \
+              --base-href /open_maps/ \
+              --dart-define=OSM_PRODUCTION=true \
+              -o "$GITHUB_WORKSPACE/site-master"
           else
-            node master-src/tools/web/build.js --base-href /open_maps/ -o "$GITHUB_WORKSPACE/site-master"
+            node master-src/tools/web/build.js \
+              --base-href /open_maps/ \
+              --dart-define=OSM_PRODUCTION=true \
+              -o "$GITHUB_WORKSPACE/site-master"
           fi
 
       - name: Vorschau bauen
