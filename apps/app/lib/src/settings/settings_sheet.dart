@@ -279,27 +279,10 @@ class _SettingsSheetState extends State<_SettingsSheet> {
     }
   }
 
-  /// Gibt zurück, ob eine Sicherungsdatei entstanden ist.
-  Future<bool> _backup() async {
-    final l10n = AppLocalizations.of(context);
-    try {
-      await _identity.writeBackup(widget.files);
-      if (!mounted) return true;
-      setState(() {
-        _error = null;
-        _message = l10n.backupSaved;
-      });
-      return true;
-    } on VaultException catch (error) {
-      if (!mounted) return false;
-      setState(() => _error = error.message);
-      return false;
-    } catch (error) {
-      if (!mounted) return false;
-      setState(() => _error = l10n.backupFailed('$error'));
-      return false;
-    }
-  }
+  /// „Jetzt sichern" sichert **alle** IDs in einer Datei – die Sicherung ist
+  /// eine Pflichtsicherung für den ganzen Bestand, und einzelne IDs lassen
+  /// sich weiterhin in ihrem Menü einzeln sichern.
+  Future<void> _backup() => _backupAllIdentities();
 
   /// Stellt eine Sicherung wieder her: die einzelne `.mangrove-id`-Datei
   /// **oder** die Sammeldatei „Alle IDs sichern" – dieselbe Hülle wie der
