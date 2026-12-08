@@ -1558,11 +1558,11 @@ void main() {
 
       await tester.tap(find.widgetWithText(FilledButton, 'Jetzt sichern'));
       await tester.pumpAndSettle();
+      await enterPassphrase(tester, 'ein-langes-geheimnis');
 
-      expect(files.savedName, endsWith('.mangrove-id'));
-      final blob = jsonDecode(files.savedText!) as Map;
-      expect(blob['v'], 2);
-      expect(blob['kid'], store.kid);
+      // „Jetzt sichern" schreibt eine Datei mit allen IDs.
+      expect(files.savedName, startsWith('mangrove-ids-'));
+      expect(files.savedName, endsWith('.json'));
       expect(store.needsBackup, isFalse);
     });
 

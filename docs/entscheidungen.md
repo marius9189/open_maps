@@ -730,13 +730,14 @@ Befehle stehen im [README](../README.md).
   ihren Schlüssel ließen sie sich hier nicht mehr ändern oder löschen, deshalb
   stehen sie auch nicht mehr in „Meine Orte". Bei Mangrove bleiben sie; kehrt
   die ID über eine Sicherung zurück, holt ein Abgleich sie wieder.
-- **Sicherung ist Sache der einzelnen ID.** „Jetzt sichern" in den Einstellungen
-  sichert die Haupt-ID, jede weitere ID über „Jetzt sichern" in ihrem Menü –
-  ein eigener Knopf „Alle IDs sichern" ist deshalb aus der Knopfreihe
-  verschwunden. Die Sammeldatei (alle Umschläge, ohne Orte) entsteht nur noch,
-  wo die App sie anbietet: im Sicherungsdialog vor dem ersten Veröffentlichen
-  (dort als Alternative zur Einzeldatei) und als Vorschlag nach dem Ändern der
-  Master-Passphrase, weil die dann alle betrifft.
+- **Sicherung ist Sache der IDs.** „Jetzt sichern" in den Einstellungen schreibt
+  eine Datei mit **allen** IDs (dieselbe Sammeldatei wie „Alle IDs sichern"),
+  damit die Pflichtsicherung den ganzen Bestand abdeckt. Jede einzelne ID lässt
+  sich zusätzlich über „Jetzt sichern" in ihrem Menü als `.mangrove-id` sichern.
+  Der Knopf „Alle IDs sichern" in der Knopfreihe ist entfallen – derselbe
+  Effekt, zwei Knöpfe waren zu viel; die Sammeldatei entsteht außerdem im
+  Sicherungsdialog vor dem ersten Veröffentlichen und als Vorschlag nach dem
+  Ändern der Master-Passphrase, weil die dann alle betrifft.
 - **Ein Umschlag je ID, eine Master- oder eine eigene Passphrase.** Jede ID
   bleibt einzeln als `.mangrove-id` sicherbar; eine gemeinsame Datei enthält
   alle Umschläge ohne Orte. „Aus Sicherung wiederherstellen" liest beide
