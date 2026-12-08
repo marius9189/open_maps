@@ -1261,6 +1261,47 @@ void main() {
       expect(submitted, isNotNull);
     });
 
+    testWidgets('sichert im Sicherungsdialog auch alle IDs in einer Datei',
+        (tester) async {
+      final store = ReviewIdentityStore(_MemorySettings());
+      await store.create('ein-langes-geheimnis');
+
+      final files = _FakeBackupFiles();
+      await pump(
+        tester,
+        identity: store,
+        files: files,
+        stars: 4,
+        client: MockClient((request) async => http.Response('', 200)),
+      );
+
+      await consent(tester);
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Alle IDs sichern'));
+      await tester.pumpAndSettle();
+
+      // Hier entsteht kein Schlüssel, sondern eine Sicherungsdatei – der Knopf
+      // darf deshalb nicht „Schlüssel anlegen" heißen.
+      expect(
+        find.widgetWithText(FilledButton, 'Alle IDs sichern'),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(FilledButton, 'Schlüssel anlegen'),
+        findsNothing,
+      );
+
+      final fields = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      );
+      for (var i = 0; i < fields.evaluate().length; i++) {
+        await tester.enterText(fields.at(i), 'ein-langes-geheimnis');
+      }
+      await tester.tap(find.widgetWithText(FilledButton, 'Alle IDs sichern'));
+      await tester.pumpAndSettle();
+      expect(files.savedName, startsWith('mangrove-ids-'));
+    });
+
     testWidgets('zwingt zur Sicherung, wenn noch keine geschrieben wurde',
         (tester) async {
       final store = ReviewIdentityStore(_MemorySettings());
@@ -1693,31 +1734,6 @@ void main() {
       expect(store.identities, hasLength(2));
       expect(store.fingerprints, contains(vorher));
       expect(store.fingerprints, contains(other.fingerprint));
-    });
-
-    testWidgets('nennt den Bestätigungsknopf der ID-Sicherung nach der Handlung',
-        (tester) async {
-      final store = await _readyIdentity();
-      final files = _FakeBackupFiles();
-      await pumpSheet(tester, identity: store, files: files);
-      await openSection(tester, 'Mangrove-Bewertungen');
-
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Alle IDs sichern'));
-      await tester.pumpAndSettle();
-
-      // Hier entsteht kein Schlüssel, sondern eine Sicherungsdatei – der Knopf
-      // darf deshalb nicht „Schlüssel anlegen" heißen.
-      expect(
-        find.widgetWithText(FilledButton, 'Alle IDs sichern'),
-        findsOneWidget,
-      );
-      expect(
-        find.widgetWithText(FilledButton, 'Schlüssel anlegen'),
-        findsNothing,
-      );
-
-      await enterPassphrase(tester, 'ein-langes-geheimnis');
-      expect(files.savedName, startsWith('mangrove-ids-'));
     });
 
     testWidgets('entfernt beim ID-Entfernen auch ihre veröffentlichten Bewertungen',

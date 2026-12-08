@@ -1787,12 +1787,6 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                 icon: const Icon(Icons.add, size: 18),
                 label: Text(l10n.identityNew),
               ),
-              if (widget.files.supported)
-                OutlinedButton.icon(
-                  onPressed: _backupAllIdentities,
-                  icon: const Icon(Icons.download_outlined, size: 18),
-                  label: Text(l10n.identitiesBackupAll),
-                ),
               if (identity.identities.any(
                 (info) => info.passphrase == IdentityPassphrase.master,
               ))
