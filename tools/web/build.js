@@ -44,7 +44,14 @@ const flutter = process.platform === 'win32' ? 'flutter.bat' : 'flutter';
 // die Argumente ungeschützt zusammengesetzt werden. Werte mit Leerzeichen
 // deshalb selbst in Anführungszeichen setzen.
 const quote = (value) => (/[\s"]/.test(value) ? `"${value.replace(/"/g, '\\"')}"` : value);
-const command = [flutter, 'build', 'web', '--release', '--no-web-resources-cdn', '--web-content-hash', ...extra]
+// `-o` ist eine Abkürzung dieses Skripts, nicht von Flutter. Flutter bekommt
+// den bereits aufgelösten Pfad als `--output`, sonst schreibt es relativ zum
+// App-Verzeichnis und die Prüfungen unten schauen am falschen Ort.
+const flutterArgs = [...extra];
+if (outIndex >= 0) {
+  flutterArgs.splice(outIndex, 2, '--output', outDir);
+}
+const command = [flutter, 'build', 'web', '--release', '--no-web-resources-cdn', '--web-content-hash', ...flutterArgs]
   .map(quote)
   .join(' ');
 

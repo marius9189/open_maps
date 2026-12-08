@@ -65,9 +65,9 @@ jobs:
         shell: bash
         run: |
           if [ "$GITHUB_REF_NAME" = "master" ]; then
-            node trigger/tools/web/build.js --base-href /open_maps/ -o site-master
+            node trigger/tools/web/build.js --base-href /open_maps/ -o "$GITHUB_WORKSPACE/site-master"
           else
-            node master-src/tools/web/build.js --base-href /open_maps/ -o site-master
+            node master-src/tools/web/build.js --base-href /open_maps/ -o "$GITHUB_WORKSPACE/site-master"
           fi
 
       - name: Vorschau bauen
@@ -78,12 +78,12 @@ jobs:
             node preview-src/tools/web/build.js \
               --base-href /open_maps/preview/ \
               --dart-define=OPEN_MAPS_DB=open_maps_preview.db \
-              -o site-preview
+              -o "$GITHUB_WORKSPACE/site-preview"
           else
             node trigger/tools/web/build.js \
               --base-href /open_maps/preview/ \
               --dart-define=OPEN_MAPS_DB=open_maps_preview.db \
-              -o site-preview
+              -o "$GITHUB_WORKSPACE/site-preview"
           fi
 
       - name: beide Stände zu einer Auslieferung zusammensetzen
