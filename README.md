@@ -1,5 +1,8 @@
 # Karte – private Karten-App
 
+**Produktion:** <https://marius9189.github.io/open_maps/>  
+**Vorschau:** <https://marius9189.github.io/open_maps/preview/>
+
 Orte antippen, merken, Notizen und eigene Sterne vergeben, Bewertungen aus
 Mangrove lesen und – auf Knopfdruck – selbst welche veröffentlichen.
 Korrekturen und neue Orte gehen als Notiz an OpenStreetMap; die App führt dazu
