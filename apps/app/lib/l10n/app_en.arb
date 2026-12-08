@@ -437,17 +437,6 @@
   "progressUnlocking": "Unlocking key …",
   "progressEncryptingExport": "Encrypting export …",
   "progressDecryptingImport": "Decrypting import …",
-  "keyReplaceTitle": "Replace the existing key?",
-  "keyReplaceBody": "A key is already stored (fingerprint {fingerprint}). A backup replaces it. Reviews signed with the old key can no longer be edited or deleted afterwards - not even with the new backup. The list of published reviews here is cleared as well. Back up the existing key first if you want to keep it.",
-  "@keyReplaceBody": {
-    "placeholders": {
-      "fingerprint": {
-        "type": "String"
-      }
-    }
-  },
-  "keyReplaceBackupFirst": "Back up first",
-  "keyReplaceConfirm": "Replace and continue",
   "backupPicking": "Choose a file …",
   "syncReviews": "Fetch my reviews",
   "syncReviewsEmpty": "No reviews of yours found at Mangrove.",
@@ -531,19 +520,14 @@
   },
   "dataImportSettingsChange": "The settings from the file are taken over as well.",
   "dataImportIncludeIdentity": "Take over the signing key from the file",
-  "dataImportIdentityNeedsPassphrase": "To take it over, the app now asks for the Mangrove ID passphrase – not the export passphrase – and uses it to fetch your own reviews.",
+  "dataImportIdentityNeedsPassphrase": "The IDs from the file are added. Their passphrases are only requested when they are used.",
   "dataImportWithoutIdentity": "The signing key from the file is not taken over; an existing one on this device stays unchanged.",
-  "dataImportIdentityIncluded": "The signing key from the file is taken over. The app now asks for your Mangrove ID passphrase, checks and unlocks the key, and then fetches your own reviews. This is not the export passphrase.",
-  "dataImportUnlockTitle": "Unlock Mangrove ID",
-  "dataImportUnlockBody": "The signing key will be taken over. Now enter the passphrase of your Mangrove ID, not the export passphrase. This checks and unlocks the key, then fetches your own reviews.",
-  "dataImportAbortedTitle": "Import cancelled",
-  "dataImportAbortedBody": "The import was cancelled. No user data was taken over. You can try again or import the user data without the Mangrove ID.",
+  "dataImportIdentityIncluded": "The IDs from the file are added. Existing IDs stay unchanged; the passphrase is only requested when they are used.",
   "progressFetchingReviews": "Fetching your reviews …",
-  "dataImportIdentityReplaced": "Warning: An existing signing key is replaced. Reviews signed with the old key can then no longer be edited or deleted. The list of published reviews is cleared.",
   "dataImportExportFirstHint": "Before importing, you can back up the current state to a file.",
   "dataImportExportFirst": "Export first",
   "dataImportConfirm": "Import and overwrite",
-  "dataImportKeyInstalled": "Signing key taken over.",
+  "dataImportKeyInstalled": "Mangrove IDs from the file added.",
   "dataImportDone": "Data imported: {saved} taken over, {kept} kept.",
   "@dataImportDone": {
     "placeholders": {
@@ -1001,28 +985,6 @@
   "syncConflictKeepBoth": "Keep both",
   "syncConflictKeepBothHint": "The other version stays as a copy “(conflict)”.",
   "syncConflictNothing": "—",
-  "syncBackupFailed": "Backup was not written.",
-  "syncIdentityTitle": "Two different Mangrove IDs",
-  "syncIdentityBody": "This device: {local}\nIn sync: {remote}\nIDs cannot be merged. Choose which one applies.",
-  "@syncIdentityBody": {
-    "placeholders": {
-      "local": {
-        "type": "String"
-      },
-      "remote": {
-        "type": "String"
-      }
-    }
-  },
-  "syncIdentityBackup": "Back up first",
-  "syncIdentityBackedUp": "Backup written.",
-  "syncIdentityWarning": "The local key is replaced. Without a backup it is lost for good.",
-  "syncIdentityUseRemote": "Take the ID from sync",
-  "syncIdentityUseRemoteHint": "Replaces the local key. Reviews signed with the old key can no longer be changed here; they stay readable at Mangrove.",
-  "syncIdentityUseLocal": "Keep the local ID and upload it",
-  "syncIdentityUseLocalHint": "Overwrites the ID in sync. Other devices will ask again on their next run.",
-  "syncIdentityExclude": "Do not sync the ID",
-  "syncIdentityExcludeHint": "Places, lists and settings keep syncing; the ID stays on this device.",
   "syncForgetTitle": "Delete credentials?",
   "syncForgetBody": "Address, user and app password are removed from this device. The sync file on the server is left as it is.",
   "syncFieldName": "Name",
@@ -1038,5 +1000,129 @@
   "syncFieldImages": "Images",
   "syncFieldTags": "Tags",
   "syncFieldHidden": "Hidden on map",
-  "syncFieldSort": "Order"
+  "syncFieldSort": "Order",
+  "preventProfiling": "Prevent profiling",
+  "preventProfilingExplain": "Asks after the configured number of reviews per ID whether a new ID should be created.",
+  "preventProfilingInfoTooltip": "What does this do?",
+  "preventProfilingInfoTitle": "Prevent profiling",
+  "preventProfilingInfoBody": "After the configured number of published reviews, the app asks before the next review whether a new ID should be created. The default is 7 reviews per ID, so it asks before the 8th.\n\nThis makes it harder for Mangrove to attribute all reviews to a single profile. It is not a guarantee: the same nickname, the same images, exact timestamps, places and network addresses can still link IDs. Each ID should therefore have its own nickname.\n\nEvery ID needs a backup. If an ID is removed, its reviews can no longer be edited or deleted here.",
+  "reviewsPerIdentity": "Reviews per ID",
+  "reviewsPerIdentityExplain": "After this many published reviews, the app asks before the next one whether a new ID should be created.",
+  "reviewsPerIdentityInvalid": "Please enter a number between 2 and 100.",
+  "reviewsPerIdentitySaved": "Saved: {count} reviews per ID.",
+  "@reviewsPerIdentitySaved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "identitiesSection": "Identities",
+  "identitiesExplain": "The main ID signs new reviews. Older reviews remain editable through their own ID.",
+  "identityNew": "New ID",
+  "identityNewExplain": "The new ID becomes the main ID and signs the next reviews.",
+  "identityOwnPassphrase": "Own passphrase for this ID",
+  "identityOwnPassphraseExplain": "Otherwise the master passphrase applies. An own passphrase protects this ID separately but has to be remembered.",
+  "identityCreate": "Create",
+  "identityCreated": "New ID created.",
+  "identityOwnPassphraseShort": "own passphrase",
+  "identityMasterPassphraseShort": "master passphrase",
+  "identityNeedsBackup": "not backed up yet",
+  "identityBackupStale": "backup with old passphrase",
+  "identityUnnamed": "No nickname",
+  "identityReviewCount": "{count} reviews",
+  "@identityReviewCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "identityActions": "Actions",
+  "identityMakeActive": "Use as main ID",
+  "identityActivated": "{name} is now the main ID.",
+  "@identityActivated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "identityPassphrase": "Passphrase",
+  "identityChangeOwn": "Change own passphrase",
+  "identitySetOwn": "Set own passphrase",
+  "identityUseMaster": "Use master passphrase",
+  "identityRemove": "Remove ID",
+  "identityRemoveTitle": "Remove ID?",
+  "identityRemoveBody": "The ID is removed from this device. A backup remains valid.",
+  "identityRemoveWithReviews": "This ID has {count} published reviews. After removal they can no longer be edited or deleted here.",
+  "@identityRemoveWithReviews": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "identityRemoved": "ID removed.",
+  "identityNewPassphraseBody": "The new ID needs a passphrase of at least {min} characters.",
+  "@identityNewPassphraseBody": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "identitiesBackupTitle": "Back up all IDs",
+  "identitiesBackupBody": "The file contains all IDs but no places. It is encrypted with a passphrase of at least {min} characters.",
+  "@identitiesBackupBody": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "identitiesBackupAll": "Back up all IDs",
+  "passphraseChangeTitle": "Change passphrase",
+  "passphraseChangeCurrentBody": "Enter the current passphrase first.",
+  "passphraseChangeNewBody": "The new passphrase must be at least {min} characters long.",
+  "@passphraseChangeNewBody": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "passphraseNew": "New passphrase",
+  "passphraseChangeMaster": "Change master passphrase",
+  "passphraseChangedTitle": "Passphrase changed",
+  "passphraseChangedBody": "The ID is the same. Old backups remain valid but only open with the old passphrase. If the old passphrase was compromised, only a new ID helps. Download a new backup now.",
+  "passphraseChangedLater": "Later",
+  "passphraseChangedBackup": "New backup",
+  "progressReencrypting": "Re-sealing envelopes …",
+  "passphraseOwnBody": "This ID has its own passphrase.",
+  "passphraseOwn": "Own passphrase",
+  "passphraseWrongOwn": "The own passphrase is not correct.",
+  "profilingPromptTitle": "Create a new ID?",
+  "profilingPromptBody": "This ID has {count} published reviews (configured: {limit} per ID). A new ID prevents Mangrove from attributing all reviews to one profile.",
+  "@profilingPromptBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "profilingKeep": "Continue with this ID",
+  "profilingNewIdentity": "Create new ID",
+  "dataImportIdentitiesSkipped": "{count} IDs in the file were damaged or over the limit and were skipped.",
+  "@dataImportIdentitiesSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "keyUnreadable": "The stored key file is unreadable. Restore it from a backup."
 }

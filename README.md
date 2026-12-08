@@ -90,17 +90,36 @@ Start-Cache.
 erneute Übertragung.
 
 **Auf GitHub Pages.** `.github/workflows/web.yml` baut bei jedem Push auf
-`master` und liefert nach <https://marius9189.github.io/open_maps/> aus, ohne
-weiteren Handgriff. Der Workflow ruft `tools/web/build.js --base-href
-/open_maps/` auf – ohne den Schalter sucht die App ihre Dateien in der Wurzel.
-Die Adresse ist zugleich der Speicherort: ein Wechsel der URL (anderer Host,
-Vorschau) bringt leere Orte, Schlüssel und Einstellungen, vorher exportieren.
-Deployt wird nur `master`; Zwischenstände prüft man lokal oder mit
-„Run workflow" für einen Branch. Pages für ein privates Repo gäbe es nur mit
-Pro, deshalb ist das Repo öffentlich. Einmalig von Hand einschalten:
-Settings → Pages → Source „GitHub Actions" – der Workflow kann das nicht
-selbst, weil `GITHUB_TOKEN` keine Berechtigung zum Anlegen einer Pages-Site
-hat (`Resource not accessible by integration`).
+`master` die Produktion nach <https://marius9189.github.io/open_maps/> und bei
+jedem Push auf `preview` zusätzlich die Vorschau nach
+<https://marius9189.github.io/open_maps/preview/>. Beide Stände landen in einer
+Auslieferung: ein Preview-Push nimmt `master` mit, ein `master`-Push lässt die
+Vorschau stehen. Ein manueller Lauf („Run workflow") auf einem beliebigen
+Branch baut genau diesen Branch als Vorschau und `master` daneben – so lässt
+sich eine Funktion testen, bevor sie nach `preview` oder `master` wandert.
+Der Workflow ruft `tools/web/build.js --base-href …` auf – ohne den Schalter
+sucht die App ihre Dateien in der Wurzel.
+
+**Branch-Ablauf.** Feature-Branch → PR nach `preview`, dort auf der
+Vorschau-Adresse testen; danach `preview` → `master`. Den Branch einmal
+anlegen und pushen:
+
+```bash
+git switch -c preview
+git push -u origin preview
+```
+
+**Vorschau und Produktion teilen sich die Herkunft, nicht die Daten.** Der
+Preview-Bau setzt `--dart-define=OPEN_MAPS_DB=open_maps_preview.db`; die
+IndexedDB-Ablage heißt dort anders. Die Service-Worker-Caches tragen den Pfad
+im Namen (`open-maps` bzw. `open-maps-preview`). Ein Wechsel der URL bringt
+trotzdem keine Daten mit: vor einem Umzug exportieren und dort importieren.
+
+Pages für ein privates Repo gäbe es nur mit Pro, deshalb ist das Repo
+öffentlich. Einmalig von Hand einschalten: Settings → Pages → Source
+„GitHub Actions" – der Workflow kann das nicht selbst, weil `GITHUB_TOKEN`
+keine Berechtigung zum Anlegen einer Pages-Site hat (`Resource not accessible
+by integration`).
 
 **Prüfen.** DevTools → Application → Service Workers (aktiv), dann Network →
 Offline und neu laden. Auf dem iPhone: „Zum Home-Bildschirm", Flugmodus, App

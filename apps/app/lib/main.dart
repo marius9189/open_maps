@@ -60,7 +60,7 @@ Future<void> main() async {
     summaries: MangroveReviewSummarySource(services: services),
     wiki: WikipediaSource(services: services),
     settings: store,
-    identity: ReviewIdentityStore(store),
+    identity: ReviewIdentityStore(store, useIsolate: true),
     published: PublishedReviewStore(store),
     reports: PoiReportStore(
       store,

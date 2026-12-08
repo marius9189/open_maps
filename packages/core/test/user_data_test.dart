@@ -89,7 +89,7 @@ void main() {
             'overpass': ['https://overpass.example/api'],
           },
         ),
-        identity: identity,
+        identities: [identity],
       );
 
       final restored = UserDataDocument.tryFromJson(document.toJson());
@@ -135,7 +135,99 @@ void main() {
       final json = jsonEncode(document.toJson());
       expect(json.contains('token'), isFalse);
       expect(json.contains('accessToken'), isFalse);
-      expect(restored.identity?['kid'], identity['kid']);
+      expect(restored.identities.single['kid'], identity['kid']);
+    });
+
+    test('nimmt mehrere Identitäten mit und liest alte Einzeldateien', () {
+      final first = IdentityVault.seal(
+        identity: ReviewIdentity.generate(),
+        passphrase: 'ein sehr langes Passwort',
+        iterations: IdentityVault.minIterations,
+      );
+      final second = IdentityVault.sealV2(
+        identity: ReviewIdentity.generate(),
+        passphrase: 'ein sehr langes Passwort',
+        memoryKiB: IdentityVault.minArgonMemoryKiB,
+        iterations: 1,
+      );
+      final document = UserDataDocument(
+        exportedAt: DateTime.utc(2026, 11, 27),
+        identities: [first, second],
+      );
+
+      final restored = UserDataDocument.tryFromJson(document.toJson());
+      expect(restored!.identities, hasLength(2));
+      expect(restored.identities.first['kid'], first['kid']);
+
+      // Alte Dateien tragen genau einen Umschlag unter `identity`.
+      final legacy = {
+        'format': UserDataDocument.format,
+        'version': UserDataDocument.version,
+        'exportedAt': '2026-11-27T00:00:00.000Z',
+        'identity': first,
+      };
+      final old = UserDataDocument.tryFromJson(legacy);
+      expect(old!.identities, hasLength(1));
+      expect(old.identities.first['kid'], first['kid']);
+    });
+
+    test('nimmt die Profilbildungs-Einstellungen mit', () {
+      const settings = UserSettings(
+        preventProfiling: true,
+        reviewsPerIdentity: 5,
+      );
+      final restored = UserSettings.tryFromJson(settings.toJson());
+      expect(restored!.preventProfiling, isTrue);
+      expect(restored.reviewsPerIdentity, 5);
+      expect(
+        UserSettings.tryFromJson({'reviewsPerIdentity': 1})!.reviewsPerIdentity,
+        2,
+      );
+      expect(
+        UserSettings.tryFromJson({'reviewsPerIdentity': 999})!
+            .reviewsPerIdentity,
+        100,
+      );
+    });
+
+    test('ein reiner Identitäten-Export lässt Einstellungen weg', () {
+      final vault = IdentityVault.seal(
+        identity: ReviewIdentity.generate(),
+        passphrase: 'ein sehr langes Passwort',
+        iterations: IdentityVault.minIterations,
+      );
+      final document = UserDataDocument(
+        exportedAt: DateTime.utc(2026, 11, 27),
+        includeSettings: false,
+        identities: [vault],
+      );
+
+      final json = document.toJson();
+      expect(json.containsKey('settings'), isFalse);
+      final restored = UserDataDocument.tryFromJson(json);
+      expect(restored!.includeSettings, isFalse);
+      expect(restored.identities, hasLength(1));
+    });
+
+    test('überspringt beschädigte Identitäten und zählt sie', () {
+      final vault = IdentityVault.sealV2(
+        identity: ReviewIdentity.generate(),
+        passphrase: 'ein sehr langes Passwort',
+        memoryKiB: IdentityVault.minArgonMemoryKiB,
+        iterations: 1,
+      );
+      final document = UserDataDocument(
+        exportedAt: DateTime.utc(2026, 11, 27),
+        identities: [
+          <String, dynamic>{'v': 2, 'kid': vault['kid']},
+          vault,
+        ],
+      );
+
+      final restored = UserDataDocument.tryFromJson(document.toJson());
+
+      expect(restored!.identities, hasLength(1));
+      expect(restored.rejectedIdentities, 1);
     });
 
     test('weist fremde Formen ab', () {
@@ -203,6 +295,40 @@ void main() {
         () => UserDataFile.decode(text, passphrase: 'falsch aber lang genug'),
         throwsA(isA<UserDataException>()),
       );
+      final restored = UserDataFile.decode(
+        text,
+        passphrase: 'ein sehr langes Passwort',
+      );
+      expect(restored.places.single.name, 'Geheimer Ort');
+    });
+
+    test('neue Exporte nutzen Argon2id', () {
+      final text = UserDataFile.encode(
+        document(),
+        passphrase: 'ein sehr langes Passwort',
+      );
+
+      final json = jsonDecode(text) as Map<String, dynamic>;
+      expect(json['kdf'], 'argon2id');
+      expect(json['version'], UserDataFile.argonVersion);
+      final restored = UserDataFile.decode(
+        text,
+        passphrase: 'ein sehr langes Passwort',
+      );
+      expect(restored.places.single.name, 'Geheimer Ort');
+    });
+
+    test('liest alte PBKDF2-Exporte weiter', () {
+      final text = UserDataFile.encode(
+        document(),
+        passphrase: 'ein sehr langes Passwort',
+        useArgon2: false,
+        iterations: PassphraseCipher.minIterations,
+      );
+
+      final json = jsonDecode(text) as Map<String, dynamic>;
+      expect(json['kdf'], 'pbkdf2-hmac-sha256');
+      expect(json['version'], 1);
       final restored = UserDataFile.decode(
         text,
         passphrase: 'ein sehr langes Passwort',

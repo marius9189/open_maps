@@ -7,6 +7,7 @@ import 'package:open_maps_core/open_maps_core.dart';
 
 import '../app_state.dart';
 import '../storage/settings_store.dart';
+import '../storage/user_data_crypto.dart';
 import 'sync_config.dart';
 import 'webdav_client.dart';
 
@@ -29,7 +30,6 @@ enum SyncProblemKind {
 
   /// Der automatische Lauf hat angehalten, weil eine Entscheidung fehlt.
   conflictPending,
-  identityPending,
   other,
 }
 
@@ -45,39 +45,13 @@ class SyncException implements Exception {
 
 /// Was der Nutzer im Konfliktdialog entschieden hat.
 class SyncAnswers {
-  const SyncAnswers({
-    this.fields = const {},
-    this.identity,
-  });
+  const SyncAnswers({this.fields = const {}});
 
   final Map<String, SyncChoice> fields;
-  final SyncIdentityChoice? identity;
-}
-
-enum SyncIdentityChoice {
-  /// Die ID aus dem Sync ersetzt den lokalen Schlüssel.
-  useRemote,
-
-  /// Die lokale ID gilt und wird hochgeladen.
-  useLocal,
-
-  /// Die ID gar nicht mehr mitsynchronisieren.
-  exclude,
-}
-
-class SyncIdentityConflict {
-  const SyncIdentityConflict({
-    required this.localFingerprint,
-    required this.remoteFingerprint,
-  });
-
-  final String localFingerprint;
-  final String remoteFingerprint;
 }
 
 typedef SyncResolver = Future<SyncAnswers?> Function(
   List<SyncConflict> conflicts,
-  SyncIdentityConflict? identity,
 );
 
 /// Was ein Lauf getan hat – für die Zeile „Letzte Synchronisation".
@@ -298,7 +272,11 @@ class SyncController extends ChangeNotifier {
       );
       UserDataDocument? remote;
       if (pulled != null) {
-        remote = UserDataFile.decode(pulled.text, passphrase: passphrase);
+        remote = await decodeUserData(
+          pulled.text,
+          passphrase: passphrase,
+          useIsolate: _state.identity?.useIsolate ?? false,
+        );
       }
 
       final local = await _state.collectUserData(includeIdentity: true);
@@ -308,19 +286,16 @@ class SyncController extends ChangeNotifier {
         base: _base,
         conflictCopySuffix: conflictCopySuffix,
       );
-      var identity = _identityPlan(
-        local: local.identity,
-        remote: remote?.identity,
+      final identity = _identityPlan(
+        local: local.identities,
+        remote: remote?.identities ?? const [],
         include: config.includeIdentity,
       );
 
-      if (merge.conflicts.isNotEmpty || identity.conflict != null) {
+      if (merge.conflicts.isNotEmpty) {
         if (automatic) {
-          pendingConflicts = merge.conflicts.length +
-              (identity.conflict == null ? 0 : 1);
-          lastProblem = identity.conflict == null
-              ? SyncProblemKind.conflictPending
-              : SyncProblemKind.identityPending;
+          pendingConflicts = merge.conflicts.length;
+          lastProblem = SyncProblemKind.conflictPending;
           lastProblemMessage = 'Der Sync wurde angehalten, damit nichts '
               'überschrieben wird. Bitte in den Einstellungen entscheiden.';
           notifyListeners();
@@ -332,36 +307,15 @@ class SyncController extends ChangeNotifier {
             'Für diesen Abgleich fehlt die Konfliktentscheidung.',
           );
         }
-        final answers = await resolve(
-          List.unmodifiable(merge.conflicts),
-          identity.conflict,
-        );
+        final answers = await resolve(List.unmodifiable(merge.conflicts));
         if (answers == null) return null;
-        if (merge.conflicts.isNotEmpty) {
-          merge = SyncMerge.run(
-            local: local,
-            remote: remote,
-            base: _base,
-            choices: answers.fields,
-            conflictCopySuffix: conflictCopySuffix,
-          );
-        }
-        if (answers.identity == SyncIdentityChoice.exclude &&
-            config.includeIdentity) {
-          await saveConfig(config.copyWith(includeIdentity: false));
-        }
-        identity = _identityPlan(
-          local: local.identity,
-          remote: remote?.identity,
-          include: config.includeIdentity,
-          choice: answers.identity ?? SyncIdentityChoice.useLocal,
+        merge = SyncMerge.run(
+          local: local,
+          remote: remote,
+          base: _base,
+          choices: answers.fields,
+          conflictCopySuffix: conflictCopySuffix,
         );
-        if (identity.conflict != null) {
-          throw SyncException(
-            SyncProblemKind.identityPending,
-            'Die Identitätsfrage wurde nicht entschieden.',
-          );
-        }
       }
 
       final document = UserDataDocument(
@@ -370,9 +324,13 @@ class SyncController extends ChangeNotifier {
         lists: merge.lists,
         reports: merge.reports,
         settings: merge.settings,
-        identity: identity.push,
+        identities: identity.push,
       );
-      final text = UserDataFile.encode(document, passphrase: passphrase);
+      final text = await encodeUserData(
+        document,
+        passphrase: passphrase,
+        useIsolate: _state.identity?.useIsolate ?? false,
+      );
 
       if (pulled == null) {
         await _client.ensureFolder(
@@ -505,44 +463,43 @@ class SyncController extends ChangeNotifier {
   }
 
   _IdentityPlan _identityPlan({
-    required Map<String, dynamic>? local,
-    required Map<String, dynamic>? remote,
+    required List<Map<String, dynamic>> local,
+    required List<Map<String, dynamic>> remote,
     required bool include,
-    SyncIdentityChoice? choice,
   }) {
     if (!include) {
       // Nicht lesen und nicht schreiben: eine ID auf dem Server bleibt, wie sie
       // ist, damit andere Geräte nicht stolpern.
       return _IdentityPlan(push: remote, importRemote: false);
     }
-    if (local == null) {
-      return _IdentityPlan(
-        push: remote,
-        importRemote: remote != null,
-        fromServer: remote != null,
-      );
+
+    // IDs werden nur ergänzt. Gleiche Kennung = dieselbe ID; der lokale
+    // Umschlag bleibt. Dadurch gibt es keinen Ersetzen-Konflikt mehr.
+    final byFingerprint = <String, Map<String, dynamic>>{};
+    for (final vault in local) {
+      final fingerprint = _fingerprint(vault);
+      if (fingerprint != null) byFingerprint[fingerprint] = vault;
     }
-    if (remote == null) {
-      return _IdentityPlan(push: local, importRemote: false, toServer: true);
+    final remoteFingerprints = <String>{};
+    var fromServer = false;
+    for (final vault in remote) {
+      final fingerprint = _fingerprint(vault);
+      if (fingerprint == null) continue;
+      remoteFingerprints.add(fingerprint);
+      if (!byFingerprint.containsKey(fingerprint)) {
+        byFingerprint[fingerprint] = vault;
+        fromServer = true;
+      }
     }
-    final localFp = _fingerprint(local);
-    final remoteFp = _fingerprint(remote);
-    if (localFp != null && localFp == remoteFp) {
-      return _IdentityPlan(push: local, importRemote: false);
-    }
-    final conflict = SyncIdentityConflict(
-      localFingerprint: localFp ?? 'unbekannt',
-      remoteFingerprint: remoteFp ?? 'unbekannt',
+    final push = byFingerprint.values.toList();
+    final toServer =
+        push.any((vault) => !remoteFingerprints.contains(_fingerprint(vault)));
+    return _IdentityPlan(
+      push: push,
+      importRemote: fromServer,
+      fromServer: fromServer,
+      toServer: toServer,
     );
-    return switch (choice) {
-      SyncIdentityChoice.useRemote =>
-        _IdentityPlan(push: remote, importRemote: true, fromServer: true),
-      SyncIdentityChoice.useLocal =>
-        _IdentityPlan(push: local, importRemote: false, toServer: true),
-      SyncIdentityChoice.exclude =>
-        _IdentityPlan(push: remote, importRemote: false),
-      null => _IdentityPlan(push: local, importRemote: false, conflict: conflict),
-    };
   }
 
   static String? _fingerprint(Map<String, dynamic> vault) {
@@ -574,12 +531,10 @@ class _IdentityPlan {
     required this.importRemote,
     this.fromServer = false,
     this.toServer = false,
-    this.conflict,
   });
 
-  final Map<String, dynamic>? push;
+  final List<Map<String, dynamic>> push;
   final bool importRemote;
   final bool fromServer;
   final bool toServer;
-  final SyncIdentityConflict? conflict;
 }

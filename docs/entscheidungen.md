@@ -704,13 +704,26 @@ Befehle stehen im [README](../README.md).
   ohne zu schreiben, und die Statuszeile sagt es – niemand wird beim Tippen von
   einem Dialog unterbrochen. Fehlt die Sync-Passphrase in der Sitzung, wartet
   auch der automatische Lauf.
-- **Die Mangrove-ID reist mit, wird aber nie stillschweigend ersetzt.** Der
-  Schalter „Mangrove-ID mitsynchronisieren" ist die Vorgabe; aus heißt: weder
-  lesen noch schreiben, eine ID auf dem Server bleibt unangetastet. Lokal keine
-  ID, Server hat eine → übernehmen; umgekehrt → hochladen. Zwei verschiedene
-  IDs → Dialog mit drei Wegen: Server-ID übernehmen (mit „Erst sichern" davor und
-  Warnung), lokale ID hochladen, oder ID vom Sync ausschließen. Ein Austausch
-  bleibt sonst dem bewussten Import in den Einstellungen vorbehalten.
+- **Mangrove-IDs reisen mit und werden nur ergänzt.** Der Schalter
+  „Mangrove-ID mitsynchronisieren" ist die Vorgabe; aus heißt: weder lesen noch
+  schreiben, eine ID auf dem Server bleibt unangetastet. Sonst werden die
+  Umschläge beider Seiten vereinigt: gleiche Kennung = dieselbe ID, der lokale
+  Umschlag bleibt; neue IDs kommen hinzu. Es gibt keinen Ersetzen-Dialog mehr.
+  Die Haupt-ID bleibt eine manuelle Wahl; ohne Wahl ist es die jüngste ID.
+- **Mehrere Mangrove-IDs, eine Haupt-ID.** Neue Bewertungen signiert nur die
+  Haupt-ID. Ältere Bewertungen tragen ihre signierende ID in
+  `PublishedReview.identity` und werden mit genau dieser ID geändert oder
+  gelöscht. Bei aktivem „Profilbildung verhindern" fragt die App nach der
+  eingestellten Zahl (Vorgabe 7) vor der nächsten neuen Bewertung, ob eine neue
+  ID angelegt werden soll.
+- **Ein Umschlag je ID, eine Master- oder eine eigene Passphrase.** Jede ID
+  bleibt einzeln als `.mangrove-id` sicherbar; eine gemeinsame Datei enthält
+  alle Umschläge ohne Orte. Neue Umschläge nutzen Argon2id (`v: 2`) mit AAD
+  über KDF-Parameter, Salz und `kid`; `v: 1` (PBKDF2) bleibt lesbar. Auch der
+  verschlüsselte Datenexport nutzt Argon2id (Umschlag `v: 2`); alte
+  PBKDF2-Exporte bleiben lesbar. Eine Passphrase-Änderung versiegelt neu und
+  markiert die alte Sicherung als veraltet – sie bleibt mit der alten
+  Passphrase gültig.
 - **CORS bleibt der bekannte Haken – deshalb gibt es den Sync nur in den
   Apps.** Im Browser scheitert WebDAV an Nextcloud meist an fehlenden
   `Access-Control-Allow-Origin`-Headern für `PUT`, `MKCOL`, `Authorization` und

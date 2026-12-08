@@ -541,17 +541,6 @@
   "progressUnlocking": "Schlüssel wird entsperrt …",
   "progressEncryptingExport": "Export wird verschlüsselt …",
   "progressDecryptingImport": "Import wird entschlüsselt …",
-  "keyReplaceTitle": "Vorhandenen Schlüssel ersetzen?",
-  "keyReplaceBody": "Es liegt schon ein Schlüssel da (Kennung {fingerprint}). Eine Sicherung ersetzt ihn. Bewertungen, die mit dem alten Schlüssel signiert wurden, lassen sich danach nicht mehr ändern oder löschen - auch nicht mit der neuen Sicherung. Die Liste der veröffentlichten Bewertungen hier wird dabei geleert. Wenn du den vorhandenen behalten willst, sichere ihn zuerst.",
-  "@keyReplaceBody": {
-    "placeholders": {
-      "fingerprint": {
-        "type": "String"
-      }
-    }
-  },
-  "keyReplaceBackupFirst": "Erst sichern",
-  "keyReplaceConfirm": "Ersetzen und fortfahren",
   "backupPicking": "Datei auswählen …",
   "syncReviews": "Eigene Bewertungen abrufen",
   "syncReviewsEmpty": "Keine eigenen Bewertungen bei Mangrove gefunden.",
@@ -635,19 +624,14 @@
   },
   "dataImportSettingsChange": "Die Einstellungen aus der Datei werden ebenfalls übernommen.",
   "dataImportIncludeIdentity": "Signaturschlüssel aus der Datei übernehmen",
-  "dataImportIdentityNeedsPassphrase": "Zum Übernehmen fragt die App jetzt die Passphrase der Mangrove-ID ab – nicht die Export-Passphrase – und ruft damit deine eigenen Bewertungen ab.",
+  "dataImportIdentityNeedsPassphrase": "Die IDs aus der Datei werden ergänzt. Ihre Passphrasen werden erst beim Benutzen abgefragt.",
   "dataImportWithoutIdentity": "Der Signaturschlüssel aus der Datei wird nicht übernommen; ein vorhandener auf diesem Gerät bleibt unverändert.",
-  "dataImportIdentityIncluded": "Der Signaturschlüssel aus der Datei wird übernommen. Dafür wird jetzt die Passphrase deiner Mangrove-ID abgefragt, der Schlüssel geprüft und entsperrt; danach werden deine eigenen Bewertungen abgerufen. Das ist nicht die Export-Passphrase.",
-  "dataImportUnlockTitle": "Mangrove-ID entsperren",
-  "dataImportUnlockBody": "Der Signaturschlüssel wird übernommen. Gib jetzt die Passphrase deiner Mangrove-ID ein, nicht die Export-Passphrase. Damit wird der Schlüssel geprüft und entsperrt; danach werden deine eigenen Bewertungen abgerufen.",
-  "dataImportAbortedTitle": "Import abgebrochen",
-  "dataImportAbortedBody": "Der Import wurde abgebrochen. Es wurden keine Nutzerdaten übernommen. Du kannst es erneut versuchen oder die Nutzerdaten ohne Mangrove-ID importieren.",
+  "dataImportIdentityIncluded": "Die IDs aus der Datei werden ergänzt. Vorhandene IDs bleiben unverändert; die Passphrase wird erst beim Benutzen abgefragt.",
   "progressFetchingReviews": "Eigene Bewertungen werden abgerufen …",
-  "dataImportIdentityReplaced": "Achtung: Ein vorhandener Signaturschlüssel wird ersetzt. Bewertungen, die mit dem alten Schlüssel signiert wurden, lassen sich danach nicht mehr ändern oder löschen. Die Liste der veröffentlichten Bewertungen wird geleert.",
   "dataImportExportFirstHint": "Vor dem Import kannst du den aktuellen Stand als Datei sichern.",
   "dataImportExportFirst": "Erst exportieren",
   "dataImportConfirm": "Importieren und überschreiben",
-  "dataImportKeyInstalled": "Signaturschlüssel übernommen.",
+  "dataImportKeyInstalled": "Mangrove-IDs aus der Datei übernommen.",
   "dataImportDone": "Daten importiert: {saved} übernommen, {kept} beibehalten.",
   "@dataImportDone": {
     "placeholders": {
@@ -1105,28 +1089,6 @@
   "syncConflictKeepBoth": "Beide behalten",
   "syncConflictKeepBothHint": "Die andere Fassung bleibt als Kopie „(Konflikt)“ erhalten.",
   "syncConflictNothing": "—",
-  "syncBackupFailed": "Sicherung nicht geschrieben.",
-  "syncIdentityTitle": "Zwei verschiedene Mangrove-IDs",
-  "syncIdentityBody": "Dieses Gerät: {local}\nIm Sync: {remote}\nEine ID lässt sich nicht zusammenführen. Wähle, welche gilt.",
-  "@syncIdentityBody": {
-    "placeholders": {
-      "local": {
-        "type": "String"
-      },
-      "remote": {
-        "type": "String"
-      }
-    }
-  },
-  "syncIdentityBackup": "Erst sichern",
-  "syncIdentityBackedUp": "Sicherung geschrieben.",
-  "syncIdentityWarning": "Der lokale Schlüssel wird ersetzt. Ohne Sicherung ist er unwiederbringlich verloren.",
-  "syncIdentityUseRemote": "ID aus dem Sync übernehmen",
-  "syncIdentityUseRemoteHint": "Ersetzt den lokalen Schlüssel. Bewertungen, die mit dem alten Schlüssel signiert wurden, lassen sich hier dann nicht mehr ändern; sie bleiben bei Mangrove lesbar.",
-  "syncIdentityUseLocal": "Lokale ID behalten und hochladen",
-  "syncIdentityUseLocalHint": "Überschreibt die ID im Sync. Andere Geräte fragen beim nächsten Abgleich erneut.",
-  "syncIdentityExclude": "ID nicht mitsynchronisieren",
-  "syncIdentityExcludeHint": "Orte, Listen und Einstellungen werden weiter abgeglichen; die ID bleibt auf diesem Gerät.",
   "syncForgetTitle": "Zugangsdaten löschen?",
   "syncForgetBody": "Adresse, Benutzer und App-Passwort werden von diesem Gerät entfernt. Die Sync-Datei auf dem Server bleibt, wie sie ist.",
   "syncFieldName": "Name",
@@ -1142,5 +1104,129 @@
   "syncFieldImages": "Bilder",
   "syncFieldTags": "Etiketten",
   "syncFieldHidden": "Auf Karte ausgeblendet",
-  "syncFieldSort": "Reihenfolge"
+  "syncFieldSort": "Reihenfolge",
+  "preventProfiling": "Profilbildung verhindern",
+  "preventProfilingExplain": "Fragt nach der eingestellten Zahl Bewertungen je ID, ob eine neue ID angelegt werden soll.",
+  "preventProfilingInfoTooltip": "Was bewirkt das?",
+  "preventProfilingInfoTitle": "Profilbildung verhindern",
+  "preventProfilingInfoBody": "Nach der eingestellten Zahl veröffentlichter Bewertungen fragt die App vor der nächsten Bewertung, ob eine neue ID angelegt werden soll. Standard sind 7 Bewertungen je ID, gefragt wird also vor der 8.\n\nSo kann Mangrove die Bewertungen nicht ohne Weiteres einem einzigen Profil zuordnen. Eine Garantie ist das nicht: Gleicher Nickname, gleiche Bilder, exakte Zeitpunkte, Orte und Netzwerkadressen können IDs weiterhin verknüpfen. Deshalb bekommt jede ID am besten einen eigenen Nickname.\n\nJede ID braucht eine Sicherung. Wird eine ID entfernt, lassen sich ihre Bewertungen hier nicht mehr ändern oder löschen.",
+  "reviewsPerIdentity": "Bewertungen pro ID",
+  "reviewsPerIdentityExplain": "Nach so vielen veröffentlichten Bewertungen fragt die App vor der nächsten, ob eine neue ID angelegt werden soll.",
+  "reviewsPerIdentityInvalid": "Bitte eine Zahl zwischen 2 und 100 eingeben.",
+  "reviewsPerIdentitySaved": "Gespeichert: {count} Bewertungen je ID.",
+  "@reviewsPerIdentitySaved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "identitiesSection": "Identitäten",
+  "identitiesExplain": "Die Haupt-ID signiert neue Bewertungen. Ältere Bewertungen bleiben über ihre eigene ID änderbar.",
+  "identityNew": "Neue ID",
+  "identityNewExplain": "Die neue ID wird zur Haupt-ID und signiert die nächsten Bewertungen.",
+  "identityOwnPassphrase": "Eigene Passphrase für diese ID",
+  "identityOwnPassphraseExplain": "Sonst gilt die Master-Passphrase. Eine eigene Passphrase schützt diese ID zusätzlich, muss aber gemerkt werden.",
+  "identityCreate": "Anlegen",
+  "identityCreated": "Neue ID angelegt.",
+  "identityOwnPassphraseShort": "eigene Passphrase",
+  "identityMasterPassphraseShort": "Master-Passphrase",
+  "identityNeedsBackup": "noch nicht gesichert",
+  "identityBackupStale": "Sicherung mit alter Passphrase",
+  "identityUnnamed": "Ohne Nickname",
+  "identityReviewCount": "{count} Bewertungen",
+  "@identityReviewCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "identityActions": "Aktionen",
+  "identityMakeActive": "Als Haupt-ID verwenden",
+  "identityActivated": "{name} ist jetzt die Haupt-ID.",
+  "@identityActivated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "identityPassphrase": "Passphrase",
+  "identityChangeOwn": "Eigene Passphrase ändern",
+  "identitySetOwn": "Eigene Passphrase setzen",
+  "identityUseMaster": "Master-Passphrase verwenden",
+  "identityRemove": "ID entfernen",
+  "identityRemoveTitle": "ID entfernen?",
+  "identityRemoveBody": "Die ID wird von diesem Gerät entfernt. Eine Sicherung bleibt gültig.",
+  "identityRemoveWithReviews": "Die ID hat {count} veröffentlichte Bewertungen. Nach dem Entfernen lassen sie sich hier nicht mehr ändern oder löschen.",
+  "@identityRemoveWithReviews": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "identityRemoved": "ID entfernt.",
+  "identityNewPassphraseBody": "Die neue ID braucht eine Passphrase mit mindestens {min} Zeichen.",
+  "@identityNewPassphraseBody": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "identitiesBackupTitle": "Alle IDs sichern",
+  "identitiesBackupBody": "Die Datei enthält alle IDs, aber keine Orte. Sie wird mit einer Passphrase von mindestens {min} Zeichen verschlüsselt.",
+  "@identitiesBackupBody": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "identitiesBackupAll": "Alle IDs sichern",
+  "passphraseChangeTitle": "Passphrase ändern",
+  "passphraseChangeCurrentBody": "Gib zuerst die bisherige Passphrase ein.",
+  "passphraseChangeNewBody": "Die neue Passphrase muss mindestens {min} Zeichen haben.",
+  "@passphraseChangeNewBody": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "passphraseNew": "Neue Passphrase",
+  "passphraseChangeMaster": "Master-Passphrase ändern",
+  "passphraseChangedTitle": "Passphrase geändert",
+  "passphraseChangedBody": "Die ID ist dieselbe. Alte Sicherungen bleiben gültig, öffnen aber nur mit der alten Passphrase. Wenn die alte Passphrase abhandengekommen ist, hilft nur eine neue ID. Lade jetzt eine neue Sicherung herunter.",
+  "passphraseChangedLater": "Später",
+  "passphraseChangedBackup": "Neues Backup",
+  "progressReencrypting": "Umschläge werden neu versiegelt …",
+  "passphraseOwnBody": "Diese ID hat eine eigene Passphrase.",
+  "passphraseOwn": "Eigene Passphrase",
+  "passphraseWrongOwn": "Die eigene Passphrase stimmt nicht.",
+  "profilingPromptTitle": "Neue ID anlegen?",
+  "profilingPromptBody": "Diese ID hat {count} veröffentlichte Bewertungen (eingestellt: {limit} je ID). Eine neue ID verhindert, dass Mangrove alle Bewertungen einem Profil zuordnet.",
+  "@profilingPromptBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "profilingKeep": "Weiter mit dieser ID",
+  "profilingNewIdentity": "Neue ID anlegen",
+  "dataImportIdentitiesSkipped": "{count} IDs in der Datei waren beschädigt oder über der Grenze und wurden übersprungen.",
+  "@dataImportIdentitiesSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "keyUnreadable": "Die gespeicherte Schlüsseldatei ist unlesbar. Stelle sie aus einer Sicherung wieder her."
 }

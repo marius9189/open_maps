@@ -1061,20 +1061,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get progressDecryptingImport => 'Import wird entschlüsselt …';
 
   @override
-  String get keyReplaceTitle => 'Vorhandenen Schlüssel ersetzen?';
-
-  @override
-  String keyReplaceBody(String fingerprint) {
-    return 'Es liegt schon ein Schlüssel da (Kennung $fingerprint). Eine Sicherung ersetzt ihn. Bewertungen, die mit dem alten Schlüssel signiert wurden, lassen sich danach nicht mehr ändern oder löschen - auch nicht mit der neuen Sicherung. Die Liste der veröffentlichten Bewertungen hier wird dabei geleert. Wenn du den vorhandenen behalten willst, sichere ihn zuerst.';
-  }
-
-  @override
-  String get keyReplaceBackupFirst => 'Erst sichern';
-
-  @override
-  String get keyReplaceConfirm => 'Ersetzen und fortfahren';
-
-  @override
   String get backupPicking => 'Datei auswählen …';
 
   @override
@@ -1199,7 +1185,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get dataImportIdentityNeedsPassphrase =>
-      'Zum Übernehmen fragt die App jetzt die Passphrase der Mangrove-ID ab – nicht die Export-Passphrase – und ruft damit deine eigenen Bewertungen ab.';
+      'Die IDs aus der Datei werden ergänzt. Ihre Passphrasen werden erst beim Benutzen abgefragt.';
 
   @override
   String get dataImportWithoutIdentity =>
@@ -1207,28 +1193,10 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get dataImportIdentityIncluded =>
-      'Der Signaturschlüssel aus der Datei wird übernommen. Dafür wird jetzt die Passphrase deiner Mangrove-ID abgefragt, der Schlüssel geprüft und entsperrt; danach werden deine eigenen Bewertungen abgerufen. Das ist nicht die Export-Passphrase.';
-
-  @override
-  String get dataImportUnlockTitle => 'Mangrove-ID entsperren';
-
-  @override
-  String get dataImportUnlockBody =>
-      'Der Signaturschlüssel wird übernommen. Gib jetzt die Passphrase deiner Mangrove-ID ein, nicht die Export-Passphrase. Damit wird der Schlüssel geprüft und entsperrt; danach werden deine eigenen Bewertungen abgerufen.';
-
-  @override
-  String get dataImportAbortedTitle => 'Import abgebrochen';
-
-  @override
-  String get dataImportAbortedBody =>
-      'Der Import wurde abgebrochen. Es wurden keine Nutzerdaten übernommen. Du kannst es erneut versuchen oder die Nutzerdaten ohne Mangrove-ID importieren.';
+      'Die IDs aus der Datei werden ergänzt. Vorhandene IDs bleiben unverändert; die Passphrase wird erst beim Benutzen abgefragt.';
 
   @override
   String get progressFetchingReviews => 'Eigene Bewertungen werden abgerufen …';
-
-  @override
-  String get dataImportIdentityReplaced =>
-      'Achtung: Ein vorhandener Signaturschlüssel wird ersetzt. Bewertungen, die mit dem alten Schlüssel signiert wurden, lassen sich danach nicht mehr ändern oder löschen. Die Liste der veröffentlichten Bewertungen wird geleert.';
 
   @override
   String get dataImportExportFirstHint =>
@@ -1241,7 +1209,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get dataImportConfirm => 'Importieren und überschreiben';
 
   @override
-  String get dataImportKeyInstalled => 'Signaturschlüssel übernommen.';
+  String get dataImportKeyInstalled => 'Mangrove-IDs aus der Datei übernommen.';
 
   @override
   String dataImportDone(int saved, int kept) {
@@ -2031,48 +1999,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get syncConflictNothing => '—';
 
   @override
-  String get syncBackupFailed => 'Sicherung nicht geschrieben.';
-
-  @override
-  String get syncIdentityTitle => 'Zwei verschiedene Mangrove-IDs';
-
-  @override
-  String syncIdentityBody(String local, String remote) {
-    return 'Dieses Gerät: $local\nIm Sync: $remote\nEine ID lässt sich nicht zusammenführen. Wähle, welche gilt.';
-  }
-
-  @override
-  String get syncIdentityBackup => 'Erst sichern';
-
-  @override
-  String get syncIdentityBackedUp => 'Sicherung geschrieben.';
-
-  @override
-  String get syncIdentityWarning =>
-      'Der lokale Schlüssel wird ersetzt. Ohne Sicherung ist er unwiederbringlich verloren.';
-
-  @override
-  String get syncIdentityUseRemote => 'ID aus dem Sync übernehmen';
-
-  @override
-  String get syncIdentityUseRemoteHint =>
-      'Ersetzt den lokalen Schlüssel. Bewertungen, die mit dem alten Schlüssel signiert wurden, lassen sich hier dann nicht mehr ändern; sie bleiben bei Mangrove lesbar.';
-
-  @override
-  String get syncIdentityUseLocal => 'Lokale ID behalten und hochladen';
-
-  @override
-  String get syncIdentityUseLocalHint =>
-      'Überschreibt die ID im Sync. Andere Geräte fragen beim nächsten Abgleich erneut.';
-
-  @override
-  String get syncIdentityExclude => 'ID nicht mitsynchronisieren';
-
-  @override
-  String get syncIdentityExcludeHint =>
-      'Orte, Listen und Einstellungen werden weiter abgeglichen; die ID bleibt auf diesem Gerät.';
-
-  @override
   String get syncForgetTitle => 'Zugangsdaten löschen?';
 
   @override
@@ -2120,4 +2046,207 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get syncFieldSort => 'Reihenfolge';
+
+  @override
+  String get preventProfiling => 'Profilbildung verhindern';
+
+  @override
+  String get preventProfilingExplain =>
+      'Fragt nach der eingestellten Zahl Bewertungen je ID, ob eine neue ID angelegt werden soll.';
+
+  @override
+  String get preventProfilingInfoTooltip => 'Was bewirkt das?';
+
+  @override
+  String get preventProfilingInfoTitle => 'Profilbildung verhindern';
+
+  @override
+  String get preventProfilingInfoBody =>
+      'Nach der eingestellten Zahl veröffentlichter Bewertungen fragt die App vor der nächsten Bewertung, ob eine neue ID angelegt werden soll. Standard sind 7 Bewertungen je ID, gefragt wird also vor der 8.\n\nSo kann Mangrove die Bewertungen nicht ohne Weiteres einem einzigen Profil zuordnen. Eine Garantie ist das nicht: Gleicher Nickname, gleiche Bilder, exakte Zeitpunkte, Orte und Netzwerkadressen können IDs weiterhin verknüpfen. Deshalb bekommt jede ID am besten einen eigenen Nickname.\n\nJede ID braucht eine Sicherung. Wird eine ID entfernt, lassen sich ihre Bewertungen hier nicht mehr ändern oder löschen.';
+
+  @override
+  String get reviewsPerIdentity => 'Bewertungen pro ID';
+
+  @override
+  String get reviewsPerIdentityExplain =>
+      'Nach so vielen veröffentlichten Bewertungen fragt die App vor der nächsten, ob eine neue ID angelegt werden soll.';
+
+  @override
+  String get reviewsPerIdentityInvalid =>
+      'Bitte eine Zahl zwischen 2 und 100 eingeben.';
+
+  @override
+  String reviewsPerIdentitySaved(int count) {
+    return 'Gespeichert: $count Bewertungen je ID.';
+  }
+
+  @override
+  String get identitiesSection => 'Identitäten';
+
+  @override
+  String get identitiesExplain =>
+      'Die Haupt-ID signiert neue Bewertungen. Ältere Bewertungen bleiben über ihre eigene ID änderbar.';
+
+  @override
+  String get identityNew => 'Neue ID';
+
+  @override
+  String get identityNewExplain =>
+      'Die neue ID wird zur Haupt-ID und signiert die nächsten Bewertungen.';
+
+  @override
+  String get identityOwnPassphrase => 'Eigene Passphrase für diese ID';
+
+  @override
+  String get identityOwnPassphraseExplain =>
+      'Sonst gilt die Master-Passphrase. Eine eigene Passphrase schützt diese ID zusätzlich, muss aber gemerkt werden.';
+
+  @override
+  String get identityCreate => 'Anlegen';
+
+  @override
+  String get identityCreated => 'Neue ID angelegt.';
+
+  @override
+  String get identityOwnPassphraseShort => 'eigene Passphrase';
+
+  @override
+  String get identityMasterPassphraseShort => 'Master-Passphrase';
+
+  @override
+  String get identityNeedsBackup => 'noch nicht gesichert';
+
+  @override
+  String get identityBackupStale => 'Sicherung mit alter Passphrase';
+
+  @override
+  String get identityUnnamed => 'Ohne Nickname';
+
+  @override
+  String identityReviewCount(int count) {
+    return '$count Bewertungen';
+  }
+
+  @override
+  String get identityActions => 'Aktionen';
+
+  @override
+  String get identityMakeActive => 'Als Haupt-ID verwenden';
+
+  @override
+  String identityActivated(String name) {
+    return '$name ist jetzt die Haupt-ID.';
+  }
+
+  @override
+  String get identityPassphrase => 'Passphrase';
+
+  @override
+  String get identityChangeOwn => 'Eigene Passphrase ändern';
+
+  @override
+  String get identitySetOwn => 'Eigene Passphrase setzen';
+
+  @override
+  String get identityUseMaster => 'Master-Passphrase verwenden';
+
+  @override
+  String get identityRemove => 'ID entfernen';
+
+  @override
+  String get identityRemoveTitle => 'ID entfernen?';
+
+  @override
+  String get identityRemoveBody =>
+      'Die ID wird von diesem Gerät entfernt. Eine Sicherung bleibt gültig.';
+
+  @override
+  String identityRemoveWithReviews(int count) {
+    return 'Die ID hat $count veröffentlichte Bewertungen. Nach dem Entfernen lassen sie sich hier nicht mehr ändern oder löschen.';
+  }
+
+  @override
+  String get identityRemoved => 'ID entfernt.';
+
+  @override
+  String identityNewPassphraseBody(int min) {
+    return 'Die neue ID braucht eine Passphrase mit mindestens $min Zeichen.';
+  }
+
+  @override
+  String get identitiesBackupTitle => 'Alle IDs sichern';
+
+  @override
+  String identitiesBackupBody(int min) {
+    return 'Die Datei enthält alle IDs, aber keine Orte. Sie wird mit einer Passphrase von mindestens $min Zeichen verschlüsselt.';
+  }
+
+  @override
+  String get identitiesBackupAll => 'Alle IDs sichern';
+
+  @override
+  String get passphraseChangeTitle => 'Passphrase ändern';
+
+  @override
+  String get passphraseChangeCurrentBody =>
+      'Gib zuerst die bisherige Passphrase ein.';
+
+  @override
+  String passphraseChangeNewBody(int min) {
+    return 'Die neue Passphrase muss mindestens $min Zeichen haben.';
+  }
+
+  @override
+  String get passphraseNew => 'Neue Passphrase';
+
+  @override
+  String get passphraseChangeMaster => 'Master-Passphrase ändern';
+
+  @override
+  String get passphraseChangedTitle => 'Passphrase geändert';
+
+  @override
+  String get passphraseChangedBody =>
+      'Die ID ist dieselbe. Alte Sicherungen bleiben gültig, öffnen aber nur mit der alten Passphrase. Wenn die alte Passphrase abhandengekommen ist, hilft nur eine neue ID. Lade jetzt eine neue Sicherung herunter.';
+
+  @override
+  String get passphraseChangedLater => 'Später';
+
+  @override
+  String get passphraseChangedBackup => 'Neues Backup';
+
+  @override
+  String get progressReencrypting => 'Umschläge werden neu versiegelt …';
+
+  @override
+  String get passphraseOwnBody => 'Diese ID hat eine eigene Passphrase.';
+
+  @override
+  String get passphraseOwn => 'Eigene Passphrase';
+
+  @override
+  String get passphraseWrongOwn => 'Die eigene Passphrase stimmt nicht.';
+
+  @override
+  String get profilingPromptTitle => 'Neue ID anlegen?';
+
+  @override
+  String profilingPromptBody(int count, int limit) {
+    return 'Diese ID hat $count veröffentlichte Bewertungen (eingestellt: $limit je ID). Eine neue ID verhindert, dass Mangrove alle Bewertungen einem Profil zuordnet.';
+  }
+
+  @override
+  String get profilingKeep => 'Weiter mit dieser ID';
+
+  @override
+  String get profilingNewIdentity => 'Neue ID anlegen';
+
+  @override
+  String dataImportIdentitiesSkipped(int count) {
+    return '$count IDs in der Datei waren beschädigt oder über der Grenze und wurden übersprungen.';
+  }
+
+  @override
+  String get keyUnreadable =>
+      'Die gespeicherte Schlüsseldatei ist unlesbar. Stelle sie aus einer Sicherung wieder her.';
 }

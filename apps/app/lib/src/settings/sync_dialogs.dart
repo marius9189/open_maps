@@ -6,35 +6,22 @@ import 'package:open_maps_core/open_maps_core.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../sync/sync_controller.dart';
 
-/// Fragt je Konflikt, welche Fassung gilt, und bei zwei verschiedenen
-/// Mangrove-IDs, welche bleibt. `null` heißt: abbrechen, es wird nichts
-/// geschrieben.
+/// Fragt je Konflikt, welche Fassung gilt. `null` heißt: abbrechen, es wird
+/// nichts geschrieben.
 Future<SyncAnswers?> showSyncConflictDialog(
   BuildContext context, {
   required List<SyncConflict> conflicts,
-  SyncIdentityConflict? identity,
-  Future<bool> Function()? backup,
 }) {
   return showDialog<SyncAnswers>(
     context: context,
-    builder: (_) => _SyncConflictDialog(
-      conflicts: conflicts,
-      identity: identity,
-      backup: backup,
-    ),
+    builder: (_) => _SyncConflictDialog(conflicts: conflicts),
   );
 }
 
 class _SyncConflictDialog extends StatefulWidget {
-  const _SyncConflictDialog({
-    required this.conflicts,
-    this.identity,
-    this.backup,
-  });
+  const _SyncConflictDialog({required this.conflicts});
 
   final List<SyncConflict> conflicts;
-  final SyncIdentityConflict? identity;
-  final Future<bool> Function()? backup;
 
   @override
   State<_SyncConflictDialog> createState() => _SyncConflictDialogState();
@@ -46,26 +33,6 @@ class _SyncConflictDialogState extends State<_SyncConflictDialog> {
       conflict.key:
           conflict.localIsNewer ? SyncChoice.local : SyncChoice.remote,
   };
-  late SyncIdentityChoice _identityChoice = SyncIdentityChoice.useRemote;
-  bool _backedUp = false;
-  bool _backingUp = false;
-  String? _backupProblem;
-
-  Future<void> _backup() async {
-    final backup = widget.backup;
-    if (backup == null) return;
-    setState(() {
-      _backingUp = true;
-      _backupProblem = null;
-    });
-    final ok = await backup();
-    if (!mounted) return;
-    setState(() {
-      _backingUp = false;
-      _backedUp = ok;
-      if (!ok) _backupProblem = AppLocalizations.of(context).syncBackupFailed;
-    });
-  }
 
   void _applyNewest() {
     setState(() {
@@ -80,7 +47,6 @@ class _SyncConflictDialogState extends State<_SyncConflictDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final identity = widget.identity;
 
     return AlertDialog(
       constraints: const BoxConstraints(maxWidth: 640),
@@ -92,19 +58,6 @@ class _SyncConflictDialogState extends State<_SyncConflictDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (identity != null) ...[
-                _IdentityChoice(
-                  identity: identity,
-                  choice: _identityChoice,
-                  onChanged: (choice) =>
-                      setState(() => _identityChoice = choice),
-                  backedUp: _backedUp,
-                  backingUp: _backingUp,
-                  backupProblem: _backupProblem,
-                  onBackup: widget.backup == null ? null : _backup,
-                ),
-                const Divider(height: 32),
-              ],
               if (widget.conflicts.isNotEmpty) ...[
                 Text(
                   l10n.syncConflictIntro(widget.conflicts.length),
@@ -143,10 +96,7 @@ class _SyncConflictDialogState extends State<_SyncConflictDialog> {
         FilledButton(
           onPressed: () => Navigator.pop(
             context,
-            SyncAnswers(
-              fields: Map.of(_choices),
-              identity: identity == null ? null : _identityChoice,
-            ),
+            SyncAnswers(fields: Map.of(_choices)),
           ),
           child: Text(l10n.syncConflictApply),
         ),
@@ -239,115 +189,6 @@ class _ConflictTile extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _IdentityChoice extends StatelessWidget {
-  const _IdentityChoice({
-    required this.identity,
-    required this.choice,
-    required this.onChanged,
-    required this.backedUp,
-    required this.backingUp,
-    required this.backupProblem,
-    required this.onBackup,
-  });
-
-  final SyncIdentityConflict identity;
-  final SyncIdentityChoice choice;
-  final ValueChanged<SyncIdentityChoice> onChanged;
-  final bool backedUp;
-  final bool backingUp;
-  final String? backupProblem;
-  final VoidCallback? onBackup;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(l10n.syncIdentityTitle, style: theme.textTheme.titleMedium),
-        const SizedBox(height: 4),
-        Text(
-          l10n.syncIdentityBody(
-            identity.localFingerprint,
-            identity.remoteFingerprint,
-          ),
-          style: theme.textTheme.bodySmall,
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            OutlinedButton.icon(
-              onPressed: onBackup == null || backingUp ? null : onBackup,
-              icon: const Icon(Icons.save_alt_outlined, size: 18),
-              label: Text(l10n.syncIdentityBackup),
-            ),
-            if (backingUp)
-              const SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            else if (backedUp)
-              Text(l10n.syncIdentityBackedUp,
-                  style: theme.textTheme.bodySmall),
-          ],
-        ),
-        if (backupProblem != null)
-          Text(
-            backupProblem!,
-            style: theme.textTheme.bodySmall
-                ?.copyWith(color: theme.colorScheme.error),
-          ),
-        RadioGroup<SyncIdentityChoice>(
-          groupValue: choice,
-          onChanged: (value) {
-            if (value != null) onChanged(value);
-          },
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              RadioListTile<SyncIdentityChoice>(
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                value: SyncIdentityChoice.useRemote,
-                title: Text(l10n.syncIdentityUseRemote),
-                subtitle: Text(l10n.syncIdentityUseRemoteHint),
-              ),
-              if (choice == SyncIdentityChoice.useRemote && !backedUp)
-                Padding(
-                  padding: const EdgeInsets.only(left: 16, bottom: 4),
-                  child: Text(
-                    l10n.syncIdentityWarning,
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: theme.colorScheme.error),
-                  ),
-                ),
-              RadioListTile<SyncIdentityChoice>(
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                value: SyncIdentityChoice.useLocal,
-                title: Text(l10n.syncIdentityUseLocal),
-                subtitle: Text(l10n.syncIdentityUseLocalHint),
-              ),
-              RadioListTile<SyncIdentityChoice>(
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                value: SyncIdentityChoice.exclude,
-                title: Text(l10n.syncIdentityExclude),
-                subtitle: Text(l10n.syncIdentityExcludeHint),
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }

@@ -206,7 +206,7 @@ test('install legt den Start-Cache an und lässt Schweres aus', async () => {
   const names = await worker.caches.keys();
   const shell = names.filter((name) => name.startsWith('karte-shell-'));
   assert.equal(shell.length, 1);
-  assert.match(shell[0], /^karte-shell-[0-9a-f]{16}$/);
+  assert.match(shell[0], /^karte-shell-root-[0-9a-f]{16}$/);
 
   const cache = await worker.caches.open(shell[0]);
   const cached = [...cache.entries.keys()].map((url) => url.slice(SCOPE.length));

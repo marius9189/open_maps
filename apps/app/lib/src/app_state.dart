@@ -101,6 +101,13 @@ class AppState extends ChangeNotifier {
   /// holt es zurück.
   bool osmAskBeforeAnonymous = true;
 
+  /// Ob die App nach der eingestellten Zahl Bewertungen je ID eine neue ID
+  /// vorschlägt.
+  bool preventProfiling = false;
+
+  /// Wie viele Bewertungen eine ID ansammeln darf, bevor gefragt wird.
+  int reviewsPerIdentity = 7;
+
   /// Name des zuletzt verknüpften OSM-Kontos – nur Anzeige und Export-Hinweis.
   String? osmUsername;
 
@@ -110,6 +117,8 @@ class AppState extends ChangeNotifier {
   static const _reviewPointsKey = 'map.reviewPoints';
   static const _osmAskKey = 'osm.ask';
   static const _osmUsernameKey = 'osm.username';
+  static const _preventProfilingKey = 'reviews.preventProfiling';
+  static const _reviewsPerIdentityKey = 'reviews.perIdentity';
   static const _servicesKey = 'services.overrides';
 
   StreamSubscription<List<Place>>? _sub;
@@ -123,12 +132,18 @@ class AppState extends ChangeNotifier {
     wikiNameSearch = await settings?.read(_wikiNameKey) != 'false';
     showReviewPoints = await settings?.read(_reviewPointsKey) != 'false';
     osmAskBeforeAnonymous = await settings?.read(_osmAskKey) != 'false';
+    preventProfiling =
+        await settings?.read(_preventProfilingKey) == 'true';
+    reviewsPerIdentity =
+        (int.tryParse(await settings?.read(_reviewsPerIdentityKey) ?? '') ?? 7)
+            .clamp(2, 100);
     osmUsername = await settings?.read(_osmUsernameKey);
     if (osmUsername != null && osmUsername!.isEmpty) osmUsername = null;
     // Vor dem ersten Netzaufruf: die Adressen aus den Einstellungen gelten.
     await _loadServiceOverrides();
     await identity?.load();
     await published?.load();
+    await published?.adoptLegacy(identity?.oldestFingerprint);
     await reports?.load();
     await osm?.load();
     osm?.removeListener(notifyListeners);
@@ -215,6 +230,21 @@ class AppState extends ChangeNotifier {
   Future<void> setOsmAskBeforeAnonymous(bool next) async {
     osmAskBeforeAnonymous = next;
     await settings?.write(_osmAskKey, next ? 'true' : 'false');
+    notifyListeners();
+  }
+
+  /// Ob die App nach der eingestellten Zahl Bewertungen je ID eine neue ID
+  /// vorschlägt.
+  Future<void> setPreventProfiling(bool next) async {
+    preventProfiling = next;
+    await settings?.write(_preventProfilingKey, next ? 'true' : 'false');
+    notifyListeners();
+  }
+
+  /// Wie viele Bewertungen eine ID ansammeln darf, bevor gefragt wird.
+  Future<void> setReviewsPerIdentity(int next) async {
+    reviewsPerIdentity = next.clamp(2, 100);
+    await settings?.write(_reviewsPerIdentityKey, '$reviewsPerIdentity');
     notifyListeners();
   }
 
@@ -364,9 +394,12 @@ class AppState extends ChangeNotifier {
         osmAskBeforeAnonymous: osmAskBeforeAnonymous,
         osmUsername: osm?.username ?? osmUsername,
         showReviewPoints: showReviewPoints,
+        preventProfiling: preventProfiling,
+        reviewsPerIdentity: reviewsPerIdentity,
         serviceOverrides: services.overrides.toJson(),
       ),
-      identity: includeIdentity ? identity?.exportVault() : null,
+      identities:
+          includeIdentity ? (identity?.exportVaults() ?? const []) : const [],
     );
   }
 
@@ -384,42 +417,48 @@ class AppState extends ChangeNotifier {
       currentReports: reports?.all ?? const [],
     );
 
-    final incomingVault = document.identity;
-    final current = identity?.fingerprint;
-    final incoming = incomingVault == null
-        ? null
-        : _fingerprintOfVault(incomingVault);
+    final incomingVaults = document.identities;
+    final currentPrints = identity?.fingerprints ?? const <String>{};
+    final incomingPrints = <String>{};
+    for (final vault in incomingVaults) {
+      final fingerprint = _fingerprintOfVault(vault);
+      if (fingerprint != null) incomingPrints.add(fingerprint);
+    }
+    final addedIdentities = incomingPrints.difference(currentPrints);
     final settings = document.settings;
+    final includeSettings = document.includeSettings;
     final incomingOverrides =
         ServiceOverrides.tryFromJson(settings.serviceOverrides) ??
             const ServiceOverrides();
     final nextOverrides = services.normalizeOverrides(incomingOverrides);
-    final servicesChange =
+    final servicesChange = includeSettings &&
         jsonEncode(nextOverrides.toJson()) !=
             jsonEncode(services.overrides.toJson());
     final nextOsm = Services.withOverrides(nextOverrides).osm;
     final currentOsm = services.osm;
-    final osmSignOut = osmSignedIn &&
+    final osmSignOut = includeSettings &&
+        osmSignedIn &&
         (nextOsm.webBase != currentOsm.webBase ||
             nextOsm.apiBase != currentOsm.apiBase);
-    final settingsChange =
-        settings.locale != locale?.languageCode ||
-        settings.wikiNearby != wikiNearby ||
-        settings.wikiNameSearch != wikiNameSearch ||
-        settings.nickname != identity?.nickname ||
-        settings.osmAskBeforeAnonymous != osmAskBeforeAnonymous ||
-        settings.osmUsername != (osm?.username ?? osmUsername) ||
-        settings.showReviewPoints != showReviewPoints ||
-        servicesChange;
+    final settingsChange = includeSettings &&
+        (settings.locale != locale?.languageCode ||
+            settings.wikiNearby != wikiNearby ||
+            settings.wikiNameSearch != wikiNameSearch ||
+            settings.nickname != identity?.nickname ||
+            settings.osmAskBeforeAnonymous != osmAskBeforeAnonymous ||
+            settings.osmUsername != (osm?.username ?? osmUsername) ||
+            settings.showReviewPoints != showReviewPoints ||
+            settings.preventProfiling != preventProfiling ||
+            settings.reviewsPerIdentity != reviewsPerIdentity ||
+            servicesChange);
 
     return UserDataImportPreview(
       merge: merge,
-      hasIdentityInFile: incomingVault != null,
-      addsIdentity: incomingVault != null && current == null,
-      replacesIdentity:
-          incomingVault != null && current != null && incoming != current,
+      hasIdentityInFile: incomingVaults.isNotEmpty,
+      addsIdentity: addedIdentities.isNotEmpty,
       settingsChange: settingsChange,
       osmSignOut: osmSignOut,
+      rejectedIdentities: document.rejectedIdentities,
     );
   }
 
@@ -445,47 +484,57 @@ class AppState extends ChangeNotifier {
     }
     await reports?.saveAll(merge.reports);
 
-    final settings = document.settings;
-    await setLocale(settings.locale == null ? null : Locale(settings.locale!));
-    await setWikiNearby(settings.wikiNearby);
-    await setWikiNameSearch(settings.wikiNameSearch);
-    await setOsmAskBeforeAnonymous(settings.osmAskBeforeAnonymous);
-    await setShowReviewPoints(settings.showReviewPoints);
-    // Adressen aus der Datei: syntaktisch geprüft, aber bewusst nicht getestet
-    // – ein Import darf offline funktionieren. Wechselt die OSM-Adresse, ist
-    // die Anmeldung danach weg; die Vorschau sagt das vorher.
-    await _applyServiceOverrides(
-      ServiceOverrides.tryFromJson(settings.serviceOverrides) ??
-          const ServiceOverrides(),
-      signOutConfirmed: true,
-    );
-    // Nur der Name, nie das Token: nach einem Import heißt es „bitte erneut
-    // anmelden", nicht „angemeldet". Fehlt der Name in der Datei, wird auch
-    // der lokale Hinweis geleert – sonst meldet die Vorschau eine Änderung,
-    // die der Import nicht vornimmt.
-    await setOsmUsernameHint(settings.osmUsername);
-    await identity?.setNickname(settings.nickname);
+    if (document.includeSettings) {
+      final settings = document.settings;
+      await setLocale(settings.locale == null ? null : Locale(settings.locale!));
+      await setWikiNearby(settings.wikiNearby);
+      await setWikiNameSearch(settings.wikiNameSearch);
+      await setOsmAskBeforeAnonymous(settings.osmAskBeforeAnonymous);
+      await setShowReviewPoints(settings.showReviewPoints);
+      await setPreventProfiling(settings.preventProfiling);
+      await setReviewsPerIdentity(settings.reviewsPerIdentity);
+      // Adressen aus der Datei: syntaktisch geprüft, aber bewusst nicht
+      // getestet – ein Import darf offline funktionieren. Wechselt die
+      // OSM-Adresse, ist die Anmeldung danach weg; die Vorschau sagt das
+      // vorher.
+      await _applyServiceOverrides(
+        ServiceOverrides.tryFromJson(settings.serviceOverrides) ??
+            const ServiceOverrides(),
+        signOutConfirmed: true,
+      );
+      // Nur der Name, nie das Token: nach einem Import heißt es „bitte erneut
+      // anmelden", nicht „angemeldet". Fehlt der Name in der Datei, wird auch
+      // der lokale Hinweis geleert – sonst meldet die Vorschau eine Änderung,
+      // die der Import nicht vornimmt.
+      await setOsmUsernameHint(settings.osmUsername);
+      // Der alte globale Name gilt nur, wenn die importierten IDs keinen
+      // eigenen mitbringen; sonst würde er einen davon überschreiben. Bei
+      // beschädigter Schlüsselablage nicht schreiben – der Import soll daran
+      // nicht scheitern.
+      if (settings.nickname != null &&
+          identity?.nickname == null &&
+          identity?.hasUnreadableVault != true) {
+        try {
+          await identity?.setNickname(settings.nickname);
+        } on VaultException {
+          // Die Ablage bleibt unangetastet; der Nutzer kann sie zuerst
+          // wiederherstellen.
+        }
+      }
+    }
 
     var identityInstalled = false;
-    final vault = document.identity;
     final identityStore = identity;
-    if (importIdentity && vault != null && identityStore != null) {
-      final current = identityStore.fingerprint;
-      final incoming = _fingerprintOfVault(vault);
-      if (current == null || incoming != current) {
-        await identityStore.installVault(
-          vault,
-          replaceExisting: true,
-          unlocked: unlockedIdentity,
-        );
-        identityInstalled = true;
-        // Ein anderer Schlüssel macht die gemerkten Signaturen unbrauchbar.
-        if (current != null) await published?.clear();
-      } else if (unlockedIdentity != null) {
-        // Derselbe Schlüssel liegt schon da, war aber gesperrt: die beim
-        // Import geprüfte Passphrase spart das zweite Entsperren.
-        identityStore.adoptUnlocked(unlockedIdentity);
-      }
+    if (importIdentity &&
+        document.identities.isNotEmpty &&
+        identityStore != null) {
+      final added = await identityStore.installVaults(
+        document.identities,
+        unlocked: unlockedIdentity,
+      );
+      identityInstalled = added > 0;
+      // Ein hinzugefügter Schlüssel macht keine vorhandene Signatur
+      // ungültig: die Bewertungen tragen ihre signierende ID selbst.
     }
 
     places = await store.all();
@@ -625,9 +674,9 @@ class UserDataImportPreview {
     required this.merge,
     required this.hasIdentityInFile,
     required this.addsIdentity,
-    required this.replacesIdentity,
     required this.settingsChange,
     this.osmSignOut = false,
+    this.rejectedIdentities = 0,
   });
 
   final UserDataMerge merge;
@@ -636,8 +685,10 @@ class UserDataImportPreview {
   /// wie der lokale.
   final bool hasIdentityInFile;
   final bool addsIdentity;
-  final bool replacesIdentity;
   final bool settingsChange;
+
+  /// Wie viele IDs in der Datei beschädigt oder über der Obergrenze waren.
+  final int rejectedIdentities;
 
   /// Die Datei nennt einen anderen OSM-Server, und es liegt ein Token: der
   /// Import meldet dabei ab.

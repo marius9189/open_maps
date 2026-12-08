@@ -14,11 +14,17 @@
 // nachgelegt und aus demselben Cache bedient.
 
 const MANIFEST = 'precache_manifest.json';
-const SHELL_PREFIX = 'karte-shell-';
-const RUNTIME_PREFIX = 'karte-runtime-';
-const META_CACHE = 'karte-meta';
 
 const scope = new URL(self.registration.scope);
+
+// Eigener Namensraum je Scope: Produktion und Vorschau teilen sich die
+// Herkunft, dürfen sich die Caches aber nicht gegenseitig wegnehmen.
+const SCOPE_ID =
+  scope.pathname.replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '') || 'root';
+const SHELL_PREFIX = `karte-shell-${SCOPE_ID}-`;
+const RUNTIME_PREFIX = `karte-runtime-${SCOPE_ID}-`;
+const META_CACHE = `karte-meta-${SCOPE_ID}`;
+
 const META_KEY = new URL('__karte_meta__', scope).href;
 const INDEX = new URL('index.html', scope).href;
 
