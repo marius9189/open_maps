@@ -122,13 +122,9 @@ class ReviewIdentityStore {
   String? get oldestFingerprint =>
       _identities.isEmpty ? null : _identities.first.fingerprint;
 
-  /// Der öffentliche Name an der Bewertung der Haupt-ID. `null` heißt: kein
-  /// Name, dann erscheint die Bewertung anonym. Solange noch keine ID da ist,
-  /// bleibt ein eingegebener Name als Vormerkung liegen.
-  String? get nickname =>
-      _activeIdentity?.nickname ??
-      (_identities.isEmpty ? _pendingNickname : null);
-
+  /// Der öffentliche Name an der Bewertung einer ID. `null` heißt: kein Name,
+  /// dann erscheint die Bewertung anonym. Solange noch keine ID da ist, bleibt
+  /// ein vorgemerkter Name (aus einer älteren Fassung) liegen.
   String? nicknameFor(String? fingerprint) {
     if (fingerprint == null && _identities.isEmpty) return _pendingNickname;
     final identity = _find(fingerprint ?? _active);
@@ -485,19 +481,7 @@ class ReviewIdentityStore {
     await _write();
   }
 
-  /// Nickname der Haupt-ID. Er ist öffentlich und braucht keine Passphrase.
-  /// Solange noch keine ID existiert, wird der Name vorgemerkt.
-  Future<void> setNickname(String? value) async {
-    final next = value?.trim();
-    final clean = (next == null || next.isEmpty) ? null : next;
-    if (_identities.isEmpty) {
-      _pendingNickname = clean;
-      await _settings.write(nicknameKey, clean ?? '');
-      return;
-    }
-    await setNicknameFor(_active, clean);
-  }
-
+  /// Nickname einer ID. Er ist öffentlich und braucht keine Passphrase.
   Future<void> setNicknameFor(String? fingerprint, String? value) async {
     final identity = _find(fingerprint ?? _active);
     if (identity == null) throw VaultException('Unbekannte ID.');

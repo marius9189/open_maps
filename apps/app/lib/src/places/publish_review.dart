@@ -1236,6 +1236,7 @@ class _PublishReviewSectionState extends State<PublishReviewSection> {
                         body: l10n.identitiesBackupBody(
                           IdentityVault.minPassphraseLength,
                         ),
+                        confirmLabel: l10n.identitiesBackupAll,
                         progressMessage: l10n.progressEncryptingExport,
                         rejectedMessage: l10n.dataExportRejected,
                       );

@@ -390,7 +390,6 @@ class AppState extends ChangeNotifier {
         locale: locale?.languageCode,
         wikiNearby: wikiNearby,
         wikiNameSearch: wikiNameSearch,
-        nickname: identity?.nickname,
         osmAskBeforeAnonymous: osmAskBeforeAnonymous,
         osmUsername: osm?.username ?? osmUsername,
         showReviewPoints: showReviewPoints,
@@ -444,7 +443,6 @@ class AppState extends ChangeNotifier {
         (settings.locale != locale?.languageCode ||
             settings.wikiNearby != wikiNearby ||
             settings.wikiNameSearch != wikiNameSearch ||
-            settings.nickname != identity?.nickname ||
             settings.osmAskBeforeAnonymous != osmAskBeforeAnonymous ||
             settings.osmUsername != (osm?.username ?? osmUsername) ||
             settings.showReviewPoints != showReviewPoints ||
@@ -507,20 +505,6 @@ class AppState extends ChangeNotifier {
       // der lokale Hinweis geleert – sonst meldet die Vorschau eine Änderung,
       // die der Import nicht vornimmt.
       await setOsmUsernameHint(settings.osmUsername);
-      // Der alte globale Name gilt nur, wenn die importierten IDs keinen
-      // eigenen mitbringen; sonst würde er einen davon überschreiben. Bei
-      // beschädigter Schlüsselablage nicht schreiben – der Import soll daran
-      // nicht scheitern.
-      if (settings.nickname != null &&
-          identity?.nickname == null &&
-          identity?.hasUnreadableVault != true) {
-        try {
-          await identity?.setNickname(settings.nickname);
-        } on VaultException {
-          // Die Ablage bleibt unangetastet; der Nutzer kann sie zuerst
-          // wiederherstellen.
-        }
-      }
     }
 
     var identityInstalled = false;

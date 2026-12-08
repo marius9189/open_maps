@@ -80,7 +80,6 @@ void main() {
         settings: const UserSettings(
           locale: 'de',
           wikiNearby: false,
-          nickname: 'Ada',
           osmAskBeforeAnonymous: false,
           osmUsername: 'ada_maps',
           showReviewPoints: false,
@@ -120,7 +119,6 @@ void main() {
       expect(restored.reports.single.lastComment, 'Danke, eingetragen.');
       expect(restored.settings.locale, 'de');
       expect(restored.settings.wikiNearby, isFalse);
-      expect(restored.settings.nickname, 'Ada');
       expect(restored.settings.osmAskBeforeAnonymous, isFalse);
       expect(restored.settings.osmUsername, 'ada_maps');
       expect(
@@ -268,7 +266,7 @@ void main() {
           exportedAt: DateTime.utc(2026, 11, 27),
           places: [_place('a', name: 'Geheimer Ort')],
           lists: [_list('l')],
-          settings: const UserSettings(locale: 'en', nickname: 'Ada'),
+          settings: const UserSettings(locale: 'en', wikiNearby: false),
         );
 
     test('offenes JSON lässt sich wieder einlesen', () {
@@ -278,7 +276,7 @@ void main() {
       expect(text, contains('Geheimer Ort'));
       final restored = UserDataFile.decode(text);
       expect(restored.places.single.name, 'Geheimer Ort');
-      expect(restored.settings.nickname, 'Ada');
+      expect(restored.settings.wikiNearby, isFalse);
     });
 
     test('verschlüsselt nennt keinen Inhalt und öffnet nur mit Passphrase', () {
@@ -290,7 +288,6 @@ void main() {
 
       expect(UserDataFile.isEncrypted(text), isTrue);
       expect(text, isNot(contains('Geheimer Ort')));
-      expect(text, isNot(contains('Ada')));
       expect(
         () => UserDataFile.decode(text, passphrase: 'falsch aber lang genug'),
         throwsA(isA<UserDataException>()),

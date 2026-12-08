@@ -15,6 +15,7 @@ import 'package:open_maps/src/reviews/review_identity_store.dart';
 import 'package:open_maps/src/settings/settings_sheet.dart';
 import 'package:open_maps/src/storage/backup_files.dart';
 import 'package:open_maps/src/storage/settings_store.dart';
+import 'package:open_maps/src/storage/user_data_crypto.dart';
 import 'package:open_maps/src/widgets/stars.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 
@@ -252,20 +253,23 @@ void main() {
       expect(target.needsBackup, isFalse);
     });
 
-    test('merkt sich den Nickname für die ganze App', () async {
+    test('merkt sich den Nickname je ID', () async {
       final settings = _MemorySettings();
       final store = ReviewIdentityStore(settings);
-      expect(store.nickname, isNull);
+      await store.create('ein-langes-geheimnis');
+      final kid = store.fingerprint!;
+      expect(store.nicknameFor(kid), isNull);
 
-      await store.setNickname('  Ada  ');
-      expect(store.nickname, 'Ada');
+      await store.setNicknameFor(kid, '  Ada  ');
+      expect(store.nicknameFor(kid), 'Ada');
 
       final again = ReviewIdentityStore(settings);
       await again.load();
-      expect(again.nickname, 'Ada', reason: 'gilt nach dem Neustart weiter');
+      expect(again.nicknameFor(kid), 'Ada',
+          reason: 'gilt nach dem Neustart weiter');
 
-      await again.setNickname('   ');
-      expect(again.nickname, isNull, reason: 'leer heißt kein Name');
+      await again.setNicknameFor(kid, '   ');
+      expect(again.nicknameFor(kid), isNull, reason: 'leer heißt kein Name');
     });
 
     test('setzt die Sicherungsmarke nur, wenn der Browser den Download annimmt',
@@ -716,7 +720,7 @@ void main() {
     testWidgets('nennt den Nickname im Zustimmungsdialog und schickt ihn mit',
         (tester) async {
       final identity = await _readyIdentity();
-      await identity.setNickname('Ada');
+      await identity.setNicknameFor(identity.fingerprint, 'Ada');
       String? submitted;
       await pump(
         tester,
@@ -1398,6 +1402,26 @@ void main() {
       expect(record.rating, 3);
       expect(record.deletedAt, isNull);
     });
+
+    test('vergisst die Bewertungen einer entfernten ID', () async {
+      final store = PublishedReviewStore(_MemorySettings());
+      await store.syncFrom(
+        reviews: [_review(subject, 'sig1', 4, 'gut')],
+        deletions: const {},
+        identity: 'aa',
+      );
+      await store.syncFrom(
+        reviews: [_review('geo:1,1?q=B', 'sig2', 3, 'ok')],
+        deletions: const {},
+        identity: 'bb',
+      );
+
+      await store.forget('aa');
+
+      expect(store.all.map((review) => review.identity), ['bb']);
+      expect(store.countFor('aa'), 0);
+      expect(store.countFor('bb'), 1);
+    });
   });
 
   group('Einstellungen', () {
@@ -1486,9 +1510,9 @@ void main() {
       expect(store.isUnlocked, isTrue);
       expect(find.text('Schlüssel angelegt.'), findsOneWidget);
       expect(
-        find.textContaining(store.fingerprint!),
+        find.text('Ohne Nickname'),
         findsOneWidget,
-        reason: 'die Kennung steht im Zustand',
+        reason: 'die neue ID steht in der Liste',
       );
 
       await tester.tap(find.widgetWithText(FilledButton, 'Jetzt sichern'));
@@ -1523,6 +1547,42 @@ void main() {
       expect(find.text('Schlüssel wiederhergestellt.'), findsOneWidget);
     });
 
+    testWidgets('stellt mehrere IDs aus einer Sammelsicherung wieder her',
+        (tester) async {
+      final first = ReviewIdentityStore(_MemorySettings());
+      await first.create('ein-langes-geheimnis');
+      final second = ReviewIdentityStore(_MemorySettings());
+      await second.create('ein-langes-geheimnis');
+      final backup = await encodeUserData(
+        UserDataDocument(
+          exportedAt: DateTime.utc(2026, 1, 1),
+          includeSettings: false,
+          identities: [...first.exportVaults(), ...second.exportVaults()],
+        ),
+        passphrase: 'sammel-geheimnis',
+        useIsolate: false,
+      );
+
+      final target = ReviewIdentityStore(_MemorySettings());
+      final files = _FakeBackupFiles()..toPick = backup;
+      await pumpSheet(tester, identity: target, files: files);
+      await openSection(tester, 'Mangrove-Bewertungen');
+
+      await tester.tap(
+        find.widgetWithText(OutlinedButton, 'Aus Sicherung wiederherstellen'),
+      );
+      await tester.pumpAndSettle();
+      // Die Sammeldatei fragt nach ihrer eigenen Passphrase, nicht nach der
+      // der Mangrove-ID.
+      await enterPassphrase(tester, 'sammel-geheimnis');
+
+      expect(
+        target.fingerprints,
+        containsAll([first.fingerprint, second.fingerprint]),
+      );
+      expect(find.text('2 IDs wiederhergestellt.'), findsOneWidget);
+    });
+
     testWidgets('sperrt den Schlüssel wieder', (tester) async {
       final store = await _readyIdentity();
       await pumpSheet(tester, identity: store);
@@ -1552,16 +1612,21 @@ void main() {
       expect(find.textContaining('Gleicher Nickname'), findsNothing);
     });
 
-    testWidgets('speichert einen Nickname für die ganze App', (tester) async {
-      final store = ReviewIdentityStore(_MemorySettings());
+    testWidgets('setzt den Nickname einer ID über das Menü', (tester) async {
+      final store = await _readyIdentity();
       await pumpSheet(tester, identity: store);
       await openSection(tester, 'Mangrove-Bewertungen');
+
+      await tester.tap(find.byTooltip('Aktionen'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Nickname ändern'));
+      await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextField), 'Ada');
       await tester.tap(find.widgetWithText(FilledButton, 'Speichern'));
       await tester.pumpAndSettle();
 
-      expect(store.nickname, 'Ada');
+      expect(store.nicknameFor(store.fingerprint), 'Ada');
       expect(find.text('Nickname gespeichert.'), findsOneWidget);
       expect(
         find.textContaining('Mangrove'),
@@ -1570,18 +1635,24 @@ void main() {
       );
     });
 
-    testWidgets('lässt den Nickname wieder leeren', (tester) async {
-      final store = ReviewIdentityStore(_MemorySettings());
-      await store.setNickname('Ada');
+    testWidgets('lässt den Nickname einer ID wieder leeren', (tester) async {
+      final store = await _readyIdentity();
+      await store.setNicknameFor(store.fingerprint, 'Ada');
       await pumpSheet(tester, identity: store);
       await openSection(tester, 'Mangrove-Bewertungen');
+      expect(find.text('Ada'), findsOneWidget, reason: 'steht am Eintrag');
+
+      await tester.tap(find.byTooltip('Aktionen'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Nickname ändern'));
+      await tester.pumpAndSettle();
       expect(find.widgetWithText(TextField, 'Ada'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), '');
       await tester.tap(find.widgetWithText(FilledButton, 'Speichern'));
       await tester.pumpAndSettle();
 
-      expect(store.nickname, isNull);
+      expect(store.nicknameFor(store.fingerprint), isNull);
     });
 
     testWidgets('weist eine zu kurze Passphrase im Dialog zurück',
@@ -1622,6 +1693,95 @@ void main() {
       expect(store.identities, hasLength(2));
       expect(store.fingerprints, contains(vorher));
       expect(store.fingerprints, contains(other.fingerprint));
+    });
+
+    testWidgets('nennt den Bestätigungsknopf der ID-Sicherung nach der Handlung',
+        (tester) async {
+      final store = await _readyIdentity();
+      final files = _FakeBackupFiles();
+      await pumpSheet(tester, identity: store, files: files);
+      await openSection(tester, 'Mangrove-Bewertungen');
+
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Alle IDs sichern'));
+      await tester.pumpAndSettle();
+
+      // Hier entsteht kein Schlüssel, sondern eine Sicherungsdatei – der Knopf
+      // darf deshalb nicht „Schlüssel anlegen" heißen.
+      expect(
+        find.widgetWithText(FilledButton, 'Alle IDs sichern'),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(FilledButton, 'Schlüssel anlegen'),
+        findsNothing,
+      );
+
+      await enterPassphrase(tester, 'ein-langes-geheimnis');
+      expect(files.savedName, startsWith('mangrove-ids-'));
+    });
+
+    testWidgets('entfernt beim ID-Entfernen auch ihre veröffentlichten Bewertungen',
+        (tester) async {
+      final store = await _readyIdentity();
+      final published = PublishedReviewStore(_MemorySettings());
+      await published.syncFrom(
+        reviews: [_review('geo:52.37,9.73?q=Caf%C3%A9', 'sig1', 4, 'gut')],
+        deletions: const {},
+        identity: store.fingerprint,
+      );
+      await pumpSheet(
+        tester,
+        identity: store,
+        published: published,
+      );
+      await openSection(tester, 'Mangrove-Bewertungen');
+      expect(published.all, hasLength(1));
+
+      await tester.tap(find.byTooltip('Aktionen'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('ID entfernen').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'ID entfernen'));
+      await tester.pumpAndSettle();
+
+      expect(store.hasIdentity, isFalse);
+      expect(published.all, isEmpty);
+    });
+
+    testWidgets('zeigt die Bewertungen einer ID über das Menü',
+        (tester) async {
+      final store = await _readyIdentity();
+      final other = ReviewIdentityStore(_MemorySettings());
+      await other.create('ein-langes-geheimnis');
+      final published = PublishedReviewStore(_MemorySettings());
+      await published.syncFrom(
+        reviews: [
+          _review('geo:52.37,9.73?q=Caf%C3%A9', 'sig1', 4, 'gut'),
+          _review('geo:52.38,9.74?q=B%C3%A4ckerei', 'sig2', 3, 'ok'),
+        ],
+        deletions: const {},
+        identity: store.fingerprint,
+      );
+      await published.syncFrom(
+        reviews: [_review('geo:1,1?q=Fremdort', 'sig3', 5, 'super')],
+        deletions: const {},
+        identity: other.fingerprint,
+      );
+      await pumpSheet(tester, identity: store, published: published);
+      await openSection(tester, 'Mangrove-Bewertungen');
+
+      await tester.tap(find.byTooltip('Aktionen'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bewertungen anzeigen'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Café'), findsOneWidget);
+      expect(find.text('Bäckerei'), findsOneWidget);
+      expect(
+        find.text('Fremdort'),
+        findsNothing,
+        reason: 'die Bewertungen der anderen ID gehören nicht dazu',
+      );
     });
 
     testWidgets('bricht eine offene Dateiauswahl ab', (tester) async {

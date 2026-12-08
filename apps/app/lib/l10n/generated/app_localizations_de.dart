@@ -1008,24 +1008,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsBack => 'Zurück';
 
   @override
-  String get keySection => 'Signaturschlüssel';
-
-  @override
-  String get keyExplain =>
-      'Mit dem Schlüssel werden deine Bewertungen signiert, wenn du sie bei Mangrove veröffentlichst. Er bleibt auf diesem Gerät; Mangrove bekommt nur den öffentlichen Teil.';
-
-  @override
   String get keyNone => 'Kein Signaturschlüssel hinterlegt.';
-
-  @override
-  String keyNeedsBackup(String fingerprint) {
-    return 'Kennung $fingerprint – noch nicht gesichert. Die Sicherung wird vor dem ersten Veröffentlichen verlangt.';
-  }
-
-  @override
-  String keyStored(String fingerprint) {
-    return 'Kennung $fingerprint – gesichert.';
-  }
 
   @override
   String get keyCreate => 'Schlüssel anlegen';
@@ -1172,7 +1155,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String dataImportOverwriteWarning(int overwritten) {
-    return '$overwritten Einträge überschreiben den vorhandenen Stand. Wenn du den jetzigen Stand behalten willst, exportiere ihn vorher.';
+    return '$overwritten Einträge aus der Datei sind neuer und ersetzen die Fassung auf diesem Gerät. Wenn du den jetzigen Stand behalten willst, exportiere ihn vorher.';
   }
 
   @override
@@ -1181,19 +1164,19 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get dataImportIncludeIdentity =>
-      'Signaturschlüssel aus der Datei übernehmen';
+      'Mangrove-IDs aus der Datei übernehmen';
 
   @override
   String get dataImportIdentityNeedsPassphrase =>
-      'Die IDs aus der Datei werden ergänzt. Ihre Passphrasen werden erst beim Benutzen abgefragt.';
+      'Ihre Passphrasen werden erst beim Benutzen abgefragt.';
 
   @override
   String get dataImportWithoutIdentity =>
-      'Der Signaturschlüssel aus der Datei wird nicht übernommen; ein vorhandener auf diesem Gerät bleibt unverändert.';
+      'Die IDs aus der Datei werden nicht übernommen; vorhandene auf diesem Gerät bleiben unverändert.';
 
   @override
   String get dataImportIdentityIncluded =>
-      'Die IDs aus der Datei werden ergänzt. Vorhandene IDs bleiben unverändert; die Passphrase wird erst beim Benutzen abgefragt.';
+      'Neue IDs kommen hinzu. Vorhandene bleiben unverändert.';
 
   @override
   String get progressFetchingReviews => 'Eigene Bewertungen werden abgerufen …';
@@ -1206,7 +1189,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get dataImportExportFirst => 'Erst exportieren';
 
   @override
-  String get dataImportConfirm => 'Importieren und überschreiben';
+  String get dataImportConfirm => 'Importieren';
 
   @override
   String get dataImportKeyInstalled => 'Mangrove-IDs aus der Datei übernommen.';
@@ -1247,7 +1230,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get nicknameExplain =>
-      'Der Nickname wird beim Veröffentlichen als Name an die Bewertungen auf Mangrove mitgeschickt und steht dort öffentlich neben deinen Sternen. Er gilt für alle Bewertungen dieser App. Ohne Nickname erscheint die Bewertung als anonym.';
+      'Der Nickname erscheint beim Veröffentlichen öffentlich als Name neben deinen Sternen auf Mangrove. Er gehört zu dieser ID; ohne Nickname erscheint ihre Bewertung anonym.';
 
   @override
   String get nicknameLabel => 'Nickname';
@@ -2085,7 +2068,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get identitiesExplain =>
-      'Die Haupt-ID signiert neue Bewertungen. Ältere Bewertungen bleiben über ihre eigene ID änderbar.';
+      'Die Haupt-ID signiert neue Bewertungen; ältere Bewertungen bleiben über ihre eigene ID änderbar. Signiert wird auf diesem Gerät – Mangrove bekommt nur den öffentlichen Teil.';
 
   @override
   String get identityNew => 'Neue ID';
@@ -2129,6 +2112,21 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get identityActions => 'Aktionen';
+
+  @override
+  String get identityShowReviews => 'Bewertungen anzeigen';
+
+  @override
+  String get identityNickname => 'Nickname ändern';
+
+  @override
+  String identityReviewsTitle(String name) {
+    return 'Bewertungen von $name';
+  }
+
+  @override
+  String get identityReviewsEmpty =>
+      'Diese ID hat noch keine veröffentlichte Bewertung.';
 
   @override
   String get identityMakeActive => 'Als Haupt-ID verwenden';
@@ -2183,6 +2181,21 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get identitiesBackupAll => 'Alle IDs sichern';
+
+  @override
+  String get identitiesRestoreBody =>
+      'Diese Datei ist die Sammelsicherung „Alle IDs sichern“. Sie ist mit ihrer eigenen Passphrase verschlüsselt – nicht mit der Passphrase deiner Mangrove-ID.';
+
+  @override
+  String identitiesRestored(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count IDs wiederhergestellt.',
+      one: '1 ID wiederhergestellt.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get passphraseChangeTitle => 'Passphrase ändern';

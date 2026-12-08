@@ -163,7 +163,6 @@ class UserSettings {
     this.locale,
     this.wikiNearby = true,
     this.wikiNameSearch = true,
-    this.nickname,
     this.osmAskBeforeAnonymous = true,
     this.osmUsername,
     this.showReviewPoints = true,
@@ -176,7 +175,6 @@ class UserSettings {
   final String? locale;
   final bool wikiNearby;
   final bool wikiNameSearch;
-  final String? nickname;
 
   /// Ob vor einer anonymen Meldung an OSM gefragt wird, ob man sich vorher
   /// anmelden möchte. „Nie mehr fragen" setzt das hier auf `false`; der
@@ -210,7 +208,6 @@ class UserSettings {
         if (locale != null) 'locale': locale,
         'wikiNearby': wikiNearby,
         'wikiNameSearch': wikiNameSearch,
-        if (nickname != null) 'nickname': nickname,
         'osmAskBeforeAnonymous': osmAskBeforeAnonymous,
         if (osmUsername != null) 'osmUsername': osmUsername,
         'showReviewPoints': showReviewPoints,
@@ -227,7 +224,6 @@ class UserSettings {
       locale: locale == null || locale.isEmpty ? null : locale,
       wikiNearby: boolValue(json['wikiNearby']) ?? true,
       wikiNameSearch: boolValue(json['wikiNameSearch']) ?? true,
-      nickname: stringValue(json['nickname']),
       osmAskBeforeAnonymous:
           boolValue(json['osmAskBeforeAnonymous']) ?? true,
       osmUsername: stringValue(json['osmUsername']),

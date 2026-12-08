@@ -511,25 +511,7 @@
   "settingsLegalTitle": "Rechtliches",
   "settingsLegalHint": "Lizenzen und Hinweise",
   "settingsBack": "Zurück",
-  "keySection": "Signaturschlüssel",
-  "keyExplain": "Mit dem Schlüssel werden deine Bewertungen signiert, wenn du sie bei Mangrove veröffentlichst. Er bleibt auf diesem Gerät; Mangrove bekommt nur den öffentlichen Teil.",
   "keyNone": "Kein Signaturschlüssel hinterlegt.",
-  "keyNeedsBackup": "Kennung {fingerprint} – noch nicht gesichert. Die Sicherung wird vor dem ersten Veröffentlichen verlangt.",
-  "@keyNeedsBackup": {
-    "placeholders": {
-      "fingerprint": {
-        "type": "String"
-      }
-    }
-  },
-  "keyStored": "Kennung {fingerprint} – gesichert.",
-  "@keyStored": {
-    "placeholders": {
-      "fingerprint": {
-        "type": "String"
-      }
-    }
-  },
   "keyCreate": "Schlüssel anlegen",
   "keyCreated": "Schlüssel angelegt.",
   "keyRestore": "Aus Sicherung wiederherstellen",
@@ -614,7 +596,7 @@
       }
     }
   },
-  "dataImportOverwriteWarning": "{overwritten} Einträge überschreiben den vorhandenen Stand. Wenn du den jetzigen Stand behalten willst, exportiere ihn vorher.",
+  "dataImportOverwriteWarning": "{overwritten} Einträge aus der Datei sind neuer und ersetzen die Fassung auf diesem Gerät. Wenn du den jetzigen Stand behalten willst, exportiere ihn vorher.",
   "@dataImportOverwriteWarning": {
     "placeholders": {
       "overwritten": {
@@ -623,14 +605,14 @@
     }
   },
   "dataImportSettingsChange": "Die Einstellungen aus der Datei werden ebenfalls übernommen.",
-  "dataImportIncludeIdentity": "Signaturschlüssel aus der Datei übernehmen",
-  "dataImportIdentityNeedsPassphrase": "Die IDs aus der Datei werden ergänzt. Ihre Passphrasen werden erst beim Benutzen abgefragt.",
-  "dataImportWithoutIdentity": "Der Signaturschlüssel aus der Datei wird nicht übernommen; ein vorhandener auf diesem Gerät bleibt unverändert.",
-  "dataImportIdentityIncluded": "Die IDs aus der Datei werden ergänzt. Vorhandene IDs bleiben unverändert; die Passphrase wird erst beim Benutzen abgefragt.",
+  "dataImportIncludeIdentity": "Mangrove-IDs aus der Datei übernehmen",
+  "dataImportIdentityNeedsPassphrase": "Ihre Passphrasen werden erst beim Benutzen abgefragt.",
+  "dataImportWithoutIdentity": "Die IDs aus der Datei werden nicht übernommen; vorhandene auf diesem Gerät bleiben unverändert.",
+  "dataImportIdentityIncluded": "Neue IDs kommen hinzu. Vorhandene bleiben unverändert.",
   "progressFetchingReviews": "Eigene Bewertungen werden abgerufen …",
   "dataImportExportFirstHint": "Vor dem Import kannst du den aktuellen Stand als Datei sichern.",
   "dataImportExportFirst": "Erst exportieren",
-  "dataImportConfirm": "Importieren und überschreiben",
+  "dataImportConfirm": "Importieren",
   "dataImportKeyInstalled": "Mangrove-IDs aus der Datei übernommen.",
   "dataImportDone": "Daten importiert: {saved} übernommen, {kept} beibehalten.",
   "@dataImportDone": {
@@ -658,7 +640,7 @@
   "publishNoKeySettings": "Schlüssel anlegen oder importieren",
   "publishNoKeyShort": "Ohne Signaturschlüssel kann die App die Bewertung nicht signieren – Mangrove nimmt nur signierte Einträge an.",
   "nicknameSection": "Nickname",
-  "nicknameExplain": "Der Nickname wird beim Veröffentlichen als Name an die Bewertungen auf Mangrove mitgeschickt und steht dort öffentlich neben deinen Sternen. Er gilt für alle Bewertungen dieser App. Ohne Nickname erscheint die Bewertung als anonym.",
+  "nicknameExplain": "Der Nickname erscheint beim Veröffentlichen öffentlich als Name neben deinen Sternen auf Mangrove. Er gehört zu dieser ID; ohne Nickname erscheint ihre Bewertung anonym.",
   "nicknameLabel": "Nickname",
   "nicknameHint": "leer lassen für anonym",
   "nicknameSaved": "Nickname gespeichert.",
@@ -1122,7 +1104,7 @@
     }
   },
   "identitiesSection": "Identitäten",
-  "identitiesExplain": "Die Haupt-ID signiert neue Bewertungen. Ältere Bewertungen bleiben über ihre eigene ID änderbar.",
+  "identitiesExplain": "Die Haupt-ID signiert neue Bewertungen; ältere Bewertungen bleiben über ihre eigene ID änderbar. Signiert wird auf diesem Gerät – Mangrove bekommt nur den öffentlichen Teil.",
   "identityNew": "Neue ID",
   "identityNewExplain": "Die neue ID wird zur Haupt-ID und signiert die nächsten Bewertungen.",
   "identityOwnPassphrase": "Eigene Passphrase für diese ID",
@@ -1143,6 +1125,17 @@
     }
   },
   "identityActions": "Aktionen",
+  "identityShowReviews": "Bewertungen anzeigen",
+  "identityNickname": "Nickname ändern",
+  "identityReviewsTitle": "Bewertungen von {name}",
+  "@identityReviewsTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "identityReviewsEmpty": "Diese ID hat noch keine veröffentlichte Bewertung.",
   "identityMakeActive": "Als Haupt-ID verwenden",
   "identityActivated": "{name} ist jetzt die Haupt-ID.",
   "@identityActivated": {
@@ -1186,6 +1179,15 @@
     }
   },
   "identitiesBackupAll": "Alle IDs sichern",
+  "identitiesRestoreBody": "Diese Datei ist die Sammelsicherung „Alle IDs sichern“. Sie ist mit ihrer eigenen Passphrase verschlüsselt – nicht mit der Passphrase deiner Mangrove-ID.",
+  "identitiesRestored": "{count, plural, =1{1 ID wiederhergestellt.} other{{count} IDs wiederhergestellt.}}",
+  "@identitiesRestored": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "passphraseChangeTitle": "Passphrase ändern",
   "passphraseChangeCurrentBody": "Gib zuerst die bisherige Passphrase ein.",
   "passphraseChangeNewBody": "Die neue Passphrase muss mindestens {min} Zeichen haben.",

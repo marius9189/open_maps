@@ -1862,35 +1862,11 @@ abstract class AppLocalizations {
   /// **'Zurück'**
   String get settingsBack;
 
-  /// No description provided for @keySection.
-  ///
-  /// In de, this message translates to:
-  /// **'Signaturschlüssel'**
-  String get keySection;
-
-  /// No description provided for @keyExplain.
-  ///
-  /// In de, this message translates to:
-  /// **'Mit dem Schlüssel werden deine Bewertungen signiert, wenn du sie bei Mangrove veröffentlichst. Er bleibt auf diesem Gerät; Mangrove bekommt nur den öffentlichen Teil.'**
-  String get keyExplain;
-
   /// No description provided for @keyNone.
   ///
   /// In de, this message translates to:
   /// **'Kein Signaturschlüssel hinterlegt.'**
   String get keyNone;
-
-  /// No description provided for @keyNeedsBackup.
-  ///
-  /// In de, this message translates to:
-  /// **'Kennung {fingerprint} – noch nicht gesichert. Die Sicherung wird vor dem ersten Veröffentlichen verlangt.'**
-  String keyNeedsBackup(String fingerprint);
-
-  /// No description provided for @keyStored.
-  ///
-  /// In de, this message translates to:
-  /// **'Kennung {fingerprint} – gesichert.'**
-  String keyStored(String fingerprint);
 
   /// No description provided for @keyCreate.
   ///
@@ -2129,7 +2105,7 @@ abstract class AppLocalizations {
   /// No description provided for @dataImportOverwriteWarning.
   ///
   /// In de, this message translates to:
-  /// **'{overwritten} Einträge überschreiben den vorhandenen Stand. Wenn du den jetzigen Stand behalten willst, exportiere ihn vorher.'**
+  /// **'{overwritten} Einträge aus der Datei sind neuer und ersetzen die Fassung auf diesem Gerät. Wenn du den jetzigen Stand behalten willst, exportiere ihn vorher.'**
   String dataImportOverwriteWarning(int overwritten);
 
   /// No description provided for @dataImportSettingsChange.
@@ -2141,25 +2117,25 @@ abstract class AppLocalizations {
   /// No description provided for @dataImportIncludeIdentity.
   ///
   /// In de, this message translates to:
-  /// **'Signaturschlüssel aus der Datei übernehmen'**
+  /// **'Mangrove-IDs aus der Datei übernehmen'**
   String get dataImportIncludeIdentity;
 
   /// No description provided for @dataImportIdentityNeedsPassphrase.
   ///
   /// In de, this message translates to:
-  /// **'Die IDs aus der Datei werden ergänzt. Ihre Passphrasen werden erst beim Benutzen abgefragt.'**
+  /// **'Ihre Passphrasen werden erst beim Benutzen abgefragt.'**
   String get dataImportIdentityNeedsPassphrase;
 
   /// No description provided for @dataImportWithoutIdentity.
   ///
   /// In de, this message translates to:
-  /// **'Der Signaturschlüssel aus der Datei wird nicht übernommen; ein vorhandener auf diesem Gerät bleibt unverändert.'**
+  /// **'Die IDs aus der Datei werden nicht übernommen; vorhandene auf diesem Gerät bleiben unverändert.'**
   String get dataImportWithoutIdentity;
 
   /// No description provided for @dataImportIdentityIncluded.
   ///
   /// In de, this message translates to:
-  /// **'Die IDs aus der Datei werden ergänzt. Vorhandene IDs bleiben unverändert; die Passphrase wird erst beim Benutzen abgefragt.'**
+  /// **'Neue IDs kommen hinzu. Vorhandene bleiben unverändert.'**
   String get dataImportIdentityIncluded;
 
   /// No description provided for @progressFetchingReviews.
@@ -2183,7 +2159,7 @@ abstract class AppLocalizations {
   /// No description provided for @dataImportConfirm.
   ///
   /// In de, this message translates to:
-  /// **'Importieren und überschreiben'**
+  /// **'Importieren'**
   String get dataImportConfirm;
 
   /// No description provided for @dataImportKeyInstalled.
@@ -2249,7 +2225,7 @@ abstract class AppLocalizations {
   /// No description provided for @nicknameExplain.
   ///
   /// In de, this message translates to:
-  /// **'Der Nickname wird beim Veröffentlichen als Name an die Bewertungen auf Mangrove mitgeschickt und steht dort öffentlich neben deinen Sternen. Er gilt für alle Bewertungen dieser App. Ohne Nickname erscheint die Bewertung als anonym.'**
+  /// **'Der Nickname erscheint beim Veröffentlichen öffentlich als Name neben deinen Sternen auf Mangrove. Er gehört zu dieser ID; ohne Nickname erscheint ihre Bewertung anonym.'**
   String get nicknameExplain;
 
   /// No description provided for @nicknameLabel.
@@ -3671,7 +3647,7 @@ abstract class AppLocalizations {
   /// No description provided for @identitiesExplain.
   ///
   /// In de, this message translates to:
-  /// **'Die Haupt-ID signiert neue Bewertungen. Ältere Bewertungen bleiben über ihre eigene ID änderbar.'**
+  /// **'Die Haupt-ID signiert neue Bewertungen; ältere Bewertungen bleiben über ihre eigene ID änderbar. Signiert wird auf diesem Gerät – Mangrove bekommt nur den öffentlichen Teil.'**
   String get identitiesExplain;
 
   /// No description provided for @identityNew.
@@ -3751,6 +3727,30 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Aktionen'**
   String get identityActions;
+
+  /// No description provided for @identityShowReviews.
+  ///
+  /// In de, this message translates to:
+  /// **'Bewertungen anzeigen'**
+  String get identityShowReviews;
+
+  /// No description provided for @identityNickname.
+  ///
+  /// In de, this message translates to:
+  /// **'Nickname ändern'**
+  String get identityNickname;
+
+  /// No description provided for @identityReviewsTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Bewertungen von {name}'**
+  String identityReviewsTitle(String name);
+
+  /// No description provided for @identityReviewsEmpty.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese ID hat noch keine veröffentlichte Bewertung.'**
+  String get identityReviewsEmpty;
 
   /// No description provided for @identityMakeActive.
   ///
@@ -3841,6 +3841,18 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Alle IDs sichern'**
   String get identitiesBackupAll;
+
+  /// No description provided for @identitiesRestoreBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese Datei ist die Sammelsicherung „Alle IDs sichern“. Sie ist mit ihrer eigenen Passphrase verschlüsselt – nicht mit der Passphrase deiner Mangrove-ID.'**
+  String get identitiesRestoreBody;
+
+  /// No description provided for @identitiesRestored.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{1 ID wiederhergestellt.} other{{count} IDs wiederhergestellt.}}'**
+  String identitiesRestored(int count);
 
   /// No description provided for @passphraseChangeTitle.
   ///

@@ -181,6 +181,18 @@ class PublishedReviewStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Die Bewertungen vergessen, die [fingerprint] signiert hat. Nach dem
+  /// Entfernen der ID sind ihre Signaturen hier wertlos – Ändern und Löschen
+  /// würde Mangrove ablehnen –, deshalb sollen sie auch nicht mehr in „Meine
+  /// Orte" stehen. Bei Mangrove bleiben sie; kehrt die ID über eine Sicherung
+  /// zurück, holt ein Abgleich sie wieder.
+  Future<void> forget(String? fingerprint) async {
+    if (fingerprint == null) return;
+    final before = _bySubject.length;
+    _bySubject.removeWhere((_, review) => review.identity == fingerprint);
+    if (_bySubject.length != before) await _write();
+  }
+
   Future<void> save(PublishedReview review) async {
     _bySubject[review.subject] = review;
     await _write();

@@ -19,6 +19,7 @@ Future<bool> writeIdentitiesBackup(
   required BackupFiles files,
   required String title,
   required String body,
+  required String confirmLabel,
   required String progressMessage,
   required String rejectedMessage,
 }) async {
@@ -28,6 +29,7 @@ Future<bool> writeIdentitiesBackup(
     title: title,
     body: body,
     create: true,
+    confirmLabel: confirmLabel,
   );
   if (passphrase == null) return false;
 

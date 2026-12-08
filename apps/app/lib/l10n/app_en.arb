@@ -407,25 +407,7 @@
   "settingsLegalTitle": "Legal",
   "settingsLegalHint": "Licences and notices",
   "settingsBack": "Back",
-  "keySection": "Signing key",
-  "keyExplain": "The key signs your reviews when you publish them to Mangrove. It stays on this device; Mangrove only receives the public part.",
   "keyNone": "No signing key stored.",
-  "keyNeedsBackup": "Fingerprint {fingerprint} – not backed up yet. The backup is required before the first publish.",
-  "@keyNeedsBackup": {
-    "placeholders": {
-      "fingerprint": {
-        "type": "String"
-      }
-    }
-  },
-  "keyStored": "Fingerprint {fingerprint} – backed up.",
-  "@keyStored": {
-    "placeholders": {
-      "fingerprint": {
-        "type": "String"
-      }
-    }
-  },
   "keyCreate": "Create key",
   "keyCreated": "Key created.",
   "keyRestore": "Restore from backup",
@@ -510,7 +492,7 @@
       }
     }
   },
-  "dataImportOverwriteWarning": "{overwritten} entries overwrite the existing state. If you want to keep the current state, export it first.",
+  "dataImportOverwriteWarning": "{overwritten} entries from the file are newer and replace the version on this device. If you want to keep the current state, export it first.",
   "@dataImportOverwriteWarning": {
     "placeholders": {
       "overwritten": {
@@ -519,14 +501,14 @@
     }
   },
   "dataImportSettingsChange": "The settings from the file are taken over as well.",
-  "dataImportIncludeIdentity": "Take over the signing key from the file",
-  "dataImportIdentityNeedsPassphrase": "The IDs from the file are added. Their passphrases are only requested when they are used.",
-  "dataImportWithoutIdentity": "The signing key from the file is not taken over; an existing one on this device stays unchanged.",
-  "dataImportIdentityIncluded": "The IDs from the file are added. Existing IDs stay unchanged; the passphrase is only requested when they are used.",
+  "dataImportIncludeIdentity": "Take over the Mangrove IDs from the file",
+  "dataImportIdentityNeedsPassphrase": "Their passphrases are only requested when they are used.",
+  "dataImportWithoutIdentity": "The IDs from the file are not taken over; existing ones on this device stay unchanged.",
+  "dataImportIdentityIncluded": "New IDs are added. Existing ones stay unchanged.",
   "progressFetchingReviews": "Fetching your reviews …",
   "dataImportExportFirstHint": "Before importing, you can back up the current state to a file.",
   "dataImportExportFirst": "Export first",
-  "dataImportConfirm": "Import and overwrite",
+  "dataImportConfirm": "Import",
   "dataImportKeyInstalled": "Mangrove IDs from the file added.",
   "dataImportDone": "Data imported: {saved} taken over, {kept} kept.",
   "@dataImportDone": {
@@ -554,7 +536,7 @@
   "publishNoKeySettings": "Create or import key",
   "publishNoKeyShort": "Without a signing key the app cannot sign the review – Mangrove only accepts signed entries.",
   "nicknameSection": "Nickname",
-  "nicknameExplain": "The nickname is sent along as the name on your reviews when they are published to Mangrove, where it stands publicly next to your stars. It applies to every review from this app. Without a nickname the review appears as anonymous.",
+  "nicknameExplain": "The nickname appears publicly as the name next to your stars at Mangrove. It belongs to this ID; without a nickname its reviews appear as anonymous.",
   "nicknameLabel": "Nickname",
   "nicknameHint": "leave empty for anonymous",
   "nicknameSaved": "Nickname saved.",
@@ -1018,7 +1000,7 @@
     }
   },
   "identitiesSection": "Identities",
-  "identitiesExplain": "The main ID signs new reviews. Older reviews remain editable through their own ID.",
+  "identitiesExplain": "The main ID signs new reviews; older reviews stay editable through their own ID. Signing happens on this device – Mangrove only receives the public part.",
   "identityNew": "New ID",
   "identityNewExplain": "The new ID becomes the main ID and signs the next reviews.",
   "identityOwnPassphrase": "Own passphrase for this ID",
@@ -1039,6 +1021,17 @@
     }
   },
   "identityActions": "Actions",
+  "identityShowReviews": "Show reviews",
+  "identityNickname": "Change nickname",
+  "identityReviewsTitle": "Reviews by {name}",
+  "@identityReviewsTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "identityReviewsEmpty": "This ID has no published reviews yet.",
   "identityMakeActive": "Use as main ID",
   "identityActivated": "{name} is now the main ID.",
   "@identityActivated": {
@@ -1082,6 +1075,15 @@
     }
   },
   "identitiesBackupAll": "Back up all IDs",
+  "identitiesRestoreBody": "This is the “Back up all IDs” file. It is encrypted with its own passphrase – not with the passphrase of your Mangrove ID.",
+  "identitiesRestored": "{count, plural, =1{1 ID restored.} other{{count} IDs restored.}}",
+  "@identitiesRestored": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "passphraseChangeTitle": "Change passphrase",
   "passphraseChangeCurrentBody": "Enter the current passphrase first.",
   "passphraseChangeNewBody": "The new passphrase must be at least {min} characters long.",

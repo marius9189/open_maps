@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 
 import '../../l10n/generated/app_localizations.dart';
@@ -16,6 +18,7 @@ import '../storage/user_data_crypto.dart';
 import '../sync/sync_controller.dart';
 import '../widgets/progress_dialog.dart';
 import '../widgets/smooth_size.dart';
+import '../widgets/stars.dart';
 import 'services_page.dart';
 import 'sync_page.dart';
 
@@ -34,7 +37,7 @@ enum SettingsStart {
 
 /// Einstellungen der App. Heute steht hier der Signaturschlüssel, mit dem
 /// Bewertungen bei Mangrove veröffentlicht werden (anlegen, sichern,
-/// wiederherstellen, sperren), der Nickname und die Lizenzhinweise.
+/// wiederherstellen, sperren), der Nickname je ID und die Lizenzhinweise.
 Future<void> showSettings({
   required BuildContext context,
   required ReviewIdentityStore identity,
@@ -128,7 +131,6 @@ class _SettingsSheet extends StatefulWidget {
 class _SettingsSheetState extends State<_SettingsSheet> {
   String? _message;
   String? _error;
-  late final TextEditingController _nickname;
   bool _picking = false;
   String _pickingLabel = '';
   bool _syncing = false;
@@ -160,7 +162,6 @@ class _SettingsSheetState extends State<_SettingsSheet> {
   @override
   void initState() {
     super.initState();
-    _nickname = TextEditingController(text: _identity.nickname ?? '');
     _locale = widget.locale;
     _wikiNearby = widget.wikiNearby;
     _wikiNameSearch = widget.wikiNameSearch;
@@ -180,26 +181,8 @@ class _SettingsSheetState extends State<_SettingsSheet> {
   @override
   void dispose() {
     _pickCancel = null;
-    _nickname.dispose();
     _reviewsPerIdentity.dispose();
     super.dispose();
-  }
-
-  Future<void> _saveNickname() async {
-    final l10n = AppLocalizations.of(context);
-    try {
-      await _identity.setNickname(_nickname.text);
-    } on VaultException catch (error) {
-      if (!mounted) return;
-      setState(() => _error = error.message);
-      return;
-    }
-    if (!mounted) return;
-    setState(() {
-      _nickname.text = _identity.nickname ?? '';
-      _error = null;
-      _message = l10n.nicknameSaved;
-    });
   }
 
   /// Systemsprache und die beiden gepflegten Sprachen.
@@ -318,6 +301,11 @@ class _SettingsSheetState extends State<_SettingsSheet> {
     }
   }
 
+  /// Stellt eine Sicherung wieder her: die einzelne `.mangrove-id`-Datei
+  /// **oder** die Sammeldatei „Alle IDs sichern" – dieselbe Hülle wie der
+  /// Datenexport, aber ohne Orte und mit einer eigenen Datei-Passphrase. Die
+  /// einzelnen Umschläge darin bleiben mit ihrer Mangrove-Passphrase
+  /// verschlossen, wie beim Datenimport.
   Future<void> _restore() async {
     final l10n = AppLocalizations.of(context);
 
@@ -333,6 +321,76 @@ class _SettingsSheetState extends State<_SettingsSheet> {
     }
     if (!mounted || text == null) return;
 
+    if (_isDataEnvelope(text)) {
+      await _restoreIdentities(text);
+    } else {
+      await _restoreSingleIdentity(text);
+    }
+  }
+
+  /// Ob die Datei ein Datenumschlag ist (Datenexport oder „Alle IDs sichern")
+  /// und keine einzelne `.mangrove-id`-Sicherung.
+  static bool _isDataEnvelope(String text) {
+    try {
+      final json = jsonDecode(text);
+      return json is Map && json['format'] == UserDataFile.format;
+    } on FormatException {
+      return false;
+    }
+  }
+
+  /// Die Sammeldatei: alle IDs in einem Umschlag, mit eigener Passphrase.
+  Future<void> _restoreIdentities(String text) async {
+    final l10n = AppLocalizations.of(context);
+    String? passphrase;
+    if (UserDataFile.isEncrypted(text)) {
+      passphrase = await askPassphrase(
+        context,
+        title: l10n.keyRestore,
+        body: l10n.identitiesRestoreBody,
+        create: false,
+      );
+      if (passphrase == null) return;
+    }
+    try {
+      final document = await runWithProgress(
+        context,
+        message: l10n.progressRestoringKey,
+        action: () => decodeUserData(
+          text,
+          passphrase: passphrase,
+          useIsolate: _identity.useIsolate,
+        ),
+      );
+      if (!mounted) return;
+      final added = await _identity.installVaults(document.identities);
+      if (!mounted) return;
+      setState(() {
+        _error = null;
+        final parts = <String>[
+          if (added > 0) l10n.identitiesRestored(added),
+          if (document.rejectedIdentities > 0)
+            l10n.dataImportIdentitiesSkipped(document.rejectedIdentities),
+        ];
+        _message =
+            parts.isEmpty ? l10n.dataImportKeyInstalled : parts.join('\n');
+      });
+      await _finishIdentityImport();
+    } on UserDataException catch (error) {
+      if (!mounted) return;
+      setState(() => _error = l10n.backupFailed(error.message));
+    } on VaultException catch (error) {
+      if (!mounted) return;
+      setState(() => _error = l10n.backupFailed(error.message));
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _error = l10n.backupFailed('$error'));
+    }
+  }
+
+  /// Die einzelne `.mangrove-id`-Sicherung, mit der Passphrase ihrer ID.
+  Future<void> _restoreSingleIdentity(String text) async {
+    final l10n = AppLocalizations.of(context);
     final passphrase = await askPassphrase(
       context,
       title: l10n.keyRestore,
@@ -345,11 +403,10 @@ class _SettingsSheetState extends State<_SettingsSheet> {
       await runWithProgress(
         context,
         message: l10n.progressRestoringKey,
-        action: () => _identity.importBackup(text!, passphrase),
+        action: () => _identity.importBackup(text, passphrase),
       );
       if (!mounted) return;
       setState(() {
-        _nickname.text = _identity.nickname ?? '';
         _error = null;
         _message = l10n.keyRestored;
       });
@@ -473,6 +530,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
         title: l10n.dataExportPassphraseTitle,
         body: l10n.dataExportPassphraseBody(IdentityVault.minPassphraseLength),
         create: true,
+        confirmLabel: l10n.dataExport,
       );
       if (passphrase == null) return;
     }
@@ -582,7 +640,6 @@ class _SettingsSheetState extends State<_SettingsSheet> {
         _locale = state.locale;
         _wikiNearby = state.wikiNearby;
         _wikiNameSearch = state.wikiNameSearch;
-        _nickname.text = _identity.nickname ?? '';
         _error = null;
         final parts = <String>[
           if (result.saved > 0) l10n.dataImportDone(result.saved, result.kept),
@@ -1095,7 +1152,6 @@ class _SettingsSheetState extends State<_SettingsSheet> {
       );
       if (!mounted) return;
       setState(() {
-        _nickname.text = _identity.nickname ?? '';
         _error = null;
         _message = l10n.identityCreated;
       });
@@ -1147,6 +1203,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
         files: widget.files,
         title: l10n.identitiesBackupTitle,
         body: l10n.identitiesBackupBody(IdentityVault.minPassphraseLength),
+        confirmLabel: l10n.identitiesBackupAll,
         progressMessage: l10n.progressEncryptingExport,
         rejectedMessage: l10n.dataExportRejected,
       );
@@ -1383,12 +1440,134 @@ class _SettingsSheetState extends State<_SettingsSheet> {
       setState(() => _error = error.message);
       return;
     }
+    // Ihre Bewertungen lassen sich hier nicht mehr ändern oder löschen; sie
+    // sollen deshalb auch nicht mehr in „Meine Orte" stehen.
+    await widget.published?.forget(info.fingerprint);
     if (!mounted) return;
     setState(() {
-      _nickname.text = _identity.nickname ?? '';
       _error = null;
       _message = l10n.identityRemoved;
     });
+  }
+
+  /// Nickname dieser ID ändern. Er ist öffentlich, geht mit der ID in Export
+  /// und Sicherung und braucht keine Passphrase.
+  Future<void> _changeNickname(IdentityInfo info) async {
+    final l10n = AppLocalizations.of(context);
+    final controller = TextEditingController(text: info.nickname ?? '');
+    final value = await showDialog<String?>(
+      context: context,
+      builder: (context) => AlertDialog(
+        constraints: const BoxConstraints(maxWidth: 560),
+        title: Text(l10n.nicknameSection),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l10n.nicknameExplain),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                autofocus: true,
+                maxLength: ReviewIdentity.maxNicknameLength,
+                decoration: InputDecoration(
+                  labelText: l10n.nicknameLabel,
+                  hintText: l10n.nicknameHint,
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text),
+            child: Text(l10n.save),
+          ),
+        ],
+      ),
+    );
+    if (value == null || !mounted) return;
+    try {
+      await _identity.setNicknameFor(info.fingerprint, value);
+    } on VaultException catch (error) {
+      if (!mounted) return;
+      setState(() => _error = error.message);
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _error = null;
+      _message = l10n.nicknameSaved;
+    });
+  }
+
+  /// Die veröffentlichten Bewertungen einer ID als Liste – über das
+  /// Drei-Punkte-Menü der ID. Dieselben Einträge wie im Ordner
+  /// „Veröffentlichte Bewertungen" in „Meine Orte", nur auf diese ID
+  /// eingegrenzt.
+  Future<void> _showIdentityReviews(IdentityInfo info) async {
+    final l10n = AppLocalizations.of(context);
+    final store = widget.published;
+    final reviews = store == null
+        ? <PublishedReview>[]
+        : store.all
+            .where((review) =>
+                !review.isDeleted && review.identity == info.fingerprint)
+            .toList()
+          ..sort((a, b) => b.publishedAt.compareTo(a.publishedAt));
+    final name = info.nickname ?? l10n.identityUnnamed;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        constraints: const BoxConstraints(maxWidth: 560),
+        title: Text(l10n.identityReviewsTitle(name)),
+        content: reviews.isEmpty
+            ? Text(l10n.identityReviewsEmpty)
+            : SizedBox(
+                width: double.maxFinite,
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: reviews.length,
+                  separatorBuilder: (_, _) => const Divider(height: 1),
+                  itemBuilder: (context, index) =>
+                      _identityReviewTile(context, reviews[index]),
+                ),
+              ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l10n.close),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _identityReviewTile(BuildContext context, PublishedReview review) {
+    final l10n = AppLocalizations.of(context);
+    final parsed = GeoUri.tryParse(review.subject)?.query?.trim();
+    final name = parsed == null || parsed.isEmpty ? l10n.placeFallback : parsed;
+    final date = DateFormat.yMd(Localizations.localeOf(context).toString())
+        .format(review.publishedAt.toLocal());
+    final opinion = review.opinion?.trim() ?? '';
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.cloud_done_outlined, size: 20),
+      title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text(
+        opinion.isEmpty ? date : '$opinion\n$date',
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      isThreeLine: opinion.isNotEmpty,
+      trailing: Stars(value: review.rating.toDouble(), size: 12),
+    );
   }
 
   Future<void> _identityAction(IdentityInfo info, String action) async {
@@ -1404,12 +1583,15 @@ class _SettingsSheetState extends State<_SettingsSheet> {
         }
         if (!mounted) return;
         setState(() {
-          _nickname.text = _identity.nickname ?? '';
           _error = null;
           _message = l10n.identityActivated(info.nickname ?? info.shortFingerprint);
         });
       case 'backup':
         await _backupIdentity(info.fingerprint);
+      case 'reviews':
+        await _showIdentityReviews(info);
+      case 'nickname':
+        await _changeNickname(info);
       case 'passphrase':
         await _identityPassphrase(info);
       case 'remove':
@@ -1448,6 +1630,14 @@ class _SettingsSheetState extends State<_SettingsSheet> {
           PopupMenuItem(
             value: 'backup',
             child: Text(l10n.keyBackupNow),
+          ),
+          PopupMenuItem(
+            value: 'reviews',
+            child: Text(l10n.identityShowReviews),
+          ),
+          PopupMenuItem(
+            value: 'nickname',
+            child: Text(l10n.identityNickname),
           ),
           PopupMenuItem(
             value: 'passphrase',
@@ -1579,6 +1769,10 @@ class _SettingsSheetState extends State<_SettingsSheet> {
         ],
         const SizedBox(height: 4),
         Text(l10n.identitiesExplain, style: theme.textTheme.bodySmall),
+        if (!identity.hasIdentity && !identity.hasUnreadableVault) ...[
+          const SizedBox(height: 4),
+          Text(l10n.keyNone, style: theme.textTheme.bodySmall),
+        ],
         const SizedBox(height: 8),
         for (final info in identity.identities)
           _identityTile(theme, l10n, info),
@@ -1610,48 +1804,6 @@ class _SettingsSheetState extends State<_SettingsSheet> {
             ],
           ),
         ],
-        const SizedBox(height: 28),
-        Text(l10n.nicknameSection, style: theme.textTheme.titleSmall),
-        const SizedBox(height: 4),
-        Text(l10n.nicknameExplain, style: theme.textTheme.bodySmall),
-        const SizedBox(height: 8),
-        TextField(
-          controller: _nickname,
-          maxLength: ReviewIdentity.maxNicknameLength,
-          decoration: InputDecoration(
-            labelText: l10n.nicknameLabel,
-            hintText: l10n.nicknameHint,
-            border: const OutlineInputBorder(),
-          ),
-        ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: FilledButton.tonal(
-            onPressed: _saveNickname,
-            child: Text(l10n.save),
-          ),
-        ),
-        const SizedBox(height: 28),
-        Text(l10n.keySection, style: theme.textTheme.titleSmall),
-        const SizedBox(height: 4),
-        Text(l10n.keyExplain, style: theme.textTheme.bodySmall),
-        const SizedBox(height: 12),
-        Text(
-          !identity.hasIdentity
-              ? (identity.hasUnreadableVault
-                  ? l10n.keyUnreadable
-                  : l10n.keyNone)
-              : identity.needsBackup
-              ? l10n.keyNeedsBackup(identity.fingerprint ?? '')
-              : l10n.keyStored(identity.fingerprint ?? ''),
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: identity.hasIdentity && identity.needsBackup
-                ? theme.colorScheme.error
-                : identity.hasUnreadableVault
-                    ? theme.colorScheme.error
-                    : null,
-          ),
-        ),
         const SizedBox(height: 16),
         _buildActions(l10n, buttons),
       ],
