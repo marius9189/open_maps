@@ -18,12 +18,16 @@ const MANIFEST = 'precache_manifest.json';
 const scope = new URL(self.registration.scope);
 
 // Eigener Namensraum je Scope: Produktion und Vorschau teilen sich die
-// Herkunft, dürfen sich die Caches aber nicht gegenseitig wegnehmen.
+// Herkunft, dürfen sich die Caches aber nicht gegenseitig wegnehmen. Der
+// Master behält `karte-…`, damit alte Caches weiter passen; alles andere
+// bekommt `karte-preview-…`, das der alte Master-Worker nicht aufräumt.
 const SCOPE_ID =
   scope.pathname.replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '') || 'root';
-const SHELL_PREFIX = `karte-shell-${SCOPE_ID}-`;
-const RUNTIME_PREFIX = `karte-runtime-${SCOPE_ID}-`;
-const META_CACHE = `karte-meta-${SCOPE_ID}`;
+const NAMESPACE =
+  SCOPE_ID === 'open-maps' ? 'karte' : `karte-preview-${SCOPE_ID}`;
+const SHELL_PREFIX = `${NAMESPACE}-shell-`;
+const RUNTIME_PREFIX = `${NAMESPACE}-runtime-`;
+const META_CACHE = `${NAMESPACE}-meta`;
 
 const META_KEY = new URL('__karte_meta__', scope).href;
 const INDEX = new URL('index.html', scope).href;
