@@ -50,6 +50,9 @@ Befehle stehen im [README](../README.md).
   Zwischenablage über `Clipboard.getData` liest und in beide Felder schreibt.
   Der Knopf ist der verlässliche Weg, unabhängig davon, wie zuverlässig das
   Kontextmenü des jeweiligen Browsers in einem Flutter-Feld erscheint.
+  Strg+V/Cmd+V läuft über dasselbe `_paste`: als `CallbackShortcuts` im Dialog
+  und – im Browser – als Rückfall am Dokument, wenn der Tastendruck noch am
+  Karten-Canvas hängt statt am Feld (`paste_fallback_web.dart`).
 - **Eigene Orte sind Teil der Suche.** Sie erscheinen vor den Netztreffern,
   mit Amber-Pin und dem Vermerk „Eigener Ort"; ein Klick führt in ihre
   Details statt in einen neuen Entwurf. Ein gleichnamiger Netztreffer an

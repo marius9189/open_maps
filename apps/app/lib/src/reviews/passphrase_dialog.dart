@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:open_maps_core/open_maps_core.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import 'paste_fallback.dart'
+    if (dart.library.js_interop) 'paste_fallback_web.dart' as platform;
 
 /// Fragt die Passphrase des Signaturschlüssels ab. Beim Anlegen zweimal, sonst
 /// einmal. Gibt `null` zurück, wenn abgebrochen wurde.
@@ -57,9 +59,19 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
   final _again = TextEditingController();
   final _firstFocus = FocusNode();
   String? _problem;
+  VoidCallback? _removePasteFallback;
+
+  @override
+  void initState() {
+    super.initState();
+    // Fängt Strg+V ab, falls der Tastendruck am Karten-Canvas hängen bleibt
+    // statt an Flutters Feld zu kommen.
+    _removePasteFallback = platform.installPasteFallback(_paste);
+  }
 
   @override
   void dispose() {
+    _removePasteFallback?.call();
     _first.dispose();
     _again.dispose();
     _firstFocus.dispose();
@@ -130,7 +142,18 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AlertDialog(
+    // Strg+V und Cmd+V selbst bedienen: der eigene Weg liest die
+    // Zwischenablage über `Clipboard.getData` und funktioniert damit auch,
+    // wenn das native Einfügen im Flutter-Feld nicht greift. Näher als die
+    // Standard-Kürzel weiter oben im Baum, deshalb gewinnt dieser Eintrag.
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyV, control: true): _paste,
+        const SingleActivator(LogicalKeyboardKey.keyV, meta: true): _paste,
+        const SingleActivator(LogicalKeyboardKey.keyV, control: true, shift: true):
+            _paste,
+      },
+      child: AlertDialog(
       constraints: const BoxConstraints(maxWidth: 560),
       title: Text(widget.title),
       content: SingleChildScrollView(
@@ -206,6 +229,7 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
           ),
         ),
       ],
+      ),
     );
   }
 }
