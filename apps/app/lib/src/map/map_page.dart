@@ -167,7 +167,6 @@ class _MapPageState extends State<MapPage> {
   int _reviewGeneration = 0;
   String? _reviewBoundsKey;
   bool _reviewPointsEnabled = true;
-  bool _publishedPointsEnabled = true;
 
   late final OsmHistorySource _history =
       OsmHistorySource(services: _state.services);
@@ -193,8 +192,6 @@ class _MapPageState extends State<MapPage> {
     _appliedStyle = _state.profile.style;
     _state.addListener(_onStateChanged);
     _reviewPointsEnabled = _state.showReviewPoints;
-    _publishedPointsEnabled =
-        _state.isFolderPointsEnabled(publishedFolderKey);
     openDetailPoint.addListener(_syncDetailPoint);
     detailPanelHovered.addListener(_onDetailPanelHovered);
     detailPanelHeight.addListener(_onDetailPanelHeight);
@@ -354,23 +351,12 @@ class _MapPageState extends State<MapPage> {
     // Ein eigener Ort, der gerade gespeichert wurde, steht auch in der
     // Trefferliste; ohne das behielte er dort sein altes Aussehen.
     _syncResults();
-    if (_state.showReviewPoints != _reviewPointsEnabled ||
-        _state.isFolderPointsEnabled(publishedFolderKey) !=
-            _publishedPointsEnabled) {
-      final showReviews = _state.showReviewPoints;
-      final publishedOn = _state.isFolderPointsEnabled(publishedFolderKey);
-      final reviewsChanged = showReviews != _reviewPointsEnabled;
-      final publishedChanged = publishedOn != _publishedPointsEnabled;
-      _reviewPointsEnabled = showReviews;
-      _publishedPointsEnabled = publishedOn;
-      if (reviewsChanged) {
-        if (!showReviews) {
-          unawaited(_clearReviewPoints());
-        } else {
-          _scheduleReviewPoints();
-        }
-      } else if (publishedChanged) {
-        unawaited(_syncReviewPoints());
+    if (_state.showReviewPoints != _reviewPointsEnabled) {
+      _reviewPointsEnabled = _state.showReviewPoints;
+      if (_reviewPointsEnabled) {
+        _scheduleReviewPoints();
+      } else {
+        unawaited(_clearReviewPoints());
       }
     }
   }
@@ -719,6 +705,7 @@ class _MapPageState extends State<MapPage> {
   Future<void> _syncPlaces() {
     final enabled = _state.enabledFolderKeys;
     final features = <Map<String, dynamic>>[];
+    final shown = <({String name, GeoPoint point})>[];
     for (final place in _state.active) {
       final published = _state.isPublished(place);
       if (!placeShownOnMap(place, enabled, isPublished: published)) continue;
@@ -746,6 +733,42 @@ class _MapPageState extends State<MapPage> {
           'color': color,
         },
       });
+      shown.add((name: place.name, point: GeoPoint(place.lat, place.lon)));
+    }
+    // Veröffentlichte Bewertungen ohne eigenen Ort liegen nur hier, nicht in
+    // der Mangrove-Ebene: sonst hinge der Ordner an Zoom und Netz.
+    if (_state.isFolderPointsEnabled(publishedFolderKey)) {
+      final color = folderColorHex(publishedFolderKey);
+      for (final review in _state.publishedReviews) {
+        final geo = GeoUri.tryParse(review.subject);
+        if (geo == null) continue;
+        final name = (geo.query ?? '').trim();
+        if (name.isEmpty) continue;
+        final point = GeoPoint(geo.lat, geo.lon);
+        final normalized = normalizeSearchText(name);
+        final duplicate = shown.any(
+          (place) =>
+              normalizeSearchText(place.name) == normalized &&
+              distanceMeters(place.point, point) < 50,
+        );
+        if (duplicate) continue;
+        final id = 'published:${review.signature}';
+        features.add(<String, dynamic>{
+          'type': 'Feature',
+          'id': id,
+          'geometry': {
+            'type': 'Point',
+            'coordinates': [point.lon, point.lat],
+          },
+          'properties': {
+            'id': id,
+            'publishedId': review.signature,
+            'name': name,
+            'color': color,
+          },
+        });
+        shown.add((name: name, point: point));
+      }
     }
     return _setSource(_placesSource, features, what: 'Orte');
   }
@@ -868,14 +891,12 @@ class _MapPageState extends State<MapPage> {
 
   Future<void> _syncReviewPoints() {
     final showAll = _state.showReviewPoints;
-    final publishedOn = _state.isFolderPointsEnabled(publishedFolderKey);
     final features = <Map<String, dynamic>>[];
     for (final review in _reviewPoints) {
-      final published = _isOwnPublishedReview(review);
-      // Ein ausgeblendeter Ordner „Veröffentlicht" verbirgt die eigenen
-      // veröffentlichten Punkte auch dann, wenn die globale Ebene an ist.
+      // Eigene veröffentlichte Bewertungen zeichnet die Orte-Ebene, damit der
+      // Ordner „Veröffentlicht" unabhängig von Zoom und Netz wirkt.
+      if (_isOwnPublishedReview(review)) continue;
       if (!showAll) continue;
-      if (published && !publishedOn) continue;
       features.add(<String, dynamic>{
         'type': 'Feature',
         'geometry': {
@@ -891,9 +912,7 @@ class _MapPageState extends State<MapPage> {
               ? 1
               : 0,
           'matched': _isMatchedToPoi(review) ? 1 : 0,
-          'color': published && publishedOn
-              ? folderColorHex(publishedFolderKey)
-              : '#0f766e',
+          'color': '#0f766e',
         },
       });
     }
@@ -1091,7 +1110,28 @@ class _MapPageState extends State<MapPage> {
         null,
       );
       if (own.isNotEmpty) {
-        final id = _propertiesOf(own.first)['id'];
+        final props = _propertiesOf(own.first);
+        final publishedId = props['publishedId'];
+        if (publishedId is String) {
+          for (final review in _state.publishedReviews) {
+            if (review.signature != publishedId) continue;
+            final geo = GeoUri.tryParse(review.subject);
+            if (geo != null) {
+              await showPoiDetails(
+                context: context,
+                state: _state,
+                point: GeoPoint(geo.lat, geo.lon),
+                name: (geo.query ?? '').trim(),
+                categoryId: 'other',
+                cameraMoving: _cameraMoving,
+                overlay: _detailOverlayState,
+              );
+              return;
+            }
+            break;
+          }
+        }
+        final id = props['id'];
         if (id is String) {
           await showPlaceDetails(
             context: context,

@@ -33,8 +33,10 @@ Befehle stehen im [README](../README.md).
   Palette; bei Überschneidungen gewinnt der festere Ordner (eigener Ordner,
   Gespeichert, Private Bewertungen, Veröffentlicht, Besucht). Die Auswahl liegt
   als `folderPoints` in den Einstellungen (nur ausgeblendete Ordner mit
-  `false`) und wandert durch Export und Import; „Veröffentlicht" wirkt auf die
-  Mangrove-Ebene (ab Zoom 17, mit Netz).
+  `false`) und wandert durch Export und Import. „Veröffentlicht" zeichnet die
+  eigenen veröffentlichten Bewertungspunkte direkt aus dem lokalen Bestand –
+  unabhängig von Zoom und Netz; die Mangrove-Ebene zeigt sie deshalb nicht
+  doppelt.
 - **Quellen-Identität:** ULID pro Ort, `sourceRef` nur als Herkunft
   (`osm:node/123`). Duplikatprüfung: 25 m + gleicher Name.
 - **Standort ist eine eigene Ebene** (`my-position`), nicht der Puck des
