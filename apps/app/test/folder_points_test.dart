@@ -46,14 +46,19 @@ void main() {
     );
   });
 
-  test('ein ausgeblendeter Querschnitt verbirgt ebenfalls', () {
+  test('ein anderer sichtbarer Ordner holt den Ort zurück', () {
     final place = _place(listId: 'l1', visited: true);
+    // „Gespeichert"/Liste aus, aber „Besucht" an: der Ort bleibt sichtbar.
     expect(
-      placeShownOnMap(
-        place,
-        _allFolders.difference(const {visitedFolderKey}),
-        isPublished: false,
-      ),
+      placeShownOnMap(place, const {visitedFolderKey}, isPublished: false),
+      isTrue,
+    );
+    expect(
+      placeShownOnMap(place, const {'l1'}, isPublished: false),
+      isTrue,
+    );
+    expect(
+      placeShownOnMap(place, const {}, isPublished: false),
       isFalse,
     );
   });

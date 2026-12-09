@@ -26,12 +26,13 @@ Befehle stehen im [README](../README.md).
   Verschieben. Ordner sind `PlaceList`-Dokumente im lokalen Speicher.
 - **Ordner-Punkte lassen sich auf der Karte ein- und ausblenden.** Jeder Ordner
   in „Meine Orte" – auch die automatischen – hat einen Sichtbarkeitsknopf. Ist
-  er aus, verschwinden alle Orte, die zu diesem Ordner gehören; gehören sie
-  zugleich zu einem anderen Ordner, muss auch dieser an sein. Einzeln
-  ausgeblendete Orte bleiben unabhängig davon ausgeblendet. Farben:
-  automatische Ordner fest, eigene Listen nach `PlaceList.sort` aus einer
-  Palette; bei Überschneidungen gewinnt der festere Ordner (eigener Ordner,
-  Gespeichert, Private Bewertungen, Veröffentlicht, Besucht). Die Auswahl liegt
+  er aus, verschwinden die Orte, für die kein anderer Ordner mehr an ist;
+  „Private Bewertungen" holt seine Orte also auch bei ausgeblendetem
+  „Gespeichert" zurück. Einzeln ausgeblendete Orte bleiben unabhängig davon
+  ausgeblendet. Farben: automatische Ordner fest, eigene Listen nach
+  `PlaceList.sort` aus einer Palette; bei Überschneidungen gewinnt der festere
+  Ordner (eigener Ordner, Gespeichert, Private Bewertungen, Veröffentlicht,
+  Besucht). Die Auswahl liegt
   als `folderPoints` in den Einstellungen (nur ausgeblendete Ordner mit
   `false`) und wandert durch Export und Import. „Veröffentlicht" zeichnet die
   eigenen veröffentlichten Bewertungspunkte direkt aus dem lokalen Bestand –
