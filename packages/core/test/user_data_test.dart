@@ -190,18 +190,23 @@ void main() {
       );
     });
 
-    test('nimmt eingeschaltete Ordner mit und verwirft Unbekanntes', () {
+    test('nimmt Ordner-Sichtbarkeit mit und verwirft Unbekanntes', () {
       const settings = UserSettings(
-        folderPoints: const {'saved': true, 'list-1': true},
+        folderPoints: const {'saved': true, 'list-1': false},
       );
       final restored = UserSettings.tryFromJson(settings.toJson());
-      expect(restored!.folderPoints, {'saved': true, 'list-1': true});
+      expect(restored!.folderPoints, {'saved': true, 'list-1': false});
       expect(UserSettings.tryFromJson({})!.folderPoints, isEmpty);
       expect(
         UserSettings.tryFromJson({
-          'folderPoints': {'saved': 'ja', 'visited': true, 3: true},
+          'folderPoints': {
+            'saved': 'ja',
+            'visited': true,
+            3: true,
+            'list-2': false,
+          },
         })!.folderPoints,
-        {'visited': true},
+        {'visited': true, 'list-2': false},
       );
     });
 

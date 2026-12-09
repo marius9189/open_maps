@@ -21,12 +21,49 @@ Place _place({
   updatedAt: DateTime.utc(2026),
 );
 
+const _allFolders = {
+  savedFolderKey,
+  visitedFolderKey,
+  publishedFolderKey,
+  privateFolderKey,
+  'l1',
+};
+
 void main() {
-  test('ein eingeschalteter Ordner zeigt auch einzeln versteckte Punkte', () {
+  test('ein ausgeblendeter Ordner verbirgt alle seine Orte', () {
+    final place = _place(listId: 'l1');
+    expect(
+      placeShownOnMap(place, _allFolders, isPublished: false),
+      isTrue,
+    );
+    expect(
+      placeShownOnMap(
+        place,
+        _allFolders.difference(const {'l1'}),
+        isPublished: false,
+      ),
+      isFalse,
+    );
+  });
+
+  test('ein ausgeblendeter Querschnitt verbirgt ebenfalls', () {
+    final place = _place(listId: 'l1', visited: true);
+    expect(
+      placeShownOnMap(
+        place,
+        _allFolders.difference(const {visitedFolderKey}),
+        isPublished: false,
+      ),
+      isFalse,
+    );
+  });
+
+  test('einzeln ausgeblendete Orte bleiben ausgeblendet', () {
     final place = _place(listId: 'l1', hidden: true);
-    expect(placeShownOnMap(place, const {}, isPublished: false), isFalse);
-    expect(placeShownOnMap(place, const {'l1'}, isPublished: false), isTrue);
-    expect(folderKeyForPlace(place, const {'l1'}, isPublished: false), 'l1');
+    expect(
+      placeShownOnMap(place, _allFolders, isPublished: false),
+      isFalse,
+    );
   });
 
   test('feste Zuordnung gewinnt gegen die automatischen Ordner', () {

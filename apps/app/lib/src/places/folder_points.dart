@@ -68,12 +68,24 @@ String? folderKeyForPlace(
   return null;
 }
 
-/// Ob [place] auf der Karte erscheint: einzeln ausgeblendete Orte nur, wenn
-/// ein eingeschalteter Ordner sie zeigt.
+/// Die Ordner, zu denen [place] gehört: sein eigener Ordner (sonst
+/// „Gespeichert") und die automatischen Querschnitte.
+Set<String> folderKeysForPlace(Place place, {required bool isPublished}) {
+  final keys = <String>{place.listId ?? savedFolderKey};
+  if (place.myRating != null && !isPublished) keys.add(privateFolderKey);
+  if (isPublished) keys.add(publishedFolderKey);
+  if (place.visited) keys.add(visitedFolderKey);
+  return keys;
+}
+
+/// Ob [place] auf der Karte erscheint. Jeder Ordner, zu dem der Ort gehört,
+/// muss eingeschaltet sein – ein ausgeblendeter Ordner verbirgt auch Orte, die
+/// zugleich in einem anderen Ordner stehen. Einzeln ausgeblendete Orte bleiben
+/// ausgeblendet.
 bool placeShownOnMap(
   Place place,
   Set<String> enabled, {
   required bool isPublished,
 }) =>
-    !place.hiddenOnMap ||
-    folderKeyForPlace(place, enabled, isPublished: isPublished) != null;
+    !place.hiddenOnMap &&
+    folderKeysForPlace(place, isPublished: isPublished).every(enabled.contains);

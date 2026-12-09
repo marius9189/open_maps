@@ -13,6 +13,7 @@ import 'config/service_overrides.dart';
 import 'config/service_probe.dart';
 import 'config/services.dart';
 import 'osm/osm_auth.dart';
+import 'places/folder_points.dart';
 import 'reports/osm_notes.dart';
 import 'reports/poi_report_store.dart';
 
@@ -96,8 +97,9 @@ class AppState extends ChangeNotifier {
   /// POI (mehr) kennt. Abschaltbar, weil es die Karte füllen kann.
   bool showReviewPoints = true;
 
-  /// Ordner aus „Meine Orte", deren Punkte auf der Karte hervorgehoben werden.
-  /// Nur eingeschaltete Ordner stehen hier; fehlende sind aus.
+  /// Ordner aus „Meine Orte", deren Punkte auf der Karte erscheinen. Fehlt ein
+  /// Ordner hier, ist er sichtbar; nur ausgeblendete Ordner stehen mit `false`
+  /// darin.
   Map<String, bool> folderPoints = const {};
 
   /// Ob vor einer anonymen Meldung an OSM nach einer Anmeldung gefragt wird.
@@ -236,19 +238,33 @@ class AppState extends ChangeNotifier {
   Future<void> setFolderPoints(String key, bool next) async {
     final updated = Map<String, bool>.of(folderPoints);
     if (next) {
-      updated[key] = true;
-    } else {
+      // Sichtbar ist die Vorgabe; dann braucht der Eintrag nicht zu bleiben.
       updated.remove(key);
+    } else {
+      updated[key] = false;
     }
     folderPoints = updated;
     await settings?.write(_folderPointsKey, jsonEncode(updated));
     notifyListeners();
   }
 
-  bool isFolderPointsEnabled(String key) => folderPoints[key] == true;
+  bool isFolderPointsEnabled(String key) => folderPoints[key] != false;
 
-  /// Die eingeschalteten Ordner für Karte und Suche.
-  Set<String> get enabledFolderKeys => folderPoints.keys.toSet();
+  /// Die eingeschalteten Ordner für Karte und Suche: alle bekannten Ordner
+  /// außer den ausdrücklich ausgeblendeten.
+  Set<String> get enabledFolderKeys {
+    final all = <String>{
+      savedFolderKey,
+      visitedFolderKey,
+      publishedFolderKey,
+      privateFolderKey,
+      for (final list in lists) list.id,
+    };
+    return {
+      for (final key in all)
+        if (isFolderPointsEnabled(key)) key,
+    };
+  }
 
   /// Liest die gespeicherte Auswahl; defekte oder fremde Werte fallen weg.
   static Map<String, bool> _readFolderPoints(String? raw) {
@@ -258,8 +274,8 @@ class AppState extends ChangeNotifier {
       if (decoded is! Map) return const {};
       return {
         for (final entry in decoded.entries)
-          if (entry.key is String && entry.value == true)
-            entry.key as String: true,
+          if (entry.key is String && entry.value is bool)
+            entry.key as String: entry.value as bool,
       };
     } on FormatException {
       return const {};

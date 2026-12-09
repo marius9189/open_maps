@@ -167,7 +167,7 @@ class _MapPageState extends State<MapPage> {
   int _reviewGeneration = 0;
   String? _reviewBoundsKey;
   bool _reviewPointsEnabled = true;
-  bool _publishedPointsEnabled = false;
+  bool _publishedPointsEnabled = true;
 
   late final OsmHistorySource _history =
       OsmHistorySource(services: _state.services);
@@ -357,16 +357,19 @@ class _MapPageState extends State<MapPage> {
     if (_state.showReviewPoints != _reviewPointsEnabled ||
         _state.isFolderPointsEnabled(publishedFolderKey) !=
             _publishedPointsEnabled) {
-      final wasVisible = _reviewPointsEnabled || _publishedPointsEnabled;
-      _reviewPointsEnabled = _state.showReviewPoints;
-      _publishedPointsEnabled =
-          _state.isFolderPointsEnabled(publishedFolderKey);
-      final nowVisible = _reviewPointsEnabled || _publishedPointsEnabled;
-      if (!nowVisible) {
-        unawaited(_clearReviewPoints());
-      } else if (!wasVisible || _reviewPoints.isEmpty) {
-        _scheduleReviewPoints(force: true);
-      } else {
+      final showReviews = _state.showReviewPoints;
+      final publishedOn = _state.isFolderPointsEnabled(publishedFolderKey);
+      final reviewsChanged = showReviews != _reviewPointsEnabled;
+      final publishedChanged = publishedOn != _publishedPointsEnabled;
+      _reviewPointsEnabled = showReviews;
+      _publishedPointsEnabled = publishedOn;
+      if (reviewsChanged) {
+        if (!showReviews) {
+          unawaited(_clearReviewPoints());
+        } else {
+          _scheduleReviewPoints();
+        }
+      } else if (publishedChanged) {
         unawaited(_syncReviewPoints());
       }
     }
@@ -455,18 +458,7 @@ class _MapPageState extends State<MapPage> {
         _placesLayer,
         CircleLayerProperties(
           circleRadius: ['interpolate', ['linear'], ['zoom'], 10, 5, 16, 8],
-          circleColor: [
-            'coalesce',
-            ['get', 'folderColor'],
-            [
-              'case',
-              ['>', ['get', 'proposed'], 0],
-              '#0f766e',
-              ['>', ['get', 'rating'], 0],
-              '#f59e0b',
-              '#ffffff',
-            ],
-          ],
+          circleColor: ['get', 'color'],
           circleStrokeColor: '#111827',
           circleStrokeWidth: 1.6,
         ),
@@ -594,7 +586,7 @@ class _MapPageState extends State<MapPage> {
             'case',
             ['==', ['get', 'closed'], 1],
             'rgba(0,0,0,0)',
-            ['coalesce', ['get', 'folderColor'], '#0f766e'],
+            ['get', 'color'],
           ],
           circleStrokeColor: [
             'case',
@@ -728,12 +720,19 @@ class _MapPageState extends State<MapPage> {
     final enabled = _state.enabledFolderKeys;
     final features = <Map<String, dynamic>>[];
     for (final place in _state.active) {
+      final published = _state.isPublished(place);
+      if (!placeShownOnMap(place, enabled, isPublished: published)) continue;
       final folder = folderKeyForPlace(
         place,
         enabled,
-        isPublished: _state.isPublished(place),
+        isPublished: published,
       );
-      if (place.hiddenOnMap && folder == null) continue;
+      // Farbe hier ausrechnen statt in der Kartenexpression: der Stil setzt sie
+      // dann nur noch als `get`, unabhängig davon, wie gut die Engine
+      // verschachtelte Ausdrücke versteht.
+      final color = folder != null
+          ? folderColorHex(folder, sort: _listSort(folder))
+          : '#ffffff';
       features.add(<String, dynamic>{
         'type': 'Feature',
         'id': place.id,
@@ -744,10 +743,7 @@ class _MapPageState extends State<MapPage> {
         'properties': {
           'id': place.id,
           'name': place.name,
-          'rating': place.myRating ?? 0,
-          'proposed': _state.reportFor(placeId: place.id) != null ? 1 : 0,
-          if (folder != null)
-            'folderColor': folderColorHex(folder, sort: _listSort(folder)),
+          'color': color,
         },
       });
     }
@@ -829,8 +825,7 @@ class _MapPageState extends State<MapPage> {
     final controller = _controller;
     if (!_styleReady || controller == null) return;
 
-    if (!_state.showReviewPoints &&
-        !_state.isFolderPointsEnabled(publishedFolderKey)) {
+    if (!_state.showReviewPoints) {
       await _clearReviewPoints();
       return;
     }
@@ -877,9 +872,10 @@ class _MapPageState extends State<MapPage> {
     final features = <Map<String, dynamic>>[];
     for (final review in _reviewPoints) {
       final published = _isOwnPublishedReview(review);
-      // Ist die globale Ebene aus, zeigt der Schalter „Veröffentlicht" nur
-      // die eigenen veröffentlichten Bewertungen.
-      if (!showAll && !published) continue;
+      // Ein ausgeblendeter Ordner „Veröffentlicht" verbirgt die eigenen
+      // veröffentlichten Punkte auch dann, wenn die globale Ebene an ist.
+      if (!showAll) continue;
+      if (published && !publishedOn) continue;
       features.add(<String, dynamic>{
         'type': 'Feature',
         'geometry': {
@@ -895,8 +891,9 @@ class _MapPageState extends State<MapPage> {
               ? 1
               : 0,
           'matched': _isMatchedToPoi(review) ? 1 : 0,
-          if (published && publishedOn)
-            'folderColor': folderColorHex(publishedFolderKey),
+          'color': published && publishedOn
+              ? folderColorHex(publishedFolderKey)
+              : '#0f766e',
         },
       });
     }
@@ -940,11 +937,7 @@ class _MapPageState extends State<MapPage> {
   /// Nur ab einer Zoomstufe, in der die POI-Layer wirklich gezeichnet sind;
   /// die Antworten werden je Name und Ort gemerkt.
   Future<void> _resolveReviewHistory() async {
-    if (_resolvingHistory ||
-        (!_state.showReviewPoints &&
-            !_state.isFolderPointsEnabled(publishedFolderKey))) {
-      return;
-    }
+    if (_resolvingHistory || !_state.showReviewPoints) return;
     final controller = _controller;
     if (!_styleReady ||
         controller == null ||
@@ -1632,18 +1625,14 @@ class _MapPageState extends State<MapPage> {
     GeoPoint center,
     GeoBounds? within,
   ) {
-    if ((!_state.showReviewPoints &&
-            !_state.isFolderPointsEnabled(publishedFolderKey)) ||
-        _reviewPoints.isEmpty) {
-      return const [];
-    }
+    if (!_state.showReviewPoints || _reviewPoints.isEmpty) return const [];
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toString();
     var points = matchingReviewPoints(_reviewPoints, query, within: within);
-    // Ist die globale Ebene aus, zeigt der Schalter „Veröffentlicht" nur die
-    // eigenen veröffentlichten Bewertungen – auch in der Suche.
-    if (!_state.showReviewPoints) {
-      points = points.where(_isOwnPublishedReview).toList();
+    // Ein ausgeblendeter Ordner „Veröffentlicht" nimmt seine Punkte auch aus
+    // der Suche.
+    if (!_state.isFolderPointsEnabled(publishedFolderKey)) {
+      points = points.where((point) => !_isOwnPublishedReview(point)).toList();
     }
     return points
         .map(

@@ -199,11 +199,11 @@ class UserSettings {
   /// Wie viele Bewertungen eine ID ansammeln darf, bevor gefragt wird.
   final int reviewsPerIdentity;
 
-  /// Ordner, deren Punkte auf der Karte hervorgehoben werden, nach Schlüssel
-  /// (`saved`, `visited`, `published`, `private` oder die Listen-ID). Nur
-  /// eingeschaltete Ordner stehen hier; Anzeige-Einstellung wie
-  /// [showReviewPoints], wandert aber mit, damit ein zweites Gerät gleich
-  /// aussieht.
+  /// Ordner, deren Punkte auf der Karte erscheinen, nach Schlüssel (`saved`,
+  /// `visited`, `published`, `private` oder die Listen-ID). Nur ausgeblendete
+  /// Ordner stehen mit `false` hier; fehlende sind sichtbar. Anzeige-
+  /// Einstellung wie [showReviewPoints], wandert aber mit, damit ein zweites
+  /// Gerät gleich aussieht.
   final Map<String, bool> folderPoints;
 
   /// Selbst eingestellte Adressen der fremden Dienste und des Kartenstils –
@@ -233,8 +233,8 @@ class UserSettings {
     final storedFolders = mapValue(json['folderPoints']);
     if (storedFolders != null) {
       for (final entry in storedFolders.entries) {
-        if (entry.key is String && entry.value == true) {
-          folderPoints[entry.key as String] = true;
+        if (entry.key is String && entry.value is bool) {
+          folderPoints[entry.key as String] = entry.value as bool;
         }
       }
     }
