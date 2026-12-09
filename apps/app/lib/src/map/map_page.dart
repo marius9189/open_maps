@@ -742,8 +742,10 @@ class _MapPageState extends State<MapPage> {
       for (final review in _state.publishedReviews) {
         final geo = GeoUri.tryParse(review.subject);
         if (geo == null) continue;
-        final name = (geo.query ?? '').trim();
-        if (name.isEmpty) continue;
+        final query = (geo.query ?? '').trim();
+        final name = query.isEmpty
+            ? '${geo.lat.toStringAsFixed(5)}, ${geo.lon.toStringAsFixed(5)}'
+            : query;
         final point = GeoPoint(geo.lat, geo.lon);
         final normalized = normalizeSearchText(name);
         final duplicate = shown.any(
@@ -780,6 +782,68 @@ class _MapPageState extends State<MapPage> {
     }
     return 1;
   }
+
+  /// Fährt zu den Punkten eines Ordners, wenn er eingeschaltet wird. Sonst
+  /// bleibt der Schalter wirkungslos, wenn die Orte außerhalb des Ausschnitts
+  /// liegen.
+  void _focusFolder(String key) {
+    final points = <GeoPoint>[];
+    switch (key) {
+      case savedFolderKey:
+        points.addAll(_pointsOfPlaces(_state.saved));
+      case visitedFolderKey:
+        points.addAll(_pointsOfPlaces(_state.visited));
+      case privateFolderKey:
+        points.addAll(_pointsOfPlaces(_state.privateRatingPlaces));
+      case publishedFolderKey:
+        for (final review in _state.publishedReviews) {
+          final geo = GeoUri.tryParse(review.subject);
+          if (geo != null) points.add(GeoPoint(geo.lat, geo.lon));
+        }
+      default:
+        points.addAll(_pointsOfPlaces(_state.inList(key)));
+    }
+    if (points.isEmpty) return;
+    final controller = _controller;
+    if (controller == null) return;
+    if (points.length == 1) {
+      controller.animateCamera(
+        CameraUpdate.newLatLngZoom(
+          LatLng(points.single.lat, points.single.lon),
+          16,
+        ),
+        duration: const Duration(milliseconds: 500),
+      );
+      return;
+    }
+    var south = points.first.lat;
+    var north = points.first.lat;
+    var west = points.first.lon;
+    var east = points.first.lon;
+    for (final point in points.skip(1)) {
+      south = point.lat < south ? point.lat : south;
+      north = point.lat > north ? point.lat : north;
+      west = point.lon < west ? point.lon : west;
+      east = point.lon > east ? point.lon : east;
+    }
+    controller.animateCamera(
+      CameraUpdate.newLatLngBounds(
+        LatLngBounds(
+          southwest: LatLng(south, west),
+          northeast: LatLng(north, east),
+        ),
+        left: 64,
+        top: 64,
+        right: 64,
+        bottom: 64,
+      ),
+      duration: const Duration(milliseconds: 600),
+    );
+  }
+
+  List<GeoPoint> _pointsOfPlaces(Iterable<Place> places) => [
+        for (final place in places) GeoPoint(place.lat, place.lon),
+      ];
 
   Future<void> _syncResults() {
     final features = <Map<String, dynamic>>[];
@@ -1989,6 +2053,7 @@ class _MapPageState extends State<MapPage> {
         builder: (_) => PlacesListSheet(
           state: _state,
           cameraMoving: _cameraMoving,
+          onFolderShown: _focusFolder,
           detailOverlay: _detailOverlayState,
           onSelected: (place) {
             _controller?.easeCamera(

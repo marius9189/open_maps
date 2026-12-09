@@ -19,12 +19,17 @@ class PlacesListSheet extends StatefulWidget {
     required this.state,
     this.onSelected,
     this.cameraMoving,
+    this.onFolderShown,
     this.detailOverlay,
   });
 
   final AppState state;
   final ValueChanged<Place>? onSelected;
   final ValueListenable<bool>? cameraMoving;
+
+  /// Wird gerufen, wenn ein Ordner eingeschaltet wird – die Karte fährt dann zu
+  /// seinen Punkten.
+  final ValueChanged<String>? onFolderShown;
 
   /// Das Overlay der Karte, in dem das Detail-Blatt liegen soll. Ohne Angabe
   /// das Wurzel-Overlay, in dem es über allem läge – auch über später
@@ -85,7 +90,10 @@ class _PlacesListSheetState extends State<PlacesListSheet> {
     final l10n = AppLocalizations.of(context);
     return IconButton(
       tooltip: shown ? l10n.hidePointsOnMap : l10n.showPointsOnMap,
-      onPressed: () => widget.state.setFolderPoints(key, !shown),
+      onPressed: () {
+        widget.state.setFolderPoints(key, !shown);
+        if (!shown) widget.onFolderShown?.call(key);
+      },
       icon: Icon(shown ? Icons.visibility : Icons.visibility_off_outlined),
       color: Color(folderColorValue(key, sort: _listSort(key))),
     );
