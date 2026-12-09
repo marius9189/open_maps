@@ -80,12 +80,12 @@ Set<String> folderKeysForPlace(Place place, {required bool isPublished}) {
 
 /// Ob [place] auf der Karte erscheint. Ein Ort ist sichtbar, wenn mindestens
 /// einer seiner Ordner eingeschaltet ist – so holt „Private Bewertungen" seine
-/// Orte auch dann zurück, wenn „Gespeichert" gerade ausgeblendet ist.
-/// Einzeln ausgeblendete Orte bleiben ausgeblendet.
+/// Orte auch dann zurück, wenn „Gespeichert" gerade ausgeblendet ist. Die
+/// Ordner-Einstellung entscheidet; „Auf Karte ausblenden" am einzelnen Ort
+/// wirkt nur in der Liste, nicht gegen einen eingeschalteten Ordner.
 bool placeShownOnMap(
   Place place,
   Set<String> enabled, {
   required bool isPublished,
 }) =>
-    !place.hiddenOnMap &&
     folderKeysForPlace(place, isPublished: isPublished).any(enabled.contains);

@@ -63,11 +63,11 @@ void main() {
     );
   });
 
-  test('einzeln ausgeblendete Orte bleiben ausgeblendet', () {
+  test('ein eingeschalteter Ordner zeigt auch einzeln ausgeblendete Orte', () {
     final place = _place(listId: 'l1', hidden: true);
     expect(
       placeShownOnMap(place, _allFolders, isPublished: false),
-      isFalse,
+      isTrue,
     );
   });
 

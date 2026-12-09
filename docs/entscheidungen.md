@@ -28,8 +28,9 @@ Befehle stehen im [README](../README.md).
   in „Meine Orte" – auch die automatischen – hat einen Sichtbarkeitsknopf. Ist
   er aus, verschwinden die Orte, für die kein anderer Ordner mehr an ist;
   „Private Bewertungen" holt seine Orte also auch bei ausgeblendetem
-  „Gespeichert" zurück. Einzeln ausgeblendete Orte bleiben unabhängig davon
-  ausgeblendet. Farben: automatische Ordner fest, eigene Listen nach
+  „Gespeichert" zurück. Die Ordner-Einstellung entscheidet; „Auf Karte
+  ausblenden" am einzelnen Ort wirkt nicht gegen einen eingeschalteten Ordner.
+  Farben: automatische Ordner fest, eigene Listen nach
   `PlaceList.sort` aus einer Palette; bei Überschneidungen gewinnt der festere
   Ordner (eigener Ordner, Gespeichert, Private Bewertungen, Veröffentlicht,
   Besucht). Die Auswahl liegt

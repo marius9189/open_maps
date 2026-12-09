@@ -806,16 +806,6 @@ class _MapPageState extends State<MapPage> {
     if (points.isEmpty) return;
     final controller = _controller;
     if (controller == null) return;
-    if (points.length == 1) {
-      controller.animateCamera(
-        CameraUpdate.newLatLngZoom(
-          LatLng(points.single.lat, points.single.lon),
-          16,
-        ),
-        duration: const Duration(milliseconds: 500),
-      );
-      return;
-    }
     var south = points.first.lat;
     var north = points.first.lat;
     var west = points.first.lon;
@@ -826,6 +816,16 @@ class _MapPageState extends State<MapPage> {
       west = point.lon < west ? point.lon : west;
       east = point.lon > east ? point.lon : east;
     }
+    // Ein einzelner Punkt hat keine Ausdehnung; ein kleiner Rahmen hält den
+    // Zoom vernünftig und lässt Platz für das Blatt.
+    if (south == north) {
+      south -= 0.002;
+      north += 0.002;
+    }
+    if (west == east) {
+      west -= 0.002;
+      east += 0.002;
+    }
     controller.animateCamera(
       CameraUpdate.newLatLngBounds(
         LatLngBounds(
@@ -835,7 +835,9 @@ class _MapPageState extends State<MapPage> {
         left: 64,
         top: 64,
         right: 64,
-        bottom: 64,
+        // Das Blatt liegt über der unteren Kartenhälfte; sonst lägen die
+        // Punkte genau darunter.
+        bottom: MediaQuery.sizeOf(context).height * 0.55,
       ),
       duration: const Duration(milliseconds: 600),
     );
