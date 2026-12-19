@@ -263,12 +263,20 @@ Befehle stehen im [README](../README.md).
   Rate-Limits; wo eine vorberechnete Region fehlt, ist Photon der weltweite
   Weg.
 - **Suche: Synonyme.** `searchSynonyms` in `packages/core` listet Wörter, die
-  dasselbe meinen (heute Hochschulsport, Unisport, Universitätssport). Der
-  Adapter fragt je Fassung einmal an (höchstens vier, parallel) und rankt alle
-  Treffer gemeinsam gegen alle Fassungen – „hochschulsport göttingen" findet so
-  das „Uni-Sportzentrum" in Göttingen, das bei Photon unter diesem Namen gar
-  nicht auftaucht. Ersetzt wird nur ein ganzes Wort; ohne Treffer in der
-  Tabelle bleibt es bei einer Anfrage.
+  dasselbe meinen – von Hochschulsport/Unisport über Bahnhof/„Hbf“ und
+  Arzt/„Doctor“ bis zu Übersetzungen wie Apotheke/Pharmacy/Pharmacie für
+  englischsprachige Oberfläche und Reisen. Der Adapter fragt je Fassung
+  einmal an (höchstens vier, parallel) und rankt alle Treffer gemeinsam gegen
+  alle Fassungen – „hochschulsport göttingen" findet so das „Uni-Sportzentrum"
+  in Göttingen, das bei Photon unter diesem Namen gar nicht auftaucht.
+  Ersetzt wird nur ein ganzes Wort; ohne Treffer in der Tabelle bleibt es bei
+  einer Anfrage. Dazu kommen `categoryAliases` in `category.dart`: deutsche
+  Alltagsbegriffe, Plural- und Schreibvarianten, Abkürzungen und gängige
+  englische Begriffe je Kategorie, damit „Tiefgarage“, „Kieferorthopäde“ oder
+  „Waschsalon“ direkt die passende Kategoriensuche auslösen; Synonyme und
+  Aliase sind reine Daten in der App, kein Server nötig. Tests prüfen, dass
+  jede Gruppe nur eindeutige einzelne Wörter enthält und jeder Alias zu einer
+  bekannten Kategorie gehört.
 - **Im Kartenbereich suchen:** Ein Chip unter dem Suchfeld setzt den
   sichtbaren Ausschnitt als harte Grenze (kein Ortsname, keine Kamera­fahrt,
   eigene Orte außerhalb fallen weg). Nochmal tippen hebt die Grenze auf.

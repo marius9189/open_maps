@@ -179,7 +179,68 @@ SearchAddress? parseSearchAddress(String query) {
 /// beliebige Variante passt. Nur ganze Wörter, dafür symmetrisch: „unisport"
 /// findet auch „hochschulsport" und umgekehrt.
 const searchSynonyms = <List<String>>[
+  // Hochschule und Sport.
   ['hochschulsport', 'unisport', 'universitatssport'],
+  ['fitnessstudio', 'fitnesscenter', 'gym', 'kraftstudio'],
+  ['schwimmbad', 'freibad', 'hallenbad', 'piscine', 'pool'],
+  ['sportplatz', 'sportanlage', 'sportzentrum', 'sporthalle'],
+  ['stadion', 'arena', 'stadium'],
+  ['spielplatz', 'kinderspielplatz', 'playground', 'abenteuerspielplatz'],
+  ['park', 'stadtpark', 'volkspark', 'kurpark', 'landschaftspark'],
+  ['tierpark', 'tiergarten', 'zoo', 'zoopark'],
+
+  // Gesundheit und Notfall.
+  ['krankenhaus', 'klinikum', 'hospital', 'hopital', 'klinik'],
+  ['arzt', 'hausarzt', 'arztpraxis', 'doctor', 'medecin'],
+  ['zahnarzt', 'zahnarztpraxis', 'dentist', 'dentiste'],
+  ['apotheke', 'apotheken', 'pharmacy', 'pharmacie', 'farmacia'],
+  ['tierarzt', 'tierklinik', 'veterinarian', 'tierärztin'],
+  ['polizei', 'polizeiwache', 'police', 'policia', 'polizeirevier'],
+  ['friedhof', 'cemetery', 'graveyard', 'begräbnisstätte'],
+
+  // Verkehr.
+  ['bahnhof', 'gare', 'stazione', 'estacion'],
+  ['hbf', 'hauptbahnhof'],
+  ['flughafen', 'airport', 'aeroport', 'aeropuerto'],
+  ['parkplatz', 'parkhaus', 'parking', 'carpark'],
+  ['geldautomat', 'bankautomat', 'atm', 'bankomat'],
+
+  // Einkaufen und Versorgung.
+  ['supermarkt', 'supermarket', 'supermarche', 'supermercado'],
+  ['bäckerei', 'bäcker', 'bakery', 'boulangerie'],
+  ['metzgerei', 'fleischerei', 'butcher', 'boucherie'],
+  ['buchhandlung', 'buchladen', 'bookstore', 'bookshop'],
+  ['florist', 'blumenladen', 'gärtnerei', 'floristik'],
+  ['markt', 'wochenmarkt', 'bauernmarkt', 'marktplatz', 'market'],
+  ['post', 'postamt', 'poste', 'postfiliale'],
+  ['friseur', 'friseursalon', 'coiffeur', 'hairdresser', 'frisör'],
+  ['wäscherei', 'waschsalon', 'reinigung', 'laundry'],
+
+  // Essen, Freizeit und Kultur.
+  ['restaurant', 'gaststätte', 'gasthaus', 'gasthof', 'wirtshaus'],
+  ['cafe', 'kaffeehaus', 'kaffeestube', 'cafeteria', 'espressobar'],
+  ['freizeitpark', 'vergnügungspark', 'erlebnispark', 'themepark'],
+  ['kino', 'cinema', 'kinocenter', 'filmtheater'],
+  ['theater', 'theatre', 'bühne', 'schauspielhaus', 'oper'],
+  ['museum', 'musee', 'museo', 'museen'],
+  ['aussichtspunkt', 'aussichtsturm', 'viewpoint', 'lookout', 'panorama'],
+  ['messegelände', 'messe', 'expo', 'fairground'],
+  ['schloss', 'burg', 'palast', 'castle'],
+  ['denkmal', 'mahnmal', 'gedenkstätte', 'monument'],
+
+  // Unterkunft.
+  ['pension', 'gästehaus', 'hostel', 'guesthouse', 'jugendherberge'],
+  ['ferienwohnung', 'ferienhaus', 'apartment', 'appartement', 'fewo'],
+  ['campingplatz', 'zeltplatz', 'camping', 'campsite', 'campground'],
+
+  // Bildung, Verwaltung und Religion.
+  ['bibliothek', 'bücherei', 'library', 'mediathek'],
+  ['schule', 'school', 'ecole'],
+  ['kindergarten', 'kita', 'krippe', 'preschool', 'daycare'],
+  ['universität', 'uni', 'hochschule', 'university', 'college'],
+  ['volkshochschule', 'vhs'],
+  ['rathaus', 'stadtverwaltung', 'townhall', 'mairie', 'bürgeramt'],
+  ['kirche', 'kirchengemeinde', 'church', 'pfarrei', 'eglise'],
 ];
 
 /// Höchstens so viele Fassungen je Suche; jede kostet eine Anfrage.

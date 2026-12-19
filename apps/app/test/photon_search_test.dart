@@ -98,10 +98,17 @@ void main() {
     expect(outcome.results.single.label, 'Humboldt-Apotheke');
     expect(outcome.results.single.distanceMeters, lessThan(4000));
 
-    // Erste Abfrage löst den Ort auf, zweite sucht darin.
+    // Erste Abfrage löst den Ort auf, danach sucht Photon die Synonyme darin.
     expect(requests.first.queryParameters['q'], 'linden');
-    expect(requests.last.queryParameters['q'], 'apotheke');
-    expect(requests.last.queryParameters.containsKey('bbox'), isTrue);
+    final scoped = requests.skip(1).toList();
+    expect(
+      scoped.map((request) => request.queryParameters['q']),
+      containsAll(['apotheke', 'pharmacy']),
+    );
+    expect(
+      scoped.every((request) => request.queryParameters.containsKey('bbox')),
+      isTrue,
+    );
   });
 
   test('Sonderzeichen ändern die Anfrage nicht', () async {

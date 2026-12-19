@@ -211,8 +211,30 @@ void main() {
       expect(variants, contains('unisport gottingen'));
       // Nur ganze Wörter, nichts angehängt.
       expect(searchVariants('unisportfest Bonn'), ['unisportfest bonn']);
+      // Übersetzt gängige Begriffe, höchstens vier Fassungen.
+      final pharmacy = searchVariants('Apotheke Paris');
+      expect(pharmacy, contains('pharmacy paris'));
+      expect(pharmacy, contains('pharmacie paris'));
+      expect(pharmacy, hasLength(4));
+      expect(searchVariants('Hbf München').first, 'hbf munchen');
+      expect(searchVariants('Hbf München'), contains('hauptbahnhof munchen'));
       // Ohne Synonym bleibt es bei einer Anfrage.
-      expect(searchVariants('Apotheke Linden'), ['apotheke linden']);
+      expect(searchVariants('Maschsee Hannover'), ['maschsee hannover']);
+    });
+
+    test('Synonymgruppen sind eindeutig und einzelne Wörter', () {
+      final seen = <String>{};
+      for (final group in searchSynonyms) {
+        expect(group.length, greaterThanOrEqualTo(2), reason: group.join(','));
+        final local = <String>{};
+        for (final term in group) {
+          final normalized = normalizeSearchText(term);
+          expect(normalized, isNotEmpty, reason: term);
+          expect(normalized.contains(' '), isFalse, reason: term);
+          expect(local.add(normalized), isTrue, reason: term);
+          expect(seen.add(normalized), isTrue, reason: '$term steht doppelt');
+        }
+      }
     });
   });
 
@@ -267,6 +289,34 @@ void main() {
       expect(matchCategories('Bäckereien').first.id, 'bakery');
       expect(matchCategories('Apotheke Linden'), isEmpty);
       expect(matchCategories('Essen'), isEmpty);
+    });
+
+    test('Alltagssynonyme treffen die passende Kategorie', () {
+      expect(matchCategories('Hausarzt').first.id, 'doctors');
+      expect(matchCategories('Uniklinik').first.id, 'hospital');
+      expect(matchCategories('Kieferorthopäde').first.id, 'dentist');
+      expect(matchCategories('Waschsalon').first.id, 'laundry');
+      expect(matchCategories('Tiefgarage').first.id, 'parking');
+      expect(matchCategories('Bioladen').first.id, 'supermarket');
+      expect(matchCategories('Pizzeria').first.id, 'restaurant');
+      expect(matchCategories('Paketstation').first.id, 'post');
+      expect(matchCategories('S-Bahn').first.id, 'railway_station');
+      expect(matchCategories('Tierpark').first.id, 'attraction');
+      expect(matchCategories('Fewo').first.id, 'apartment');
+      expect(matchCategories('Kunsthalle').first.id, 'gallery');
+    });
+
+    test('Kategoriealiase sind eindeutig und gehören zu einer Kategorie', () {
+      final ids = placeCategories.map((category) => category.id).toSet();
+      for (final entry in categoryAliases.entries) {
+        expect(ids, contains(entry.key), reason: entry.key);
+        final seen = <String>{};
+        for (final term in entry.value) {
+          final normalized = normalizeSearchText(term);
+          expect(normalized, isNotEmpty, reason: term);
+          expect(seen.add(normalized), isTrue, reason: '${entry.key}: $term');
+        }
+      }
     });
 
     test('das Label der Oberfläche zählt mit', () {
