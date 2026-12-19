@@ -1,15 +1,16 @@
 {
   "regions": [
     {
-      "id": "ni",
-      "label": "Niedersachsen",
-      "path": "ni/",
+      "id": "de",
+      "label": "Deutschland",
+      "path": "de/",
       "bbox": [
-        6.64801,
-        51.26777,
-        11.66603,
-        53.96218
+        5.86632,
+        47.27011,
+        15.04805,
+        55.05793
       ],
+      "tileSize": 0.5,
       "license": "ODbL – © OpenStreetMap-Mitwirkende"
     }
   ]

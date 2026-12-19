@@ -19,6 +19,7 @@ import 'src/reviews/review_identity_store.dart';
 import 'src/sync/sync_controller.dart';
 import 'src/sync/webdav_client.dart';
 import 'src/wiki/wikipedia_source.dart';
+import 'src/search/photon_category_search.dart';
 import 'src/search/photon_search.dart';
 import 'src/search/overpass_category_search.dart';
 import 'src/search/poi_archive.dart';
@@ -49,11 +50,13 @@ Future<void> main() async {
     profile: profile,
     services: services,
     search: PhotonSearch(services: services),
-    // Ohne Endpunkt fragt der Rückfall keinen Server; die Suche fällt dann
-    // auf Photon zurück. Wer einen geprüften Endpunkt hat, übergibt ihn an
-    // `OverpassCategorySearch`.
+    // Vorberechnete Datei, dann Overpass (nur mit eigenem Endpunkt), sonst
+    // Photons Kategoriefilter – der weltweit funktioniert.
     categorySearch: PoiFileCategorySearch(
-      fallback: OverpassCategorySearch(services: services),
+      fallback: OverpassCategorySearch(
+        services: services,
+        fallback: PhotonCategorySearch(services: services),
+      ),
     ),
     reviews: MangroveReviewSource(services: services),
     details: NominatimPoiDetailsSource(services: services),

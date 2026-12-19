@@ -231,26 +231,37 @@ Befehle stehen im [README](../README.md).
   vorschlagen". Die Adresse steht im Melde-Blatt vorbelegt, wie sie die
   Kopfzeile zeigt (Straße, Hausnummer, PLZ, Ort); der Name bleibt offen und
   muss eingetippt werden, sonst geht der Vorschlag nicht raus.
-- **Kategoriensuche aus vorberechneten Dateien:** `tools/pois` filtert aus
-  einem OSM-Extrakt je Kategorie eine Datei mit Name und Punkt
-  (`apps/app/web/pois/<region>/<kategorie>.json`, Niedersachsen 2,2 MB gzip).
-  Die App lädt beim ersten Antippen nur die eine Kategorie, hält sie im
+- **Kategoriensuche aus vorberechneten Kacheln:** `tools/pois` filtert aus
+  einem OSM-Extrakt je Region, Kachel (0,5° × 0,5°) und Kategorie eine Datei
+  mit Name und Punkt (`apps/app/web/pois/<region>/tiles/<x>/<y>/<kategorie>.json`).
+  Die App lädt nur die 1–4 Kacheln um den Suchpunkt bzw. die vom Ausschnitt
+  berührten (höchstens neun; bei mehr übernimmt der Rückfall), hält sie im
   Speicher und filtert im 6-km-Umkreis bzw. im Ausschnitt – ohne Netz pro
-  Suche, ohne Rate-Limit. Liegt der Suchmittelpunkt außerhalb der gebauten
-  Region, geht die Suche wie bisher über Overpass; neue Regionen sind ein
-  Eintrag in `regions.json` plus ein Lauf des Skripts, die kleinste passende
-  Box gewinnt.
+  Suche, ohne Rate-Limit, und ein Client lädt nie das ganze Land. Deutschland
+  liegt so komplett auf der GitHub-Seite; neue Regionen sind ein Eintrag in
+  `regions.json` plus ein Lauf des Skripts, die kleinste passende Box gewinnt.
+  Ältere Dateien ohne `tileSize` im Index werden ignoriert und fallen an
+  Photon zurück.
 - **Kategoriensuche über Overpass:** Umkreis 6 km oder sichtbarer Ausschnitt,
   ein Endpunkt je Versuch. Standardmäßig ist **kein** Endpunkt eingetragen –
-  den öffentlichen Spiegeln wird nicht vertraut; ohne Endpunkt scheitert der
-  Aufruf sofort und die Suche fällt auf Photon zurück. Wer einen geprüften
-  Server hat, übergibt ihn an `OverpassCategorySearch`. Ein ausgefallener
-  Endpunkt wird eine
-  Minute nicht mehr gefragt, der zuletzt erfolgreiche kommt zuerst – vorher
-  galt eine einzige Störung fünf Minuten lang für alle Endpunkte. Das Zeitlimit
-  von 20 s liegt über dem serverseitigen von 15 s, sonst gilt ein langsamer,
-  aber gesunder Spiegel als tot. Scheitert alles, sucht Photon weiter, jetzt mit
-  dem `osm_tag` der erkannten Kategorie statt nur nach Namen.
+  den öffentlichen Spiegeln wird nicht vertraut; ohne Endpunkt oder nach dem
+  Ausfall aller Endpunkte übernimmt die Photon-Kategoriensuche. Wer einen
+  geprüften Server hat, übergibt ihn an `OverpassCategorySearch`. Ein
+  ausgefallener Endpunkt wird eine Minute nicht mehr gefragt, der zuletzt
+  erfolgreiche kommt zuerst – vorher galt eine einzige Störung fünf Minuten
+  lang für alle Endpunkte. Das Zeitlimit von 20 s liegt über dem
+  serverseitigen von 15 s, sonst gilt ein langsamer, aber gesunder Spiegel als
+  tot.
+- **Kategoriensuche weltweit über Photon:** `PhotonCategorySearch` nutzt
+  Photons Kategoriefilter (`include=osm.amenity.pharmacy`; mehrere Tags einer
+  Kategorie als ODER-Liste) ohne Suchtext. Bei einem Mittelpunkt fragt sie
+  `/reverse` mit 6 km Radius, bei einem Kartenausschnitt mit dem Radius bis
+  zur entferntesten Ecke und filtert danach auf die Box; sortiert wird nach
+  Nähe. Vorher ging der Suchtext plus `osm_tag` an Photon und fand nur POIs,
+  deren Name zur Kategorie passte. Grenzen: Photon liefert höchstens 50
+  Treffer und nur benannte POIs, die öffentliche Instanz garantiert keine
+  Rate-Limits; wo eine vorberechnete Region fehlt, ist Photon der weltweite
+  Weg.
 - **Suche: Synonyme.** `searchSynonyms` in `packages/core` listet Wörter, die
   dasselbe meinen (heute Hochschulsport, Unisport, Universitätssport). Der
   Adapter fragt je Fassung einmal an (höchstens vier, parallel) und rankt alle

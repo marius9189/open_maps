@@ -143,8 +143,9 @@ aber von Eviction. Deshalb bleibt Export/Import nötig.
 - **Orte:** anlegen, bearbeiten, löschen (Grabstein), Kategorien, Notizen,
   eigene Sterne, Ordner, „Besucht", „Meine Bewertungen", ausblenden.
 - **Suche:** Photon mit Pins und bleibender Trefferliste, Bewertungszahlen,
-  Adressen über `/structured`; Kategoriensuche aus vorberechneten Dateien,
-  Overpass als Rückfall; Suche im sichtbaren Kartenausschnitt.
+  Adressen über `/structured`; Kategoriensuche aus vorberechneten Kacheln
+  (Deutschland), sonst Photon, optional Overpass; Suche im sichtbaren
+  Kartenausschnitt.
 - **Bewertungen:** Mangrove lesen; eigene Bewertung privat speichern und
   signiert veröffentlichen, ändern, löschen; Bilder; eigene Bewertungen vom
   Server abrufen.
@@ -176,17 +177,18 @@ die signierte Bewertung.
 |---|---|---|---|---|
 | OpenFreeMap (Style und Vektorkacheln) | `https://tiles.openfreemap.org/styles/liberty` | Basiskarte, Straßen, Gebäude, POI-Ebene, Beschriftung | keine Karte; gespeicherte Orte und der eigene Standort bleiben als Flutter-Ebene sichtbar | frei, ohne Key; Daten ODbL |
 | MapLibre GL JS | `https://unpkg.com/maplibre-gl@6.16.0/…` | Kartenbibliothek für das Web-Plugin (wird beim Start nachgeladen) | keine Karte | BSD-3; CDN von unpkg |
-| Photon | `https://photon.komoot.io/api/` | Adress- und POI-Suche, Ortsauflösung („Apotheke Linden"), Tippfehler-Varianten | Suche nicht verfügbar; lokale Orte und Kategorien bleiben | OSM-Daten, ODbL; öffentlich, ohne Key |
+| Photon | `https://photon.komoot.io/` (`/api/`, `/reverse`) | Adress- und POI-Suche, Ortsauflösung („Apotheke Linden"), Tippfehler-Varianten, weltweite Kategoriensuche über `include` (höchstens 50 benannte POIs) | Suche nicht verfügbar; lokale Orte und Kategorien bleiben | OSM-Daten, ODbL; öffentlich, ohne Key |
 | Nominatim | `https://nominatim.openstreetmap.org` | Details zum POI: Adresse, Website, Telefon, Öffnungszeiten, Betreiber, Barrierefreiheit | Info-Block bleibt leer | OSM-Daten, ODbL; eine Anfrage pro Sekunde |
-| Overpass API | kein Standard-Endpunkt (bewusst offen); eigene Endpunkte über `OVERPASS_ENDPOINTS` | Kategoriensuche als Rückfall, wenn keine vorberechnete Region passt oder noch keine geladen ist | Kategoriensuche entfällt | OSM-Daten, ODbL |
+| Overpass API | kein Standard-Endpunkt (bewusst offen); eigene Endpunkte über `OVERPASS_ENDPOINTS` | Kategoriensuche als optionaler Rückfall, wenn eine vorberechnete Region fehlt; ohne Endpunkt übernimmt Photon | Photon-Kategoriensuche übernimmt | OSM-Daten, ODbL |
 | Wikipedia | `https://<sprache>.wikipedia.org/w/api.php`, Bilder von `upload.wikimedia.org` | Liste der drei besten Artikel (Einleitung, ein- und ausklappbar, Bild), über „Weitere Artikel" bis zehn und über „Weniger anzeigen" zurück auf drei; Geosuche mit wachsendem Umkreis (bis 10 km) plus Namenssuche für Ketten (beide in den Einstellungen schaltbar); Sprache folgt der Oberfläche (de/en) | Abschnitt entfällt | CC BY-SA |
 | Mangrove Reviews | `https://api.mangrove.reviews` | Bewertungen lesen, Kurzfassung für Pins, eigene Bewertung signiert veröffentlichen, ändern, löschen | Bewertungen fehlen; Veröffentlichen nicht möglich | je Eintrag CC BY 4.0, CC BY-SA 4.0 oder 3.0; eigene Bewertungen CC BY-SA 4.0 |
 | OpenStreetMap (Notes) | `https://api.openstreetmap.org/api/0.6/notes` | Meldungen: Korrektur an einem POI oder neuer Ort geht als Notiz raus; Stand und Kommentare werden gelesen | Meldungen bleiben als Entwurf/fehlgeschlagen liegen und lassen sich später senden | ODbL; anonym erlaubt, außer IP-Sperre und ModerationZone |
 | OpenStreetMap (Anmeldung) | `https://www.openstreetmap.org/oauth2/…` | optional: Notiz unter dem eigenen OSM-Namen, Antworten per E-Mail, Kommentare | Anmeldung nicht verfügbar; anonyme Meldungen bleiben | OAuth 2.0 mit PKCE, Scope `write_notes read_prefs` |
 
-Nicht extern: App-Shell und Kategoriedateien liegen auf demselben Host
-(`pois/<region>/<kategorie>.json`, Service Worker). Der Signaturschlüssel
-bleibt auf dem Gerät; Mangrove bekommt nur die signierte Bewertung.
+Nicht extern: App-Shell und Kategorie-Kacheln liegen auf demselben Host
+(`pois/<region>/tiles/<x>/<y>/<kategorie>.json`, Service Worker). Der
+Signaturschlüssel bleibt auf dem Gerät; Mangrove bekommt nur die signierte
+Bewertung.
 
 Attribution wird aus dem Provider-Profil bzw. je Bewertung angezeigt.
 

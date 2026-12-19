@@ -12,12 +12,16 @@ class OverpassCategorySearch implements CategorySearchProvider {
   OverpassCategorySearch({
     http.Client? client,
     Services? services,
+    this.fallback,
   })  : _client = client ?? http.Client(),
         _services = services ?? Services();
 
   /// Die Endpunkte kommen bei jeder Suche aus den Einstellungen; der Rückfall
   /// wechselt also ohne Neustart.
   final Services _services;
+
+  /// Übernimmt, wenn kein Endpunkt eingetragen ist oder alle ausfallen.
+  final CategorySearchProvider? fallback;
 
   List<String> get _endpoints => _services.overpassEndpoints;
 
@@ -51,6 +55,15 @@ class OverpassCategorySearch implements CategorySearchProvider {
     final tags = osmTagsForCategory(categoryId);
     if (tags.isEmpty) return const [];
     if (_endpoints.isEmpty) {
+      final next = fallback;
+      if (next != null) {
+        return next.searchCategory(
+          categoryId,
+          near: near,
+          limit: limit,
+          within: within,
+        );
+      }
       throw StateError('Kein Overpass-Endpunkt eingestellt.');
     }
 
@@ -116,6 +129,15 @@ class OverpassCategorySearch implements CategorySearchProvider {
       }
     }
 
+    final next = fallback;
+    if (next != null) {
+      return next.searchCategory(
+        categoryId,
+        near: near,
+        limit: limit,
+        within: within,
+      );
+    }
     throw Exception('Kategoriensuche gerade nicht erreichbar.');
   }
 

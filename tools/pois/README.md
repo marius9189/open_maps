@@ -1,33 +1,37 @@
-# Vorberechnete POI-Dateien
+# Vorberechnete POI-Kacheln
 
-Die Kategoriensuche der App lädt zuerst eine Datei je Kategorie aus
-`apps/app/web/pois/`; Overpass dient nur noch als Rückfall, wenn der
-Suchmittelpunkt außerhalb der gebauten Region liegt oder die Datei nicht
-erreichbar ist:
+Die Kategoriensuche der App lädt zuerst Kacheln aus `apps/app/web/pois/` und
+fragt nur bei fehlender Region oder Fehlern Photon (davor optional Overpass):
 
 ```
-index.json          Regionen mit Bbox und Pfad
-ni/pharmacy.json    [["Apotheke am Markt",52.3759,9.732], …]
+index.json                       Regionen mit Bbox, Pfad und Kachelgröße
+de/tiles/379/284/pharmacy.json   [["Apotheke am Markt",52.3759,9.732], …]
 ```
 
-Eine Datei enthält nur, was die Liste braucht: Name und Punkt. Adressen und
-Öffnungszeiten holt die App wie bisher über Nominatim, wenn ein Treffer
-geöffnet wird.
+Die Kacheln sind ein festes Grad-Raster (Standard 0,5° × 0,5°, Ursprung
+-180/-90). Die App berechnet aus Suchmittelpunkt bzw. Kartenausschnitt die
+berührten Kacheln und lädt nur die angetippte Kategorie herunter – im 6-km-
+Umkreis sind das 1–4 kleine Dateien, nie das ganze Land. Bei mehr als neun
+Kacheln (sehr weiter Ausschnitt) übernimmt der Rückfall. Eine Datei enthält
+nur Name und Punkt; Adressen und Öffnungszeiten holt die App wie bisher über
+Nominatim, wenn ein Treffer geöffnet wird.
 
 ## Bauen
 
 ```bash
 python -m pip install osmium
 
-# Extrakt holen (Beispiel Niedersachsen, 511 MB)
-curl -O https://download.geofabrik.de/europe/germany/niedersachsen-latest.osm.pbf
-
-python tools/pois/build_pois.py --region ni --pbf niedersachsen-latest.osm.pbf
+# Deutschland (4,9 GB)
+curl -O https://download.geofabrik.de/europe/germany-latest.osm.pbf
+python tools/pois/build_pois.py --region de --pbf germany-latest.osm.pbf
 ```
 
-Ergebnis für Niedersachsen: 78 Kategorien, 166.897 Einträge, 6,3 MB roh,
-2,2 MB gzip. Geladen wird immer nur die angetippte Kategorie. Die Bbox je
-Region entsteht aus allen Punkten des Laufs, nicht aus dem Extrakt-Rand.
+Ergebnis für Deutschland: 78 Kategorien, 16.551 Kacheln, 1.596.910 Einträge,
+60,8 MB roh (größte Datei `bus_stop.json` mit 262 KB). Der Tag-Filter läuft in
+C++; ohne ihn braucht der Lauf auf dem Deutschland-Extrakt Stunden. Die Bbox
+je Region entsteht aus allen Punkten des Laufs, nicht aus dem Extrakt-Rand.
+`index.json` wird ergänzt; alte Kacheln derselben Region werden vorher
+entfernt.
 
 `categories.json` ist aus `packages/core` erzeugt und wird von einem Test
 gegen `categoryOsmTags` geprüft:
@@ -45,25 +49,26 @@ cd apps/app; dart run tool/dump_categories.dart | Set-Content -Encoding utf8 ../
 ## Größer werden
 
 Eine neue Region ist ein Eintrag in `regions.json` und ein Lauf mit dem
-passenden Extrakt:
+passenden Extrakt; die Kachelgröße lässt sich je Lauf über `--tile-deg`
+setzen und steht danach im Index:
 
 ```bash
-# Deutschland, mittelfristig
-curl -O https://download.geofabrik.de/europe/germany-latest.osm.pbf   # 4,9 GB
-python tools/pois/build_pois.py --region de --pbf germany-latest.osm.pbf
+python tools/pois/build_pois.py --region fr --pbf france-latest.osm.pbf --tile-deg 0.5
 ```
 
-`index.json` wird dabei ergänzt, nicht überschrieben. Die App nimmt die
-**kleinste** passende Box, ein Stadt-Auszug gewinnt also gegen das Land.
+Die App nimmt die **kleinste** passende Box, ein Stadt-Auszug gewinnt also
+gegen das Land. Jede Region hat ihren eigenen Pfad, Kacheln am Grenzgebiet
+überschreiben sich also nicht.
 
 Grenzen beim Wachsen:
 
 - **Arbeitsspeicher.** Wege brauchen die Knotenkoordinaten (`locations=True`);
   für Deutschland sind das einige GB. `--no-ways` halbiert das auf Kosten der
   Wege-POIs (Supermärkte, Hotels).
-- **Die Welt** passt nicht in eine Datei je Kategorie (~60 Mio. POIs, einige
-  GB). Dafür muss nach Kacheln geteilt werden (`de/52-9/pharmacy.json` oder
-  ähnlich); die App-Seite (`PoiArchive`) kennt heute nur Regionen.
+- **Dateizahl und GitHub Pages.** Weltweit wären es bei 0,5° sehr viele
+  Kacheln und einige GB roh; GitHub Pages liegt bei 1 GB veröffentlichter
+  Seite. Für größere Abdeckung andere Kachelgrößen, andere Hosts oder
+  Photon als Rückfall nutzen.
 - **Aktualität** ist der Stand des Extrakts. Neu bauen ist ein Befehl, ein
   paar Minuten.
 

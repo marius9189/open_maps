@@ -175,4 +175,46 @@ void main() {
     );
     expect(calls, 0);
   });
+
+  test('ohne Endpunkt übernimmt der Rückfall', () async {
+    var calls = 0;
+    final fallback = _RecordingCategorySearch();
+    final provider = OverpassCategorySearch(
+      client: MockClient((_) async {
+        calls++;
+        return http.Response('{}', 200);
+      }),
+      fallback: fallback,
+    );
+
+    final results = await provider.searchCategory(
+      'bakery',
+      near: const GeoPoint(52.3759, 9.7320),
+    );
+
+    expect(calls, 0);
+    expect(fallback.calls, 1);
+    expect(results.single.label, 'vom Rückfall');
+  });
+}
+
+class _RecordingCategorySearch implements CategorySearchProvider {
+  int calls = 0;
+
+  @override
+  Future<List<SearchResult>> searchCategory(
+    String categoryId, {
+    GeoPoint? near,
+    int limit = 30,
+    GeoBounds? within,
+  }) async {
+    calls++;
+    return const [
+      SearchResult(
+        label: 'vom Rückfall',
+        point: GeoPoint(52.376, 9.733),
+        categoryId: 'bakery',
+      ),
+    ];
+  }
 }

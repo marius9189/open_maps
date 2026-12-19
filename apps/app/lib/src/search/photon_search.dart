@@ -376,7 +376,8 @@ class PhotonSearch implements SearchProvider {
 
     return features
         .map(
-          (feature) => _toResult(feature, near, preferAddress: preferAddress),
+          (feature) =>
+              photonFeatureResult(feature, near, preferAddress: preferAddress),
         )
         .whereType<SearchResult>()
         .toList();
@@ -507,83 +508,90 @@ class PhotonSearch implements SearchProvider {
     return previous[b.length];
   }
 
-  SearchResult? _toResult(
-    dynamic feature,
-    GeoPoint? near, {
-    bool preferAddress = false,
-  }) {
-    if (feature is! Map) return null;
-    final props = feature['properties'];
-    final geometry = feature['geometry'];
-    if (props is! Map || geometry is! Map) return null;
-    final coords = geometry['coordinates'];
-    if (coords is! List || coords.length < 2) return null;
-    final lon = (coords[0] as num).toDouble();
-    final lat = (coords[1] as num).toDouble();
+}
 
-    final name = (props['name'] as String?)?.trim();
-    final street = _joinStreet(props['street'], props['housenumber']);
-    final location = [
-      props['postcode'],
-      props['city'],
-    ].whereType<String>().join(' ');
+/// Ein Photon-GeoJSON-Treffer als [SearchResult]. [categoryId] überschreibt
+/// die aus dem OSM-Tag abgeleitete Kategorie; [requireName] verwirft Treffer
+/// ohne Namen (Kategoriensuche zeigt keine Adressen).
+SearchResult? photonFeatureResult(
+  dynamic feature,
+  GeoPoint? near, {
+  bool preferAddress = false,
+  String? categoryId,
+  bool requireName = false,
+}) {
+  if (feature is! Map) return null;
+  final props = feature['properties'];
+  final geometry = feature['geometry'];
+  if (props is! Map || geometry is! Map) return null;
+  final coords = geometry['coordinates'];
+  if (coords is! List || coords.length < 2) return null;
+  final lon = (coords[0] as num).toDouble();
+  final lat = (coords[1] as num).toDouble();
 
-    final label = (preferAddress && street != null)
-        ? street
-        : (name == null || name.isEmpty)
-        ? (street ?? location)
-        : name;
-    if (label.isEmpty) return null;
+  final name = (props['name'] as String?)?.trim();
+  if (requireName && (name == null || name.isEmpty)) return null;
+  final street = _joinStreet(props['street'], props['housenumber']);
+  final location = [
+    props['postcode'],
+    props['city'],
+  ].whereType<String>().join(' ');
 
-    // Bei einer Adresssuche steht die Adresse vorn; ein Laden im Haus bleibt
-    // als Zusatz, statt die Adresse zu verdrängen.
-    final subtitleParts = [
-      if (preferAddress && name != null && name.isNotEmpty) name,
-      if (!preferAddress && name != null && name.isNotEmpty) street,
-      location,
-    ].whereType<String>().where((s) => s.isNotEmpty);
+  final label = (preferAddress && street != null)
+      ? street
+      : (name == null || name.isEmpty)
+      ? (street ?? location)
+      : name;
+  if (label.isEmpty) return null;
 
-    final osmType = _osmType(props['osm_type']);
-    final osmId = props['osm_id'];
-    final osmKey = props['osm_key'] as String?;
-    final osmValue = props['osm_value'] as String?;
-    final point = GeoPoint(lat, lon);
+  // Bei einer Adresssuche steht die Adresse vorn; ein Laden im Haus bleibt
+  // als Zusatz, statt die Adresse zu verdrängen.
+  final subtitleParts = [
+    if (preferAddress && name != null && name.isNotEmpty) name,
+    if (!preferAddress && name != null && name.isNotEmpty) street,
+    location,
+  ].whereType<String>().where((s) => s.isNotEmpty);
 
-    return SearchResult(
-      label: label,
-      subtitle: subtitleParts.isEmpty ? null : subtitleParts.join(' · '),
-      point: point,
-      categoryId: categoryFromOsm(osmKey, osmValue),
-      source: 'photon',
-      sourceRef: osmType != null && osmId != null
-          ? 'osm:$osmType/$osmId'
-          : null,
-      distanceMeters: near == null ? null : distanceMeters(near, point),
-      // Photon nennt Stadt und Dorf beide `city`; erst `osm_value`
-      // unterscheidet sie.
-      kind: osmKey == 'place' && osmValue != null
-          ? osmValue
-          : props['type'] as String?,
-      isAddress: preferAddress,
-    );
-  }
+  final osmType = _osmType(props['osm_type']);
+  final osmId = props['osm_id'];
+  final osmKey = props['osm_key'] as String?;
+  final osmValue = props['osm_value'] as String?;
+  final point = GeoPoint(lat, lon);
 
-  String? _joinStreet(Object? street, Object? number) {
-    final s = street as String?;
-    if (s == null || s.isEmpty) return null;
-    final n = number as String?;
-    return (n == null || n.isEmpty) ? s : '$s $n';
-  }
+  return SearchResult(
+    label: label,
+    subtitle: subtitleParts.isEmpty ? null : subtitleParts.join(' · '),
+    point: point,
+    categoryId: categoryId ?? categoryFromOsm(osmKey, osmValue),
+    source: 'photon',
+    sourceRef: osmType != null && osmId != null
+        ? 'osm:$osmType/$osmId'
+        : null,
+    distanceMeters: near == null ? null : distanceMeters(near, point),
+    // Photon nennt Stadt und Dorf beide `city`; erst `osm_value`
+    // unterscheidet sie.
+    kind: osmKey == 'place' && osmValue != null
+        ? osmValue
+        : props['type'] as String?,
+    isAddress: preferAddress,
+  );
+}
 
-  /// Photon liefert `N`/`W`/`R`; wir schreiben die ausgeschriebene Form.
-  String? _osmType(Object? value) {
-    return switch (value) {
-      'N' || 'node' => 'node',
-      'W' || 'way' => 'way',
-      'R' || 'relation' => 'relation',
-      _ => null,
-    };
-  }
+String? _joinStreet(Object? street, Object? number) {
+  final s = street as String?;
+  if (s == null || s.isEmpty) return null;
+  final n = number as String?;
+  return (n == null || n.isEmpty) ? s : '$s $n';
+}
+
+/// Photon liefert `N`/`W`/`R`; wir schreiben die ausgeschriebene Form.
+String? _osmType(Object? value) {
+  return switch (value) {
+    'N' || 'node' => 'node',
+    'W' || 'way' => 'way',
+    'R' || 'relation' => 'relation',
+    _ => null,
+  };
 }
 
 class _Candidate {
