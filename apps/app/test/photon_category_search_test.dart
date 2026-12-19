@@ -102,7 +102,8 @@ void main() {
     expect(request.queryParameters['limit'], '50');
   });
 
-  test('im Kartenausschnitt filtert die Box, Radius deckt sie ab', () async {
+  test('im Kartenausschnitt fragt Photon mit bbox statt riesigem Radius',
+      () async {
     late Uri request;
     const within = GeoBounds(52.37, 9.72, 52.38, 9.74);
     final client = MockClient((req) async {
@@ -118,7 +119,10 @@ void main() {
       services: Services(photonBase: 'https://photon.test'),
     ).searchCategory('pharmacy', near: origin, within: within, limit: 10);
 
-    expect(double.parse(request.queryParameters['radius']!), greaterThan(0.5));
+    expect(request.path, '/api/');
+    expect(request.queryParameters['bbox'], '9.72,52.37,9.74,52.38');
+    expect(request.queryParameters.containsKey('q'), isFalse);
+    expect(request.queryParameters.containsKey('radius'), isFalse);
     expect(
       request.queryParameters['include'],
       'osm.amenity.pharmacy,osm.shop.chemist',

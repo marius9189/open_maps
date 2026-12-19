@@ -255,13 +255,14 @@ Befehle stehen im [README](../README.md).
 - **Kategoriensuche weltweit über Photon:** `PhotonCategorySearch` nutzt
   Photons Kategoriefilter (`include=osm.amenity.pharmacy`; mehrere Tags einer
   Kategorie als ODER-Liste) ohne Suchtext. Bei einem Mittelpunkt fragt sie
-  `/reverse` mit 6 km Radius, bei einem Kartenausschnitt mit dem Radius bis
-  zur entferntesten Ecke und filtert danach auf die Box; sortiert wird nach
-  Nähe. Vorher ging der Suchtext plus `osm_tag` an Photon und fand nur POIs,
-  deren Name zur Kategorie passte. Grenzen: Photon liefert höchstens 50
-  Treffer und nur benannte POIs, die öffentliche Instanz garantiert keine
-  Rate-Limits; wo eine vorberechnete Region fehlt, ist Photon der weltweite
-  Weg.
+  `/reverse` mit 6 km Radius, bei einem Kartenausschnitt `/api/` mit `bbox`
+  (ein Radius bis zur entferntesten Ecke war bei weiten Ausschnitten zu groß
+  und lief in den Timeout); sortiert wird nach Nähe. Vorher ging der Suchtext
+  plus `osm_tag` an Photon und fand nur POIs, deren Name zur Kategorie passte.
+  Grenzen: Photon liefert höchstens 50 Treffer und nur benannte POIs, die
+  öffentliche Instanz garantiert keine Rate-Limits (Drosselung oder Timeout
+  lässt die Suche auf die Namenssuche zurückfallen und zeigt den Hinweis);
+  wo eine vorberechnete Region fehlt, ist Photon der weltweite Weg.
 - **Suche: Synonyme.** `searchSynonyms` in `packages/core` listet Wörter, die
   dasselbe meinen – von Hochschulsport/Unisport über Bahnhof/„Hbf“ und
   Arzt/„Doctor“ bis zu Übersetzungen wie Apotheke/Pharmacy/Pharmacie für
